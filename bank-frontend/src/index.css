@@ -1,0 +1,353 @@
+:root {
+  --bg-black: #070708;
+  --bg-dark: #111114;
+  --bg-panel: #1a1b20;
+  --bg-elevated: #24252c;
+  --grey: #3a3b42;
+  --grey-mid: #6e707a;
+  --grey-light: #c8cad3;
+  --white: #f7f7fa;
+  --purple-deep: #2a1748;
+  --purple: #6b3fa0;
+  --purple-bright: #b388ff;
+  --sakura: #e0b0ff;
+  --radius: 1.15rem;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: Manrope, system-ui, sans-serif;
+  background: var(--bg-black);
+  color: var(--white);
+}
+
+a {
+  color: var(--sakura);
+  text-decoration: none;
+}
+
+a:hover {
+  color: #f2d6ff;
+}
+
+.app-shell {
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at top left, rgba(107, 63, 160, 0.35), transparent 46%),
+    radial-gradient(ellipse at bottom right, rgba(42, 23, 72, 0.7), transparent 42%),
+    var(--bg-black);
+}
+
+.dashboard-shell {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at top right, rgba(179, 136, 255, 0.08), transparent 38%),
+    linear-gradient(180deg, #0c0c10 0%, #15151b 55%, #0a0a0c 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-card {
+  position: relative;
+  z-index: 1;
+  width: min(460px, 100%);
+  background: rgba(26, 27, 32, 0.82);
+  border: 1px solid rgba(179, 136, 255, 0.22);
+  border-radius: calc(var(--radius) + 0.25rem);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px);
+  padding: 2rem;
+}
+
+.glass-card h1,
+.section-title {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, var(--purple), var(--purple-deep));
+  border: 1px solid rgba(224, 176, 255, 0.35);
+  color: var(--white);
+  font-weight: 800;
+}
+
+.form-control,
+.form-select {
+  background: #101013;
+  border: 1px solid var(--grey);
+  color: var(--white);
+  border-radius: 0.85rem;
+  padding: 0.75rem 0.95rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background: #101013;
+  color: var(--white);
+  border-color: var(--purple-bright);
+  box-shadow: 0 0 0 0.2rem rgba(179, 136, 255, 0.18);
+}
+
+.form-control::placeholder {
+  color: var(--grey-mid);
+}
+
+.form-label {
+  color: var(--grey-light);
+  font-size: 0.85rem;
+  margin-bottom: 0.35rem;
+}
+
+.btn-sakura {
+  background: linear-gradient(135deg, #7b4cb8, #3b2268);
+  border: 1px solid rgba(224, 176, 255, 0.35);
+  color: var(--white);
+  font-weight: 700;
+  border-radius: 0.9rem;
+  padding: 0.75rem 1rem;
+}
+
+.btn-sakura:hover,
+.btn-sakura:focus {
+  color: var(--white);
+  background: linear-gradient(135deg, #8a5cc9, #4a2c7a);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--grey);
+  color: var(--grey-light);
+  border-radius: 0.9rem;
+}
+
+.btn-ghost:hover {
+  color: var(--white);
+  border-color: var(--grey-light);
+}
+
+.sidebar {
+  width: 260px;
+  min-height: 100vh;
+  background: rgba(17, 17, 20, 0.92);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 1.25rem 0.9rem;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.nav-link-bank {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--grey-light);
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.85rem;
+  font-weight: 600;
+}
+
+.nav-link-bank.active,
+.nav-link-bank:hover {
+  color: var(--white);
+  background: rgba(107, 63, 160, 0.28);
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 0 0.4rem;
+}
+
+.panel {
+  background: rgba(26, 27, 32, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius);
+  padding: 1.15rem;
+  position: relative;
+  z-index: 1;
+}
+
+.bank-card {
+  min-height: 188px;
+  border-radius: 1.25rem;
+  padding: 1.2rem 1.3rem;
+  color: var(--white);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.bank-card::after {
+  content: '';
+  position: absolute;
+  inset: auto -20% -40% 30%;
+  height: 180px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 62%);
+  z-index: -1;
+}
+
+.bank-card.debit {
+  background: linear-gradient(145deg, #2a1748, #111114 55%, #3a3b42);
+}
+
+.bank-card.credit {
+  background: linear-gradient(145deg, #1a1b20, #2f3140 70%, #6b3fa0);
+}
+
+.bank-card.personal {
+  background: linear-gradient(145deg, #3a3b42, #111114 60%, #c8cad3);
+  color: #111114;
+}
+
+.chip {
+  width: 38px;
+  height: 28px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #d4d4d8, #8c8c94);
+}
+
+.muted {
+  color: var(--grey-mid);
+}
+
+.amount-in {
+  color: #d8d8de;
+}
+
+.amount-out {
+  color: #9a9aa6;
+}
+
+.quick-action {
+  background: var(--bg-elevated);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 1rem;
+  padding: 0.95rem 0.7rem;
+  color: var(--white);
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.quick-action:hover {
+  border-color: rgba(224, 176, 255, 0.35);
+  color: var(--white);
+}
+
+.account-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.account-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.badge-soft {
+  background: rgba(200, 202, 211, 0.12);
+  color: var(--grey-light);
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.alert-soft {
+  background: rgba(107, 63, 160, 0.18);
+  border: 1px solid rgba(179, 136, 255, 0.25);
+  color: var(--sakura);
+  border-radius: 0.85rem;
+}
+
+.sakura-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.sakura-petal {
+  position: absolute;
+  top: -8vh;
+  opacity: 0.88;
+  animation-name: sakura-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.sakura-petal svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 0 10px currentColor);
+}
+
+@keyframes sakura-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  35% {
+    transform: translate3d(var(--sway), 38vh, 0) rotate(140deg);
+  }
+  70% {
+    transform: translate3d(calc(var(--drift) * -0.35), 74vh, 0) rotate(250deg);
+  }
+  100% {
+    transform: translate3d(var(--drift), 118vh, 0) rotate(420deg);
+  }
+}
+
+@media (max-width: 991.98px) {
+  .sidebar {
+    width: 100%;
+    min-height: auto;
+    position: relative;
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .nav-link-bank {
+    white-space: nowrap;
+  }
+}
