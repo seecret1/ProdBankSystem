@@ -12,7 +12,6 @@ public class RestClientConfig {
     @Bean
     public RestClient userServiceRestClient(UserServiceClientProperties properties) {
         return RestClient.builder()
-                .baseUrl(properties.getBaseUrl())
                 .defaultHeader(properties.getXInternalKey(), properties.getApiKey())
                 .build();
     }
@@ -20,7 +19,6 @@ public class RestClientConfig {
     @Bean
     public RestClient officeServiceRestClient(OfficeServiceClientProperties properties) {
         return RestClient.builder()
-                .baseUrl(properties.getBaseUrl())
                 .defaultHeader(properties.getXInternalKey(), properties.getApiKey())
                 .build();
     }

@@ -9,8 +9,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "office-service.client")
 public class OfficeServiceClientProperties {
 
-    private String baseUrl;
-
     private String apiKey;
 
     private String xInternalKey;

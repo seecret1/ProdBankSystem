@@ -2,6 +2,8 @@ server:
   port: 8099
 
 spring:
+  config:
+    import: optional:configserver:http://${CONFIG_SERVER_USERNAME:config}:${CONFIG_SERVER_PASSWORD:password}@${CONFIG_SERVER_HOST:localhost}:${CONFIG_SERVER_PORT:8888}
   application:
     name: ${SERVICE_NAME:delivery-service}
 
@@ -50,10 +52,6 @@ spring:
           identification:
             algorithm: ${KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM:https}
 
-user-service:
-  jwt:
-    secret: ${SECRET_KEY:MyVeryLongAndSecureSecretKeyForJWTTokenSigningThatIsAtLeast64CharactersLongToMeetHS512Requirements123456789}
-
 springdoc:
   api-docs:
     path: /api-docs
@@ -74,32 +72,6 @@ logging:
   level:
     com.github.seecret1.delivery_service: DEBUG
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,prometheus
-  endpoint:
-    prometheus:
-      access: read_only
-  prometheus:
-    metrics:
-      export:
-        enabled: true
-  tracing:
-    enabled: true
-    sampling:
-      probability: 1.0
-
-otel:
-  exporter:
-    otlp:
-      endpoint: ${OTLP_EXPORTER_ENDPOINT:http://localhost:4318}
-      protocol: http/protobuf
-  logs:
-    exporter: none
-  metrics:
-    exporter: none
 
 app:
   kafka:

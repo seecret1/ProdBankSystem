@@ -16,7 +16,7 @@ public class FeignConfig {
     ) {
         return requestTemplate -> {
             String apiKey = properties.getApiKey();
-            String headerKey = properties.getHeaderKey();
+            String headerKey = properties.getXInternalKey();
             log.info("Adding header: {} = {}", headerKey, apiKey);
             requestTemplate.header(headerKey, apiKey);
         };

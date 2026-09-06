@@ -2,6 +2,8 @@ server:
   port: 8096
 
 spring:
+  config:
+    import: optional:configserver:http://${CONFIG_SERVER_USERNAME:config}:${CONFIG_SERVER_PASSWORD:password}@${CONFIG_SERVER_HOST:localhost}:${CONFIG_SERVER_PORT:8888}
   application:
     name: ${SERVICE_NAME:invoice-service}
 
@@ -76,33 +78,6 @@ logging:
   level:
     com.github.seecret1.order_service: DEBUG
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,prometheus
-  endpoint:
-    prometheus:
-      access: read_only
-  prometheus:
-    metrics:
-      export:
-        enabled: true
-  tracing:
-    enabled: true
-    sampling:
-      probability: 1.0
-
-otel:
-  exporter:
-    otlp:
-      endpoint: ${OTLP_EXPORTER_ENDPOINT:http://localhost:4318}
-      protocol: http/protobuf
-  logs:
-    exporter: none
-  metrics:
-    exporter: none
-
 app:
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
@@ -113,6 +88,7 @@ app:
     transaction-response-topic: transaction-response
     response-orders-topic: response-orders
     orders-topic: response-orders
+    delivery-topic: delivery
     retry-topic: retry-invoices
     group-id: invoice-group-id
     retry-group-id: invoice-retry-group-id
@@ -153,5 +129,3 @@ app:
         commission-spending-limit: 300000
         description: "Кредитная карта"
 
-services:
-  api-key: ${INTERNAL_API_KEY:your-internal-api-key}
