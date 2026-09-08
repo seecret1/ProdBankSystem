@@ -1,16 +1,14 @@
 server:
-  port: 8095
+  port: 8094
 
 spring:
-  config:
-    import: optional:configserver:http://${CONFIG_SERVER_USERNAME:config}:${CONFIG_SERVER_PASSWORD:password}@${CONFIG_SERVER_HOST:localhost}:${CONFIG_SERVER_PORT:8888}
   application:
-    name: ${SERVICE_NAME:transaction-service}
+    name: payment-service
 
   datasource:
-    url: ${TRANSACTION_DB_LOCAL_URL:jdbc:postgresql://${HOST:localhost}:${TRANSACTION_DB_PORT:5437}/${TRANSACTION_DB_NAME:transaction_db}}
-    username: ${TRANSACTION_DB_USERNAME:postgres}
-    password: ${TRANSACTION_DB_PASSWORD:postgres}
+    url: ${PAYMENT_DB_URL:jdbc:postgresql://${HOST:localhost}:${PAYMENT_DB_PORT:5436}/${PAYMENT_DB_NAME:payment_db}}
+    username: ${PAYMENT_DB_USERNAME:postgres}
+    password: ${PAYMENT_DB_PASSWORD:postgres}
 
   jpa:
     generate-ddl: false
@@ -20,7 +18,7 @@ spring:
     properties:
       org.hibernate.envers.audit_table_suffix: _history
       org.hibernate.envers.audit_table_prefix:
-      org.hibernate.envers.default_schema: transaction_bank_history
+      org.hibernate.envers.default_schema: payment_bank_history
 
   flyway:
     enabled: true
@@ -52,12 +50,6 @@ spring:
           identification:
             algorithm: ${KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM:https}
 
-user-service:
-  client:
-    base-url: ${USER_CLIENT_BASE_URL:http://localhost:8091}
-    api-key: ${INTERNAL_API_KEY:your-internal-api-key}
-    x-internal-key: ${INTERNAL_KEY:X-Internal-Api-Key}
-
 springdoc:
   api-docs:
     path: /api-docs
@@ -70,28 +62,21 @@ springdoc:
     try-it-out-enabled: true
     filter: true
   show-actuator: true
-  packages-to-scan: com.github.seecret1.invoice_service.controller
+  packages-to-scan: com.github.seecret1.payment_service.controller
   paths-to-match: /api/v1/**
-
-logging:
-  config: "classpath:logback.xml"
-  level:
-    com.github.seecret1.order_service: DEBUG
 
 app:
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
-    request-topic: transaction-request
-    response-topic: transaction-response
-    payment-topic: payment-response
-    invoice-topic: invoice-transaction
+    topic: payment
     transaction-topic: transaction-request
+    inner-topic: payment-inner
+    retry-topic: payment-retry
     delivery-topic: delivery
-    retry-topic: transaction-retry
-    group-id: transaction-group-id
-    retry-group-id: transaction-retry-group-id
-    dlt-topic: transaction.DLT
-    dlt-group-id: transaction-group-id.dlt
+    group-id: payment-group-id
+    retry-group-id: payment-retry-group-id
+    dlt-topic: payment.DLT
+    dlt-group-id: payment-group-id.dlt
     max-pull-records: 10
     partitions: 3
     replicas: 3
@@ -103,4 +88,3 @@ app:
     multiplier: 2
     max-interval: 10000
     timeout: 5
-

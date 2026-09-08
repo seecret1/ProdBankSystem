@@ -1,16 +1,14 @@
 server:
-  port: 8094
+  port: 8096
 
 spring:
-  config:
-    import: optional:configserver:http://${CONFIG_SERVER_USERNAME:config}:${CONFIG_SERVER_PASSWORD:password}@${CONFIG_SERVER_HOST:localhost}:${CONFIG_SERVER_PORT:8888}
   application:
-    name: ${SERVICE_NAME:payment-service}
+    name: invoice-service
 
   datasource:
-    url: ${PAYMENT_DB_LOCAL_URL:jdbc:postgresql://${HOST:localhost}:${PAYMENT_DB_PORT:5436}/${PAYMENT_DB_NAME:payment_db}}
-    username: ${PAYMENT_DB_USERNAME:postgres}
-    password: ${PAYMENT_DB_PASSWORD:postgres}
+    url: ${INVOICE_DB_URL:jdbc:postgresql://${HOST:localhost}:${INVOICE_DB_PORT:5438}/${INVOICE_DB_NAME:invoice_db}}
+    username: ${INVOICE_DB_USERNAME:postgres}
+    password: ${INVOICE_DB_PASSWORD:postgres}
 
   jpa:
     generate-ddl: false
@@ -20,16 +18,10 @@ spring:
     properties:
       org.hibernate.envers.audit_table_suffix: _history
       org.hibernate.envers.audit_table_prefix:
-      org.hibernate.envers.default_schema: payment_bank_history
+      org.hibernate.envers.default_schema: invoice_bank_history
 
   flyway:
     enabled: true
-
-  data:
-    redis:
-      host: ${HOST:localhost}
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:secret}
 
   kafka:
     bootstrap-servers: ${HOST:localhost}:${KAFKA1_PORT:9092}, ${HOST:localhost}:${KAFKA2_PORT:9093}, ${HOST:localhost}:${KAFKA3_PORT:9094}
@@ -52,6 +44,11 @@ spring:
           identification:
             algorithm: ${KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM:https}
 
+user-service:
+  client:
+    api-key: ${INTERNAL_API_KEY:your-internal-api-key}
+    x-internal-key: ${INTERNAL_KEY:X-Internal-Api-Key}
+
 springdoc:
   api-docs:
     path: /api-docs
@@ -64,26 +61,25 @@ springdoc:
     try-it-out-enabled: true
     filter: true
   show-actuator: true
-  packages-to-scan: com.github.seecret1.payment_service.controller
+  packages-to-scan: com.github.seecret1.invoice_service.controller
   paths-to-match: /api/v1/**
-
-logging:
-  config: "classpath:logback.xml"
-  level:
-    com.github.seecret1.order_service: DEBUG
 
 app:
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
-    topic: payment
-    transaction-topic: transaction-request
-    inner-topic: payment-inner
-    retry-topic: payment-retry
+    topic: invoices
+    invoice-transaction-topic: invoice-transaction
+    request-topic: request-invoices
+    translate-topic: translate-orders
+    transaction-response-topic: transaction-response
+    response-orders-topic: response-orders
+    orders-topic: response-orders
     delivery-topic: delivery
-    group-id: payment-group-id
-    retry-group-id: payment-retry-group-id
-    dlt-topic: payment.DLT
-    dlt-group-id: payment-group-id.dlt
+    retry-topic: retry-invoices
+    group-id: invoice-group-id
+    retry-group-id: invoice-retry-group-id
+    dlt-topic: invoice.DLT
+    dlt-group-id: invoice-group-id.dlt
     max-pull-records: 10
     partitions: 3
     replicas: 3
@@ -96,3 +92,25 @@ app:
     max-interval: 10000
     timeout: 5
 
+  scheduler:
+    limit:
+      cron: "0 0 0 * * *"
+    deleted:
+      cron: "0 0 2 * * *"
+      retention-years: 4
+    pageSize: 500
+
+  invoices:
+    limits:
+      DEBIT:
+        max-spending-limit: 200000
+        commission-spending-limit: 100000
+        description: "Дебетовая карта"
+      DEBIT_PERSONAL:
+        max-spending-limit: 300000
+        commission-spending-limit: 200000
+        description: "Именная дебетовая карта"
+      CREDIT:
+        max-spending-limit: 500000
+        commission-spending-limit: 300000
+        description: "Кредитная карта"
