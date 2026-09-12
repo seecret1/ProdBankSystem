@@ -52,6 +52,9 @@ dependencies {
 
 	implementation("io.github.openfeign:feign-micrometer:${versions["feignMicrometerVersion"]}")
 	implementation("org.springframework.cloud:spring-cloud-starter-openfeign")
+	implementation("org.springframework.cloud:spring-cloud-starter-config")
+	implementation("org.springframework.cloud:spring-cloud-starter-netflix-eureka-client")
+	implementation("org.springframework.cloud:spring-cloud-starter-loadbalancer")
 
 	compileOnly("org.mapstruct:mapstruct:${versions["mapstructVersion"]}")
 	annotationProcessor("org.mapstruct:mapstruct-processor:${versions["mapstructVersion"]}")

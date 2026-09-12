@@ -1,0 +1,55 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ${SERVICE_NAME:api-gateway}
+  config:
+    import: optional:configserver:http://${CONFIG_SERVER_USERNAME:config}:${CONFIG_SERVER_PASSWORD:password}@${CONFIG_SERVER_HOST:localhost}:${CONFIG_SERVER_PORT:8888}
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+      routes:
+        - id: user-service
+          uri: lb:http://USER-SERVICE
+          predicates:
+            - Path=/api/v1/private/users/**
+            - Path=/api/v1/public/users/**
+        - id: order-service
+          uri: lb:http://ORDER-SERVICE
+          predicates:
+            - Path=/api/v1/private/orders/**
+            - Path=/api/v1/public/orders/**
+        - id: card-service
+          uri: lb:http://CARD-SERVICE
+          predicates:
+            - Path=/api/v1/private/cards/**
+            - Path=/api/v1/public/cards/**
+        - id: payment-service
+          uri: lb:http://PAYMENT-SERVICE
+          predicates:
+            - Path=/api/v1/private/payments/**
+            - Path=/api/v1/public/payments/**
+        - id: invoice-service
+          uri: lb:http://INVOICE-SERVICE
+          predicates:
+            - Path=/api/v1/private/invoices/**
+            - Path=/api/v1/public/invoices/**
+            - Path=/api/v1/invoices/**
+            - Path=/api/v1/private/operations/**
+            - Path=/api/v1/public/operations/**
+            - Path=/api/v1/operations/**
+        - id: office-service
+          uri: lb:http://OFFICE-SERVICE
+          predicates:
+            - Path=/api/v1/private/offices/**
+            - Path=/api/v1/public/offices/**
+        - id: delivery-service
+          uri: lb:http://DELIVERY-SERVICE
+          predicates:
+            - Path=/api/v1/private/couriers/**
+            - Path=/api/v1/public/couriers/**
+            - Path=/api/v1/private/deliveries/**
+            - Path=/api/v1/public/deliveries/**

@@ -1,14 +1,18 @@
 server:
-  port: 8099
+  port: 8092
 
 spring:
   application:
-    name: ${SERVICE_NAME:delivery-service}
+    name: card-service
 
   datasource:
-    url: ${DELIVERY_DB_LOCAL_URL:jdbc:postgresql://${HOST:localhost}:${DELIVERY_DB_PORT:5441}/${DELIVERY_DB_NAME:delivery_db}}
-    username: ${DELIVERY_DB_USERNAME:postgres}
-    password: ${DELIVERY_DB_PASSWORD:postgres}
+    url: ${CARD_DB_URL:jdbc:postgresql://${HOST:localhost}:${CARD_DB_PORT:5434}/${CARD_DB_NAME:card_db}}
+    username: ${CARD_DB_USERNAME:postgres}
+    password: ${CARD_DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 30000
 
   jpa:
     generate-ddl: false
@@ -16,18 +20,15 @@ spring:
     hibernate:
       ddl-auto: validate
     properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
       org.hibernate.envers.audit_table_suffix: _history
       org.hibernate.envers.audit_table_prefix:
-      org.hibernate.envers.default_schema: delivery_bank_history
+      org.hibernate.envers.default_schema: person_bank_history
 
   flyway:
     enabled: true
-
-  data:
-    redis:
-      host: ${HOST:localhost}
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:secret}
 
   kafka:
     bootstrap-servers: ${HOST:localhost}:${KAFKA1_PORT:9092}, ${HOST:localhost}:${KAFKA2_PORT:9093}, ${HOST:localhost}:${KAFKA3_PORT:9094}
@@ -41,7 +42,6 @@ spring:
       protocol: ${KAFKA_SSL_PROTOCOL:SSL}
       enabled-protocols: TLSv1.2,TLSv1.3
 
-    # Security properties
     properties:
       security:
         protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
@@ -51,8 +51,9 @@ spring:
             algorithm: ${KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM:https}
 
 user-service:
-  jwt:
-    secret: ${SECRET_KEY:MyVeryLongAndSecureSecretKeyForJWTTokenSigningThatIsAtLeast64CharactersLongToMeetHS512Requirements123456789}
+  client:
+    api-key: ${USER_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
+    x-internal-key: ${USER_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
 
 springdoc:
   api-docs:
@@ -66,58 +67,61 @@ springdoc:
     try-it-out-enabled: true
     filter: true
   show-actuator: true
-  packages-to-scan: com.github.seecret1.delivery_service.controller
+  packages-to-scan: com.github.seecret1.cardservice.controller
   paths-to-match: /api/v1/**
-
-logging:
-  config: "classpath:logback.xml"
-  level:
-    com.github.seecret1.delivery_service: DEBUG
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,prometheus
-  endpoint:
-    prometheus:
-      access: read_only
-  prometheus:
-    metrics:
-      export:
-        enabled: true
-  tracing:
-    enabled: true
-    sampling:
-      probability: 1.0
-
-otel:
-  exporter:
-    otlp:
-      endpoint: ${OTLP_EXPORTER_ENDPOINT:http://localhost:4318}
-      protocol: http/protobuf
-  logs:
-    exporter: none
-  metrics:
-    exporter: none
 
 app:
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
-    topic: delivery
-    retry-topic: delivery-retry
+    topic: cards
+    retry-topic: cards-retry
     orders-topic: orders
-    group-id: delivery-group-id
-    retry-group-id: delivery-retry-group-id
-    dlt-topic: delivery.DLT
-    dlt-group-id: delivery-group-id.dlt
+    group-id: cards-group-id
+    retry-group-id: cards-retry-group-id
+    dlt-topic: cards.DLT
+    dlt-group-id: cards-group-id.dlt
     max-pull-records: 10
     partitions: 3
     replicas: 3
 
   retry:
+    max-attempts-base-topic: 3
     max-attempts: 3
     delay: 1500
     multiplier: 2
     max-interval: 10000
-    timeout: 5
+
+  cache:
+    cache-names:
+      - cardAll
+      - cardOnlyNotDeleted
+      - cardFilter
+      - cardYour
+      - cardById
+      - cardByNumber
+    caches:
+      cardAll:
+        expiry: 30m
+      cardOnlyNotDeleted:
+        expiry: 30m
+      cardFilter:
+        expiry: 20m
+      cardYour:
+        expiry: 30m
+      cardById:
+        expiry: 20m
+      cardByNumber:
+        expiry: 10m
+
+  scheduler:
+    limit:
+      cron: "0 0 4 * * *"
+    status:
+      cron: "0 0 0 * * *"
+    expiry:
+      cron: "0 0 3 * * *"
+      retention-years: 3
+    deleted:
+      cron: "0 0 2 * * *"
+      retention-years: 4
+    pageSize: 100

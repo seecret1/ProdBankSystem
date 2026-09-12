@@ -1,0 +1,119 @@
+server:
+  port: 8093
+
+spring:
+  application:
+    name: order-service
+
+  datasource:
+    url: ${ORDER_DB_URL:jdbc:postgresql://${HOST:localhost}:${ORDER_DB_PORT:5435}/${ORDER_DB_NAME:order_db}}
+    username: ${ORDER_DB_USERNAME:postgres}
+    password: ${ORDER_DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 30000
+
+  jpa:
+    generate-ddl: false
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+      org.hibernate.envers.audit_table_suffix: _history
+      org.hibernate.envers.audit_table_prefix:
+      org.hibernate.envers.default_schema: order_bank_history
+
+  flyway:
+    enabled: true
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
+    ssl:
+      enabled: ${KAFKA_SSL_ENABLED:false}
+      trust-store-location: ${KAFKA_TRUSTSTORE_LOCATION:file:./kafka.truststore.jks}
+      trust-store-password: ${KAFKA_TRUSTSTORE_PASSWORD:changeit}
+      key-store-location: ${KAFKA_KEYSTORE_LOCATION:file:./kafka.keystore.jks}
+      key-store-password: ${KAFKA_KEYSTORE_PASSWORD:changeit}
+      key-password: ${KAFKA_KEY_PASSWORD:changeit}
+      protocol: ${KAFKA_SSL_PROTOCOL:SSL}
+      enabled-protocols: TLSv1.2,TLSv1.3
+    properties:
+      security:
+        protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+
+office-service:
+  client:
+    api-key: ${OFFICE_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
+    x-internal-key: ${OFFICE_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
+
+user-service:
+  client:
+    api-key: ${USER_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
+    x-internal-key: ${USER_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
+
+
+springdoc:
+  api-docs:
+    path: /api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    operationsSorter: method
+    tagsSorter: alpha
+    try-it-out-enabled: true
+    filter: true
+  show-actuator: true
+  packages-to-scan: com.github.seecret1.order_service.controller
+  paths-to-match: /api/v1/**
+
+logging:
+  config: "classpath:logback.xml"
+  level:
+    com.github.seecret1.order_service: DEBUG
+    com.github.seecret1.order_service.service.processed: DEBUG
+
+app:
+  kafka:
+    bootstrap-servers: ${spring.kafka.bootstrap-servers}
+    topic: orders
+    inner-topic: inner-orders
+    translate-topic: translate-orders
+    response-topic: response-orders
+    request-invoice-topic: request-invoices
+    invoice-topic: invoices
+    cards-topic: cards
+    retry-topic: retry-orders
+    group-id: order-group-id
+    retry-group-id: order-retry-group-id
+    delivery-topic: delivery
+    dlt-topic: orders.DLT
+    dlt-group-id: order-group-id.dlt
+    max-pull-records: 10
+    partitions: 3
+    replicas: 3
+    timeout-seconds: 6
+    headers:
+      received-topic: received-topic
+
+  retry:
+    max-attempts: 3
+    delay: 1500
+    multiplier: 2
+    max-interval: 10000
+    timeout: 5
+
+# Feign настройки (БЕЗ base-url!)
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 5000
+        readTimeout: 5000
+        loggerLevel: full
+  circuitbreaker:
+    enabled: true
