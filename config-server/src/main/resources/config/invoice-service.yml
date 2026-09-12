@@ -1,14 +1,14 @@
 server:
-  port: 8095
+  port: 8096
 
 spring:
   application:
-    name: ${SERVICE_NAME:transaction-service}
+    name: invoice-service
 
   datasource:
-    url: ${TRANSACTION_DB_LOCAL_URL:jdbc:postgresql://${HOST:localhost}:${TRANSACTION_DB_PORT:5437}/${TRANSACTION_DB_NAME:transaction_db}}
-    username: ${TRANSACTION_DB_USERNAME:postgres}
-    password: ${TRANSACTION_DB_PASSWORD:postgres}
+    url: ${INVOICE_DB_URL:jdbc:postgresql://${HOST:localhost}:${INVOICE_DB_PORT:5438}/${INVOICE_DB_NAME:invoice_db}}
+    username: ${INVOICE_DB_USERNAME:postgres}
+    password: ${INVOICE_DB_PASSWORD:postgres}
 
   jpa:
     generate-ddl: false
@@ -18,16 +18,10 @@ spring:
     properties:
       org.hibernate.envers.audit_table_suffix: _history
       org.hibernate.envers.audit_table_prefix:
-      org.hibernate.envers.default_schema: transaction_bank_history
+      org.hibernate.envers.default_schema: invoice_bank_history
 
   flyway:
     enabled: true
-
-  data:
-    redis:
-      host: ${HOST:localhost}
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:secret}
 
   kafka:
     bootstrap-servers: ${HOST:localhost}:${KAFKA1_PORT:9092}, ${HOST:localhost}:${KAFKA2_PORT:9093}, ${HOST:localhost}:${KAFKA3_PORT:9094}
@@ -52,7 +46,6 @@ spring:
 
 user-service:
   client:
-    base-url: ${USER_CLIENT_BASE_URL:http://localhost:8091}
     api-key: ${INTERNAL_API_KEY:your-internal-api-key}
     x-internal-key: ${INTERNAL_KEY:X-Internal-Api-Key}
 
@@ -71,50 +64,22 @@ springdoc:
   packages-to-scan: com.github.seecret1.invoice_service.controller
   paths-to-match: /api/v1/**
 
-logging:
-  config: "classpath:logback.xml"
-  level:
-    com.github.seecret1.order_service: DEBUG
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,prometheus
-  endpoint:
-    prometheus:
-      access: read_only
-  prometheus:
-    metrics:
-      export:
-        enabled: true
-  tracing:
-    enabled: true
-    sampling:
-      probability: 1.0
-
-otel:
-  exporter:
-    otlp:
-      endpoint: ${OTLP_EXPORTER_ENDPOINT:http://localhost:4318}
-      protocol: http/protobuf
-  logs:
-    exporter: none
-  metrics:
-    exporter: none
-
 app:
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
-    request-topic: transaction-request
-    response-topic: transaction-response
-    payment-topic: payment-response
-    invoice-topic: invoice-transaction
-    retry-topic: transaction-retry
-    group-id: transaction-group-id
-    retry-group-id: transaction-retry-group-id
-    dlt-topic: transaction.DLT
-    dlt-group-id: transaction-group-id.dlt
+    topic: invoices
+    invoice-transaction-topic: invoice-transaction
+    request-topic: request-invoices
+    translate-topic: translate-orders
+    transaction-response-topic: transaction-response
+    response-orders-topic: response-orders
+    orders-topic: response-orders
+    delivery-topic: delivery
+    retry-topic: retry-invoices
+    group-id: invoice-group-id
+    retry-group-id: invoice-retry-group-id
+    dlt-topic: invoice.DLT
+    dlt-group-id: invoice-group-id.dlt
     max-pull-records: 10
     partitions: 3
     replicas: 3
@@ -127,5 +92,25 @@ app:
     max-interval: 10000
     timeout: 5
 
-services:
-  api-key: ${INTERNAL_API_KEY:your-internal-api-key}
+  scheduler:
+    limit:
+      cron: "0 0 0 * * *"
+    deleted:
+      cron: "0 0 2 * * *"
+      retention-years: 4
+    pageSize: 500
+
+  invoices:
+    limits:
+      DEBIT:
+        max-spending-limit: 200000
+        commission-spending-limit: 100000
+        description: "Дебетовая карта"
+      DEBIT_PERSONAL:
+        max-spending-limit: 300000
+        commission-spending-limit: 200000
+        description: "Именная дебетовая карта"
+      CREDIT:
+        max-spending-limit: 500000
+        commission-spending-limit: 300000
+        description: "Кредитная карта"

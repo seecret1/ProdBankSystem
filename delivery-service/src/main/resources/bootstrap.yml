@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: delivery-service
+
+  cloud:
+    config:
+      uri: http://${CONFIG_SERVER_HOST:localhost}:${CONFIG_SERVER_PORT:8888}
+      username: ${CONFIG_SERVER_USERNAME:config}
+      password: ${CONFIG_SERVER_PASSWORD:password}
+      profile: ${SPRING_PROFILES_ACTIVE:native}
+      fail-fast: true
+      retry:
+        max-attempts: 6
+        initial-interval: 1000
+        multiplier: 1.2
+        max-interval: 2000

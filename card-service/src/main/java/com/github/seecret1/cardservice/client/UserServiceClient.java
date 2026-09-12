@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.*;
 
 @FeignClient(
         name = "user-service",
-        url = "${user-service.client.base-url}",
         configuration = FeignConfig.class
 )
 public interface UserServiceClient {

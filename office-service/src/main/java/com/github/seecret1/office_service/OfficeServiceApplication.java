@@ -7,12 +7,12 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.ComponentScan;
 
+@SpringBootApplication
 @ComponentScan(basePackages = {
 		"com.github.seecret1.office_service",
 		"com.github.seecret1.common",
 		"com.github.seecret1.jwt_common.security"
 })
-@SpringBootApplication
 @EnableConfigurationProperties
 @EnableFeignClients(basePackageClasses = {UserServiceFeignClient.class})
 public class OfficeServiceApplication {
