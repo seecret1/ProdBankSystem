@@ -3,10 +3,10 @@ server:
 
 spring:
   application:
-    name: ${SERVICE_NAME:payment-service}
+    name: payment-service
 
   datasource:
-    url: ${PAYMENT_DB_LOCAL_URL:jdbc:postgresql://${HOST:localhost}:${PAYMENT_DB_PORT:5436}/${PAYMENT_DB_NAME:payment_db}}
+    url: ${PAYMENT_DB_URL:jdbc:postgresql://${HOST:localhost}:${PAYMENT_DB_PORT:5436}/${PAYMENT_DB_NAME:payment_db}}
     username: ${PAYMENT_DB_USERNAME:postgres}
     password: ${PAYMENT_DB_PASSWORD:postgres}
 
@@ -65,38 +65,6 @@ springdoc:
   packages-to-scan: com.github.seecret1.payment_service.controller
   paths-to-match: /api/v1/**
 
-logging:
-  config: "classpath:logback.xml"
-  level:
-    com.github.seecret1.order_service: DEBUG
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,prometheus
-  endpoint:
-    prometheus:
-      access: read_only
-  prometheus:
-    metrics:
-      export:
-        enabled: true
-  tracing:
-    enabled: true
-    sampling:
-      probability: 1.0
-
-otel:
-  exporter:
-    otlp:
-      endpoint: ${OTLP_EXPORTER_ENDPOINT:http://localhost:4318}
-      protocol: http/protobuf
-  logs:
-    exporter: none
-  metrics:
-    exporter: none
-
 app:
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
@@ -104,6 +72,7 @@ app:
     transaction-topic: transaction-request
     inner-topic: payment-inner
     retry-topic: payment-retry
+    delivery-topic: delivery
     group-id: payment-group-id
     retry-group-id: payment-retry-group-id
     dlt-topic: payment.DLT
@@ -119,7 +88,3 @@ app:
     multiplier: 2
     max-interval: 10000
     timeout: 5
-
-user-service:
-  jwt:
-    secret: ${SECRET_KEY:MyVeryLongAndSecureSecretKeyForJWTTokenSigningThatIsAtLeast64CharactersLongToMeetHS512Requirements123456789}

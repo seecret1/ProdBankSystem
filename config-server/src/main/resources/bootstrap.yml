@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: config-server  # Должно совпадать с именем файла конфига
+  cloud:
+    config:
+      uri: http://localhost:8888
+
+      profile: native  # или dev, prod
+
+      # Если Config Server защищён паролем
+      # username: user
+      # password: password
+
+      # Если Config Server зарегистрирован в Eureka (не наш случай)
+      # discovery:
+      #   enabled: true
+      #   service-id: config-server
+
+      # Таймауты (опционально)
+      fail-fast: true
+      retry:
+        max-attempts: 6
+        initial-interval: 1000
+        multiplier: 1.2
+        max-interval: 2000
+
+  # Локальный fallback (если Config Server недоступен)
+  config:
+    import: optional:file:./config/application.yml  # опционально

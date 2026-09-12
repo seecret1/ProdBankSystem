@@ -9,8 +9,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "user-service.client")
 public class UserServiceClientProperties {
 
-    private String baseUrl;
-
     private String apiKey;
 
     private String xInternalKey;

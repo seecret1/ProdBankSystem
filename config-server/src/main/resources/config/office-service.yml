@@ -1,0 +1,51 @@
+server:
+  port: 8098
+
+spring:
+  application:
+    name: office-service
+
+  datasource:
+    url: ${OFFICE_DB_URL:jdbc:postgresql://${HOST:localhost}:${OFFICE_DB_PORT:5440}/${OFFICE_DB_NAME:office_db}}
+    username: ${OFFICE_DB_USERNAME:postgres}
+    password: ${OFFICE_DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 30000
+
+  jpa:
+    generate-ddl: false
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+      org.hibernate.envers.audit_table_suffix: _history
+      org.hibernate.envers.audit_table_prefix:
+      org.hibernate.envers.default_schema: office_bank_history
+
+  flyway:
+    enabled: true
+
+user-service:
+  client:
+    api-key: ${USER_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
+    x-internal-key: ${USER_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
+
+springdoc:
+  api-docs:
+    path: /api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    operationsSorter: method
+    tagsSorter: alpha
+    try-it-out-enabled: true
+    filter: true
+  show-actuator: true
+  packages-to-scan: com.github.seecret1.office_service.controller
+  paths-to-match: /api/v1/**

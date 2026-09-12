@@ -11,14 +11,13 @@ import java.util.List;
 
 @FeignClient(
         name = "office-service",
-        url = "${office-service.client.base-url}",
         configuration = FeignConfig.class
 )
 public interface OfficeServiceFeignClient {
 
-    @GetMapping("/services/{city}")
+    @GetMapping("/api/v1/public/offices/services/{city}")
     List<OfficeResponse> findOfficeByCity(@PathVariable String city);
 
-    @GetMapping("/services/main")
+    @GetMapping("/api/v1/public/offices/services/main")
     OfficeMainResponse findMainOfficeNearestByCity();
 }
