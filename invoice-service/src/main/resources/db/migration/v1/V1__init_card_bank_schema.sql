@@ -49,3 +49,5 @@ CREATE TABLE invoice_bank.invoices_outbox
     retry_count INT DEFAULT 0,
     error_message VARCHAR
 );
+
+CREATE INDEX IF NOT EXISTS idx_invoices_outbox_unprocessed ON invoice_bank.invoices_outbox (created_at) WHERE processed_at IS NULL;
