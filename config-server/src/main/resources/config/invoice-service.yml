@@ -80,7 +80,9 @@ app:
     retry-group-id: invoice-retry-group-id
     dlt-topic: invoice.DLT
     dlt-group-id: invoice-group-id.dlt
-    max-pull-records: 10
+    max-pull-records: 300
+    fetch-max-wait-ms: 1500
+    fetch-min-bytes: 300000
     partitions: 3
     replicas: 3
     timeout-seconds: 6

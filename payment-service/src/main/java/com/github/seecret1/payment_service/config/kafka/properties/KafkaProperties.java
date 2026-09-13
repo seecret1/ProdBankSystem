@@ -19,8 +19,6 @@ public class KafkaProperties {
 
     private String retryTopic;
 
-    private String transactionTopic;
-
     private String groupId;
 
     private String retryGroupId;
@@ -32,6 +30,10 @@ public class KafkaProperties {
     private String dltGroupId;
 
     private Integer maxPullRecords;
+
+    private Integer fetchMaxWaitMs = 1500;
+
+    private Integer fetchMinBytes = 300000;
 
     private Integer partitions;
 

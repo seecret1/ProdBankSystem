@@ -6,6 +6,7 @@ import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
+import com.github.seecret1.invoice_service.entity.enums.CardType;
 import com.github.seecret1.invoice_service.exception.InvoiceAlreadyDeletedException;
 import com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException;
 import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
@@ -52,8 +53,8 @@ class CardInvoiceServiceImplTest {
     void setUp() {
         ReflectionTestUtils.setField(service, "internalApiKey", "test-key");
         invoice = CardInvoice.builder().id("inv-1").cardId("card-1").invoiceNumber("INV-1").userId("user-1").currency("RUB").status(InvoiceStatus.ACTIVE).balance(new BigDecimal("1000.00")).spendingLimit(new BigDecimal("200000")).freeLimit(new BigDecimal("100000")).deleted(false).build();
-        response = new CardInvoiceResponse("inv-1", "card-1", "INV-1", "RUB", InvoiceStatus.ACTIVE, new BigDecimal("1000.00"), false, null, null, null, null, new BigDecimal("200000"), new BigDecimal("100000"));
-        createRequest = new CardInvoiceCreateRequest("card-1", "user-1", "INV-1", "RUB", new BigDecimal("1000.00"), new BigDecimal("200000"), new BigDecimal("100000"));
+        response = new CardInvoiceResponse("inv-1", "card-1", CardType.DEBIT, "INV-1", "RUB", InvoiceStatus.ACTIVE, new BigDecimal("1000.00"), false, null, null, null, null, new BigDecimal("200000"), new BigDecimal("100000"));
+        createRequest = new CardInvoiceCreateRequest("card-1", CardType.DEBIT, "user-1", "INV-1", "RUB", new BigDecimal("1000.00"), new BigDecimal("200000"), new BigDecimal("100000"));
     }
 
     @Test @DisplayName("findById: should return when not deleted")

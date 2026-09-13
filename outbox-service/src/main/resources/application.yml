@@ -1,0 +1,79 @@
+spring:
+  application:
+    name: ${SERVICE_NAME:outbox-service}
+
+  kafka:
+    bootstrap-servers: ${HOST:localhost}:${KAFKA1_PORT:9092}, ${HOST:localhost}:${KAFKA2_PORT:9093}, ${HOST:localhost}:${KAFKA3_PORT:9094}
+    ssl:
+      enabled: ${KAFKA_SSL_ENABLED:false}
+      trust-store-location: ${KAFKA_TRUSTSTORE_LOCATION:file:./kafka.truststore.jks}
+      trust-store-password: ${KAFKA_TRUSTSTORE_PASSWORD:changeit}
+      key-store-location: ${KAFKA_KEYSTORE_LOCATION:file:./kafka.keystore.jks}
+      key-store-password: ${KAFKA_KEYSTORE_PASSWORD:changeit}
+      key-password: ${KAFKA_KEY_PASSWORD:changeit}
+      protocol: ${KAFKA_SSL_PROTOCOL:SSL}
+      enabled-protocols: TLSv1.2,TLSv1.3
+
+    # Security properties
+    properties:
+      security:
+        protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+      ssl:
+        endpoint:
+          identification:
+            algorithm: ${KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM:https}
+
+app:
+  datasource:
+    payment:
+      url: ${PAYMENT_DB_URL:jdbc:postgresql://${HOST:localhost}:${PAYMENT_DB_PORT:5436}/${PAYMENT_DB_NAME:payment_db}}
+      username: ${PAYMENT_DB_USERNAME:postgres}
+      password: ${PAYMENT_DB_PASSWORD:postgres}
+
+    transaction:
+      url: ${TRANSACTION_DB_URL:jdbc:postgresql://${HOST:localhost}:${TRANSACTION_DB_PORT:5437}/${TRANSACTION_DB_NAME:transaction_db}}
+      username: ${TRANSACTION_DB_USERNAME:postgres}
+      password: ${TRANSACTION_DB_PASSWORD:postgres}
+
+    invoice:
+      url: ${INVOICE_DB_URL:jdbc:postgresql://${HOST:localhost}:${INVOICE_DB_PORT:5438}/${INVOICE_DB_NAME:invoice_db}}
+      username: ${INVOICE_DB_USERNAME:postgres}
+      password: ${INVOICE_DB_PASSWORD:postgres}
+
+  kafka:
+    bootstrap-servers: ${spring.kafka.bootstrap-servers}
+    transaction-topic: transaction-request
+    invoice-topic: invoice-transaction
+    payment-topic: payment
+    response-topic: transaction-response
+    delivery-topic: delivery
+    retry-topic: retry-invoices
+    group-id: invoice-group-id
+    retry-group-id: invoice-retry-group-id
+    dlt-topic: invoice.DLT
+    dlt-group-id: invoice-group-id.dlt
+    max-pull-records: 10
+    partitions: 3
+    replicas: 3
+    timeout-seconds: 6
+
+  retry:
+    max-attempts: 3
+    delay: 1500
+    multiplier: 2
+    max-interval: 10000
+    timeout: 5
+
+  scheduler:
+    payment-service:
+      fixed-delay: 1000
+      limit: 300
+      lease-duration: 5m
+    transaction-service:
+      fixed-delay: 1000
+      limit: 300
+      lease-duration: 5m
+    invoice-service:
+      fixed-delay: 1000
+      limit: 300
+      lease-duration: 5m

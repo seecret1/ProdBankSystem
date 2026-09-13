@@ -1,0 +1,90 @@
+package com.github.seecet1.outbox_service.repository;
+
+import com.github.seecet1.outbox_service.entity.InvoiceOutbox;
+import com.github.seecet1.outbox_service.entity.enums.PaymentStatus;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+import java.time.Instant;
+import java.util.List;
+
+@Repository
+public class InvoiceOutboxRepository extends AbstractOutboxJdbcRepository<InvoiceOutbox> {
+
+    public InvoiceOutboxRepository(@Qualifier("invoiceJdbcTemplate") JdbcTemplate jdbcTemplate) {
+        super(jdbcTemplate);
+    }
+
+    @Override
+    protected String getTableName() {
+        return "invoice_bank.invoices_outbox";
+    }
+
+    public List<InvoiceOutbox> claimBatch(int limit, Instant claimedAt, Instant leaseExpiredAt) {
+        String sql = """
+            WITH candidates AS (
+                SELECT id
+                FROM invoice_bank.invoices_outbox
+                WHERE processed_at IS NULL
+                  AND (publishing_at IS NULL OR publishing_at < ?)
+                ORDER BY created_at ASC
+                LIMIT ?
+                FOR UPDATE SKIP LOCKED
+            )
+            UPDATE invoice_bank.invoices_outbox outbox
+            SET publishing_at = ?
+            FROM candidates
+            WHERE outbox.id = candidates.id
+            RETURNING outbox.id, outbox.payload, outbox.created_at, outbox.processed_at,
+                      outbox.retry_count, outbox.invoice_id, outbox.status
+            """;
+
+        return jdbcTemplate.query(sql, getRowMapper(), leaseExpiredAt, limit, claimedAt);
+    }
+
+    public void markProcessedBatch(List<String> ids, Instant processedAt) {
+        if (ids.isEmpty()) {
+            return;
+        }
+        jdbcTemplate.batchUpdate("""
+                UPDATE invoice_bank.invoices_outbox
+                SET processed_at = ?, publishing_at = NULL
+                WHERE id = ?
+                """, ids, ids.size(), (statement, id) -> {
+            statement.setObject(1, processedAt);
+            statement.setString(2, id);
+        });
+    }
+
+    public void releaseForRetryBatch(List<RetryUpdate> retries) {
+        if (retries.isEmpty()) {
+            return;
+        }
+        jdbcTemplate.batchUpdate("""
+                UPDATE invoice_bank.invoices_outbox
+                SET retry_count = COALESCE(retry_count, 0) + 1,
+                    error_message = ?, publishing_at = NULL
+                WHERE id = ?
+                """, retries, retries.size(), (statement, retry) -> {
+            statement.setString(1, retry.errorMessage());
+            statement.setString(2, retry.id());
+        });
+    }
+
+    @Override
+    protected RowMapper<InvoiceOutbox> getRowMapper() {
+        return (rs, rowNum) -> InvoiceOutbox.builder()
+            .id(rs.getString("id"))
+            .payload(rs.getString("payload"))
+            .createdAt(rs.getObject("created_at", Instant.class))
+            .processedAt(rs.getObject("processed_at", Instant.class))
+            .retryCount(rs.getObject("retry_count", Integer.class))
+            .invoiceId(rs.getString("invoice_id"))
+            .status(PaymentStatus.valueOf(rs.getString("status")))
+            .build();
+    }
+
+    public record RetryUpdate(String id, String errorMessage) {
+    }
+}

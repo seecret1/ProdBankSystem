@@ -1,38 +1,32 @@
 package com.github.seecret1.transaction_service.kafka.consumer;
 
 import com.github.seecret1.transaction_service.dto.message.TransactionMessage;
-import com.github.seecret1.transaction_service.service.TransactionService;
+import com.github.seecret1.transaction_service.service.process.TransactionMessageProcessing;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
+import java.util.List;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ResponseConsumer {
 
-    private final TransactionService transactionService;
+    private final TransactionMessageProcessing transactionMessageProcessing;
 
     @KafkaListener(
             topics = "${app.kafka.response-topic}",
             groupId = "${app.kafka.group-id}",
             containerFactory = "kafkaListenerContainerFactory"
     )
-    public void listen(ConsumerRecord<String, TransactionMessage> record) {
-        TransactionMessage dto = record.value();
-        log.info("Order received: traceId={}, userId={}, sourceInvoiceId={}, destinationInvoiceId={}, paymentType={}",
-                dto.getTraceId(), dto.getUserId(), dto.getSourceInvoiceId(), dto.getDestinationInvoiceId(),
-                dto.getPaymentType());
-        log.info("Key: {}; Partition: {}; Topic: {}; Timestamp: {}",
-                record.key(), record.partition(), record.topic(), Instant.ofEpochMilli(record.timestamp()));
+    public void listen(List<ConsumerRecord<String, TransactionMessage>> record) {
+        log.info("Order received in batch size: {}", record.size());
 
         try {
-            transactionService.processResponse(dto);
-            log.debug("[topic: {}][traceId: {}]Processing card order successfully", record.topic(), dto.getTraceId());
+            transactionMessageProcessing.processingResponse(record);
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);
             throw ex;
