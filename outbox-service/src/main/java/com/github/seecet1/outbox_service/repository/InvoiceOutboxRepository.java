@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 
@@ -40,7 +41,13 @@ public class InvoiceOutboxRepository extends AbstractOutboxJdbcRepository<Invoic
                       outbox.retry_count, outbox.invoice_id, outbox.status
             """;
 
-        return jdbcTemplate.query(sql, getRowMapper(), leaseExpiredAt, limit, claimedAt);
+        return jdbcTemplate.query(
+                sql,
+                getRowMapper(),
+                Timestamp.from(leaseExpiredAt),
+                limit,
+                Timestamp.from(claimedAt)
+        );
     }
 
     public void markProcessedBatch(List<String> ids, Instant processedAt) {
@@ -52,7 +59,7 @@ public class InvoiceOutboxRepository extends AbstractOutboxJdbcRepository<Invoic
                 SET processed_at = ?, publishing_at = NULL
                 WHERE id = ?
                 """, ids, ids.size(), (statement, id) -> {
-            statement.setObject(1, processedAt);
+            statement.setTimestamp(1, Timestamp.from(processedAt));
             statement.setString(2, id);
         });
     }
@@ -77,8 +84,8 @@ public class InvoiceOutboxRepository extends AbstractOutboxJdbcRepository<Invoic
         return (rs, rowNum) -> InvoiceOutbox.builder()
             .id(rs.getString("id"))
             .payload(rs.getString("payload"))
-            .createdAt(rs.getObject("created_at", Instant.class))
-            .processedAt(rs.getObject("processed_at", Instant.class))
+            .createdAt(getInstant(rs, "created_at"))
+            .processedAt(getInstant(rs, "processed_at"))
             .retryCount(rs.getObject("retry_count", Integer.class))
             .invoiceId(rs.getString("invoice_id"))
             .status(PaymentStatus.valueOf(rs.getString("status")))

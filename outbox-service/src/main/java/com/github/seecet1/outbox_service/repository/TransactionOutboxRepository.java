@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 
@@ -47,7 +48,13 @@ public class TransactionOutboxRepository extends AbstractOutboxJdbcRepository<Tr
                       outbox.payment_type, outbox.payment_status, outbox.status, outbox.event_type
             """;
 
-        return jdbcTemplate.query(sql, getRowMapper(), leaseExpiredAt, limit, claimedAt);
+        return jdbcTemplate.query(
+                sql,
+                getRowMapper(),
+                Timestamp.from(leaseExpiredAt),
+                limit,
+                Timestamp.from(claimedAt)
+        );
     }
 
     public void markProcessed(TransactionOutbox outbox, Instant processedAt) {
@@ -66,7 +73,7 @@ public class TransactionOutboxRepository extends AbstractOutboxJdbcRepository<Tr
                     SET processed_at = ?, publishing_at = NULL
                     WHERE id = ?
                       AND EXISTS (SELECT 1 FROM updated_transaction)
-                    """, outbox.getTransactionId(), processedAt, outbox.getId());
+                    """, outbox.getTransactionId(), Timestamp.from(processedAt), outbox.getId());
             if (updated != 1) {
                 throw new IllegalStateException("Transaction not found: " + outbox.getTransactionId());
             }
@@ -77,7 +84,7 @@ public class TransactionOutboxRepository extends AbstractOutboxJdbcRepository<Tr
                 UPDATE transaction_bank.transactions_outbox
                 SET processed_at = ?, publishing_at = NULL
                 WHERE id = ?
-                """, processedAt, outbox.getId());
+                """, Timestamp.from(processedAt), outbox.getId());
     }
 
     public void releaseForRetry(String id, String errorMessage) {
@@ -94,8 +101,8 @@ public class TransactionOutboxRepository extends AbstractOutboxJdbcRepository<Tr
         return (rs, rowNum) -> TransactionOutbox.builder()
             .id(rs.getString("id"))
             .payload(rs.getString("payload"))
-            .createdAt(rs.getObject("created_at", Instant.class))
-            .processedAt(rs.getObject("processed_at", Instant.class))
+            .createdAt(getInstant(rs, "created_at"))
+            .processedAt(getInstant(rs, "processed_at"))
             .retryCount(rs.getObject("retry_count", Integer.class))
             .transactionId(rs.getString("transaction_id"))
             .paymentId(rs.getString("payment_id"))
