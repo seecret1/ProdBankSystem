@@ -44,7 +44,7 @@ class CardInvoiceMapperTest {
 
     @Test @DisplayName("toEntity: should map request to ACTIVE invoice")
     void shouldMapToEntity() {
-        var req = new CardInvoiceCreateRequest("cardX", "user1", "INV-X", "RUB", new BigDecimal("500.00"), new BigDecimal("200000"), new BigDecimal("100000"));
+        var req = new CardInvoiceCreateRequest("cardX", CardType.DEBIT, "user1", "INV-X", "RUB", new BigDecimal("500.00"), new BigDecimal("200000"), new BigDecimal("100000"));
         CardInvoice e = mapper.toEntity(req);
         assertThat(e.getCardId()).isEqualTo("cardX");
         assertThat(e.getStatus()).isEqualTo(InvoiceStatus.ACTIVE);
@@ -55,7 +55,7 @@ class CardInvoiceMapperTest {
     @Test @DisplayName("toMessage: should build BaseMessage with invoice data")
     void shouldBuildMessage() {
         OrderInvoiceDto dto = OrderInvoiceDto.builder().traceId("t1").userId("u1").cardId("c1").orderId("o1").cardType(CardType.DEBIT).orderType(OrderType.CARD).build();
-        CardInvoiceResponse inv = new CardInvoiceResponse("id1", "c1", "INV1", "RUB", InvoiceStatus.ACTIVE, BigDecimal.TEN, false, Instant.now(), null, null, null, new BigDecimal("200000"), new BigDecimal("100000"));
+        CardInvoiceResponse inv = new CardInvoiceResponse("id1", "c1", CardType.DEBIT, "INV1", "RUB", InvoiceStatus.ACTIVE, BigDecimal.TEN, false, Instant.now(), null, null, null, new BigDecimal("200000"), new BigDecimal("100000"));
         BaseMessage msg = mapper.toMessage(dto, inv, OrderStatus.SUCCESS, "ok");
         assertThat(msg.getTraceId()).isEqualTo("t1");
         assertThat(msg.getProductId()).isEqualTo("id1");
@@ -66,7 +66,7 @@ class CardInvoiceMapperTest {
     @Test @DisplayName("toMessageList: should build message with list data")
     void shouldBuildListMessage() {
         OrderInvoiceDto dto = OrderInvoiceDto.builder().traceId("t1").userId("u1").cardId("c1").orderId("o1").cardType(CardType.CREDIT).orderType(OrderType.CARD).build();
-        CardInvoiceResponse r1 = new CardInvoiceResponse("id1", "c1", "INV1", "RUB", InvoiceStatus.ACTIVE, BigDecimal.TEN, false, Instant.now(), null, null, null, BigDecimal.TEN, BigDecimal.TEN);
+        CardInvoiceResponse r1 = new CardInvoiceResponse("id1", "c1", CardType.DEBIT, "INV1", "RUB", InvoiceStatus.ACTIVE, BigDecimal.TEN, false, Instant.now(), null, null, null, BigDecimal.TEN, BigDecimal.TEN);
         BaseMessage msg = mapper.toMessageList(dto, List.of(r1), OrderStatus.SUCCESS, "found");
         assertThat(msg.getData()).isEqualTo(List.of(r1));
         assertThat(msg.getProductId()).isEqualTo("c1");

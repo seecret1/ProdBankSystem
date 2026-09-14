@@ -4,7 +4,6 @@ import com.github.seecret1.payment_service.AbstractIntegrationTest;
 import com.github.seecret1.payment_service.dto.payment.PaymentRequest;
 import com.github.seecret1.payment_service.dto.payment.PaymentResponse;
 import com.github.seecret1.payment_service.entity.enums.PaymentType;
-import com.github.seecret1.payment_service.kafka.producer.PaymentMessageKafkaProducerService;
 import com.github.seecret1.payment_service.repository.PaymentRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,7 +26,7 @@ class PaymentServiceIT extends AbstractIntegrationTest {
     private PaymentRepository paymentRepository;
 
     @MockitoBean
-    private PaymentMessageKafkaProducerService producerService;
+    private OutboxService outboxService;
 
     @Test
     @DisplayName("create: should persist payment and call producer")
@@ -43,7 +42,7 @@ class PaymentServiceIT extends AbstractIntegrationTest {
         assertThat(response.id()).isNotNull();
 
         assertThat(paymentRepository.findById(response.id())).isPresent();
-        verify(producerService).sendWithWait(any());
+        verify(outboxService).saveOutbox(any(), any());
         assertThat(paymentRepository.findById(response.id()).get().getUserId()).isEqualTo(userId);
     }
 

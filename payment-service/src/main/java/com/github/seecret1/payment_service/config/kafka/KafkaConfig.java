@@ -7,9 +7,7 @@ import com.github.seecret1.payment_service.dto.message.TransactionMessage;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
-import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
-import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
@@ -20,7 +18,6 @@ import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
-import org.springframework.kafka.support.serializer.JsonSerializer;
 import org.springframework.retry.backoff.ExponentialBackOffPolicy;
 import org.springframework.retry.policy.SimpleRetryPolicy;
 import org.springframework.retry.support.RetryTemplate;
@@ -75,24 +72,6 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ProducerFactory<String, TransactionMessage> producerFactory() {
-        return new DefaultKafkaProducerFactory<>(
-                getBaseProducerConfig(),
-                new StringSerializer(),
-                new JsonSerializer<>(objectMapper)
-        );
-    }
-
-    @Bean
-    public ProducerFactory<String, Object> orderDltProducerFactory() {
-        return new DefaultKafkaProducerFactory<>(
-                getBaseProducerConfig(),
-                new StringSerializer(),
-                new JsonSerializer<>(objectMapper)
-        );
-    }
-
-    @Bean
     public RetryTemplate kafkaRetryTemplate() {
         RetryTemplate retryTemplate = new RetryTemplate();
 
@@ -108,20 +87,6 @@ public class KafkaConfig {
         retryTemplate.setBackOffPolicy(backOffPolicy);
 
         return retryTemplate;
-    }
-
-    @Bean
-    public KafkaTemplate<String, TransactionMessage> orderKafkaTemplate(
-            ProducerFactory<String, TransactionMessage> producerFactory
-    ) {
-        return new KafkaTemplate<>(producerFactory);
-    }
-
-    @Bean
-    public KafkaTemplate<String, Object> orderDltKafkaTemplate(
-            ProducerFactory<String, Object> producerFactory
-    ) {
-        return new KafkaTemplate<>(producerFactory);
     }
 
     @Bean
@@ -150,6 +115,7 @@ public class KafkaConfig {
         ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory);
+        factory.setBatchListener(true);
 
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 orderCreateKafkaTemplate,
@@ -179,22 +145,13 @@ public class KafkaConfig {
         return factory;
     }
 
-    private Map<String, Object> getBaseProducerConfig() {
-        Map<String, Object> config = new HashMap<>();
-        config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getBootstrapServers());
-        config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
-        config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
-
-        config.putAll(kafkaSslConfig.getSslConfigs());
-
-        return config;
-    }
-
     private Map<String, Object> getBaseConsumerConfig(String groupId) {
         Map<String, Object> config = new HashMap<>();
         config.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getBootstrapServers());
         config.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);
         config.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, kafkaProperties.getMaxPullRecords());
+        config.put(ConsumerConfig.FETCH_MAX_WAIT_MS_CONFIG, kafkaProperties.getFetchMaxWaitMs());
+        config.put(ConsumerConfig.FETCH_MIN_BYTES_CONFIG, kafkaProperties.getFetchMinBytes());
 
         config.putAll(kafkaSslConfig.getSslConfigs());
 

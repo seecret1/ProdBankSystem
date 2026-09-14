@@ -8,7 +8,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
+import java.util.List;
 
 @Slf4j
 @Component
@@ -23,18 +23,16 @@ public class ResponsePaymentConsumer {
             containerFactory = "kafkaListenerContainerFactory"
     )
     public void listenBaseMessageInResponseTopic(
-            ConsumerRecord<String, TransactionMessage> record
+            List<ConsumerRecord<String, TransactionMessage>> records
     ) {
-        TransactionMessage message = record.value();
-        log.info("Order received: traceId={}, userId={}, sourceInvoiceId={}, data={}, timestamp={}",
-                message.getTraceId(), message.getUserId(), message.getSourceInvoiceId(),
-                message.getData(), message.getTimestamp());
-        log.info("Key: {}; Partition: {}; Topic: {}; Timestamp: {}",
-                record.key(), record.partition(), record.topic(), Instant.ofEpochMilli(record.timestamp()));
+        List<TransactionMessage> messages = records.stream()
+                .map(ConsumerRecord::value)
+                .toList();
+        log.info("Payment response batch received: size={}", messages.size());
 
         try {
-            paymentProcessingService.processMessage(message);
-            log.debug("[topic: {}][traceId: {}]Processing card order successfully", record.topic(), message.getTraceId());
+            paymentProcessingService.processMessages(messages);
+            log.debug("Payment response batch processed successfully: size={}", messages.size());
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);
             throw ex;

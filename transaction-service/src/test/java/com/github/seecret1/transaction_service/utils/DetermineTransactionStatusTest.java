@@ -19,11 +19,18 @@ class DetermineTransactionStatusTest {
                 .isEqualTo(TransactionStatus.PENDING);
     }
 
-    @ParameterizedTest(name = "{0} -> PENDING")
-    @CsvSource({"CREATED", "PROCESSING"})
-    void shouldMapToPending(String status) {
-        assertThat(DetermineTransactionStatus.getTransactionStatus(PaymentStatus.valueOf(status)))
+    @Test
+    @DisplayName("CREATED -> PENDING")
+    void shouldMapCreatedToPending() {
+        assertThat(DetermineTransactionStatus.getTransactionStatus(PaymentStatus.CREATED))
                 .isEqualTo(TransactionStatus.PENDING);
+    }
+
+    @Test
+    @DisplayName("PROCESSING -> PROCESSING")
+    void shouldMapProcessingToProcessing() {
+        assertThat(DetermineTransactionStatus.getTransactionStatus(PaymentStatus.PROCESSING))
+                .isEqualTo(TransactionStatus.PROCESSING);
     }
 
     @Test
