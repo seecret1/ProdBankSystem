@@ -10,8 +10,8 @@ import com.github.seecret1.payment_service.entity.enums.PaymentStatus;
 import com.github.seecret1.payment_service.entity.enums.PaymentType;
 import com.github.seecret1.payment_service.entity.enums.TransactionStatus;
 import com.github.seecret1.payment_service.entity.enums.TransactionType;
-import com.github.seecret1.payment_service.kafka.producer.PaymentMessageKafkaProducerService;
 import com.github.seecret1.payment_service.mapper.PaymentManualMapper;
+import com.github.seecret1.payment_service.repository.PaymentJdbcRepository;
 import com.github.seecret1.payment_service.repository.PaymentRepository;
 import com.github.seecret1.payment_service.service.impl.PaymentServiceImpl;
 import jakarta.persistence.EntityNotFoundException;
@@ -24,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,10 +38,13 @@ import static org.mockito.Mockito.*;
 class PaymentServiceImplTest {
 
     @Mock
-    private PaymentMessageKafkaProducerService producerService;
+    private OutboxService outboxService;
 
     @Mock
     private PaymentRepository paymentRepository;
+
+    @Mock
+    private PaymentJdbcRepository paymentJdbcRepository;
 
     @Mock
     private PaymentManualMapper paymentMapper;
@@ -95,29 +99,27 @@ class PaymentServiceImplTest {
     void shouldCreatePayment() {
         when(paymentMapper.toPayment(userId, request, PaymentStatus.CREATED)).thenReturn(payment);
         when(paymentMapper.toPaymentResponse(payment)).thenReturn(paymentResponse);
-        var txMsg = TransactionMessage.builder().traceId("t").userId(userId).build();
-        when(paymentMapper.toTransactionMessage(payment, paymentResponse)).thenReturn(txMsg);
         when(paymentRepository.save(payment)).thenReturn(payment);
 
         PaymentResponse result = paymentService.create(userId, request);
 
         assertThat(result).isEqualTo(paymentResponse);
         verify(paymentRepository).save(payment);
-        verify(producerService).sendWithWait(txMsg);
+        verify(outboxService).saveOutbox(payment, paymentResponse);
         verify(paymentMapper).toPayment(userId, request, PaymentStatus.CREATED);
     }
 
     @Test
-    @DisplayName("create: should propagate exception when kafka send fails")
-    void shouldThrowWhenKafkaSendFails() {
+    @DisplayName("create: should propagate exception when outbox save fails")
+    void shouldThrowWhenOutboxSaveFails() {
         when(paymentMapper.toPayment(any(), any(), any())).thenReturn(payment);
         when(paymentMapper.toPaymentResponse(any())).thenReturn(paymentResponse);
-        when(paymentMapper.toTransactionMessage(any(), any())).thenReturn(transactionMessage);
-        doThrow(new RuntimeException("kafka down")).when(producerService).sendWithWait(any());
+        doThrow(new RuntimeException("outbox unavailable"))
+                .when(outboxService).saveOutbox(any(), any());
 
         assertThatThrownBy(() -> paymentService.create(userId, request))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessageContaining("kafka down");
+                .hasMessageContaining("outbox unavailable");
 
         verify(paymentRepository).save(payment);
     }
@@ -156,7 +158,6 @@ class PaymentServiceImplTest {
             Payment mapped = Payment.builder().userId(userId).sourceInvoiceId("src").destinationInvoiceId("dst").amount(new BigDecimal("10.00")).currency("USD").paymentType(type).status(PaymentStatus.CREATED).build();
             when(paymentMapper.toPayment(userId, req, PaymentStatus.CREATED)).thenReturn(mapped);
             when(paymentMapper.toPaymentResponse(mapped)).thenReturn(new PaymentResponse(null, "src", "dst", new BigDecimal("10.00"), type, "USD"));
-            when(paymentMapper.toTransactionMessage(any(), any())).thenReturn(transactionMessage);
 
             PaymentResponse res = paymentService.create(userId, req);
             assertThat(res.type()).isEqualTo(type);
@@ -175,5 +176,21 @@ class PaymentServiceImplTest {
         PaymentResponse response = paymentService.update(msg);
         assertThat(response).isNotNull();
         verify(objectMapper).convertValue(dto, TransactionDto.class);
+    }
+
+    @Test
+    @DisplayName("updateBatch: should update payment statuses through JDBC")
+    void shouldUpdateBatchThroughJdbc() {
+        when(objectMapper.convertValue(transactionDto, TransactionDto.class)).thenReturn(transactionDto);
+
+        paymentService.updateBatch(List.of(transactionMessage));
+
+        verify(paymentJdbcRepository).updateStatuses(List.of(
+                new PaymentJdbcRepository.PaymentStatusUpdate(
+                        transactionDto.paymentId(), transactionMessage.getStatus()
+                )
+        ));
+        verify(paymentRepository, never()).findById(any());
+        verify(paymentRepository, never()).save(any());
     }
 }

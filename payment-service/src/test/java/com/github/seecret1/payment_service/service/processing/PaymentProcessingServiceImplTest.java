@@ -12,9 +12,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("PaymentProcessingServiceImpl Unit Tests")
@@ -27,8 +28,8 @@ class PaymentProcessingServiceImplTest {
     private PaymentProcessingServiceImpl processingService;
 
     @Test
-    @DisplayName("processMessage: should not throw even when implementation is empty (currently no-op)")
-    void shouldNotThrowOnProcessMessage() {
+    @DisplayName("processMessages: should delegate the complete batch to JDBC update")
+    void shouldDelegateBatch() {
         var message = TransactionMessage.builder()
                 .traceId(UUID.randomUUID().toString())
                 .userId("user-1")
@@ -40,23 +41,16 @@ class PaymentProcessingServiceImplTest {
                 .status(PaymentStatus.COMPLETED)
                 .build();
 
-        assertThatCode(() -> processingService.processMessage(message))
-                .doesNotThrowAnyException();
+        processingService.processMessages(List.of(message));
+
+        verify(paymentService).updateBatch(List.of(message));
     }
 
     @Test
-    @DisplayName("processMessage: should handle null message without NPE")
-    void shouldHandleNullMessage() {
-        // Currently implementation is empty, so null is tolerated; documents current behavior
-        assertThatCode(() -> processingService.processMessage(null))
-                .doesNotThrowAnyException();
-    }
+    @DisplayName("processMessages: should pass an empty poll as an empty batch")
+    void shouldDelegateEmptyBatch() {
+        processingService.processMessages(List.of());
 
-    @Test
-    @DisplayName("processMessage: should handle message with null fields")
-    void shouldHandleMessageWithNullFields() {
-        var message = new TransactionMessage();
-        assertThatCode(() -> processingService.processMessage(message))
-                .doesNotThrowAnyException();
+        verify(paymentService).updateBatch(List.of());
     }
 }

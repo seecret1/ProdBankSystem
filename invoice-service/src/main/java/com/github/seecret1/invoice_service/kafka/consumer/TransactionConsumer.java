@@ -8,7 +8,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
+import java.util.List;
 
 @Slf4j
 @Component
@@ -22,17 +22,15 @@ public class TransactionConsumer {
             groupId = "${app.kafka.group-id}",
             containerFactory = "transactionKafkaListenerContainerFactory"
     )
-    public void listen(ConsumerRecord<String, TransactionMessage> record) {
-        TransactionMessage message = record.value();
-        log.info("Transaction received: traceId={}, userId={}, sourceInvoiceId={}, destinationInvoiceId={}, paymentType={}, currency={}",
-                message.getTraceId(), message.getUserId(), message.getSourceInvoiceId(),
-                message.getDestinationInvoiceId(), message.getPaymentType(), message.getCurrency());
-        log.info("Key: {}; Partition: {}; Topic: {}; Offset: {} Timestamp: {}",
-                record.key(), record.partition(), record.topic(), record.offset(), Instant.ofEpochMilli(record.timestamp()));
+    public void listen(List<ConsumerRecord<String, TransactionMessage>> records) {
+        List<TransactionMessage> messages = records.stream()
+                .map(ConsumerRecord::value)
+                .toList();
+        log.info("Invoice transaction batch received: size={}", messages.size());
 
         try {
-            transactionProcessing.transactionProcessing(message);
-            log.debug("[topic: {}][traceId: {}]Transaction processing", record.topic(), message.getTraceId());
+            transactionProcessing.transactionProcessing(messages);
+            log.debug("Invoice transaction batch processed: size={}", messages.size());
         } catch (Exception ex) {
             log.error("Error processing transaction. Send to retry topic", ex);
             throw ex;

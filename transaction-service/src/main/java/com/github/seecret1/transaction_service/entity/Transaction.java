@@ -1,5 +1,7 @@
 package com.github.seecret1.transaction_service.entity;
 
+import com.github.seecret1.transaction_service.entity.enums.PaymentStatus;
+import com.github.seecret1.transaction_service.entity.enums.PaymentType;
 import com.github.seecret1.transaction_service.entity.enums.TransactionStatus;
 import com.github.seecret1.transaction_service.entity.enums.TransactionType;
 import jakarta.persistence.Entity;
@@ -32,6 +34,12 @@ public class Transaction extends AbstractBaseEntity {
     private BigDecimal amount;
 
     private String currency;
+
+    @Enumerated(EnumType.STRING)
+    private PaymentType paymentType;
+
+    @Enumerated(EnumType.STRING)
+    private PaymentStatus paymentStatus;
 
     @Enumerated(EnumType.STRING)
     private TransactionType transactionType;

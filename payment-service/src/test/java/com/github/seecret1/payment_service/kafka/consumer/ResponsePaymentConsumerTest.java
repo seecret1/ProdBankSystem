@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -43,9 +44,9 @@ class ResponsePaymentConsumerTest {
                 .build();
         var record = new ConsumerRecord<>("payment-response", 0, 0L, "key", message);
 
-        consumer.listenBaseMessageInResponseTopic(record);
+        consumer.listenBaseMessageInResponseTopic(List.of(record));
 
-        verify(paymentProcessingService).processMessage(message);
+        verify(paymentProcessingService).processMessages(List.of(message));
     }
 
     @Test
@@ -53,9 +54,10 @@ class ResponsePaymentConsumerTest {
     void shouldRethrowOnError() {
         var message = TransactionMessage.builder().traceId("t").userId("u").build();
         var record = new ConsumerRecord<>("payment-response", 0, 0L, "key", message);
-        doThrow(new RuntimeException("processing failed")).when(paymentProcessingService).processMessage(message);
+        doThrow(new RuntimeException("processing failed"))
+                .when(paymentProcessingService).processMessages(List.of(message));
 
-        assertThatThrownBy(() -> consumer.listenBaseMessageInResponseTopic(record))
+        assertThatThrownBy(() -> consumer.listenBaseMessageInResponseTopic(List.of(record)))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("processing failed");
     }
@@ -68,8 +70,8 @@ class ResponsePaymentConsumerTest {
         message.setUserId("user-null");
         var record = new ConsumerRecord<>("payment-response", 1, 0L, "k", message);
 
-        consumer.listenBaseMessageInResponseTopic(record);
+        consumer.listenBaseMessageInResponseTopic(List.of(record));
 
-        verify(paymentProcessingService).processMessage(message);
+        verify(paymentProcessingService).processMessages(List.of(message));
     }
 }

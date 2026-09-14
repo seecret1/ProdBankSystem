@@ -3,7 +3,7 @@ package com.github.seecret1.invoice_service.process;
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.entity.enums.PaymentStatus;
 import com.github.seecret1.invoice_service.entity.enums.PaymentType;
-import com.github.seecret1.invoice_service.kafka.producer.TransactionMessageKafkaProducerService;
+import com.github.seecret1.invoice_service.service.InvoiceOutboxService;
 import com.github.seecret1.invoice_service.service.TransactionService;
 import com.github.seecret1.invoice_service.service.process.TransactionProcessingImpl;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.*;
 class TransactionProcessingImplTest {
 
     @Mock private TransactionService transactionService;
-    @Mock private TransactionMessageKafkaProducerService producerService;
+    @Mock private InvoiceOutboxService outboxService;
     @InjectMocks private TransactionProcessingImpl processing;
 
     @Test @DisplayName("should call transactionService and then producer")
@@ -31,10 +31,10 @@ class TransactionProcessingImplTest {
         TransactionMessage processed = TransactionMessage.builder().traceId("t1").status(PaymentStatus.PROCESSING).build();
         when(transactionService.transactionProcessing(msg)).thenReturn(processed);
 
-        processing.transactionProcessing(msg);
+        processing.transactionProcessing(java.util.List.of(msg));
 
         verify(transactionService).transactionProcessing(msg);
-        verify(producerService).sendWithWait(processed);
+        verify(outboxService).saveBatch(java.util.List.of(processed));
     }
 
     @Test @DisplayName("should propagate exception from transactionService")
@@ -42,10 +42,10 @@ class TransactionProcessingImplTest {
         TransactionMessage msg = new TransactionMessage();
         when(transactionService.transactionProcessing(msg)).thenThrow(new RuntimeException("fail"));
         try {
-            processing.transactionProcessing(msg);
+            processing.transactionProcessing(java.util.List.of(msg));
         } catch (RuntimeException e) {
             // expected
         }
-        verify(producerService, never()).sendWithWait(any());
+        verify(outboxService, never()).saveBatch(any());
     }
 }
