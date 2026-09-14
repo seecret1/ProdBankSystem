@@ -31,7 +31,7 @@ class TransactionProcessingImplTest {
         TransactionMessage processed = TransactionMessage.builder().traceId("t1").status(PaymentStatus.PROCESSING).build();
         when(transactionService.transactionProcessing(msg)).thenReturn(processed);
 
-        processing.transactionProcessing(msg);
+        processing.transactionProcessing(java.util.List.of(msg));
 
         verify(transactionService).transactionProcessing(msg);
         verify(outboxService).saveBatch(java.util.List.of(processed));
@@ -42,7 +42,7 @@ class TransactionProcessingImplTest {
         TransactionMessage msg = new TransactionMessage();
         when(transactionService.transactionProcessing(msg)).thenThrow(new RuntimeException("fail"));
         try {
-            processing.transactionProcessing(msg);
+            processing.transactionProcessing(java.util.List.of(msg));
         } catch (RuntimeException e) {
             // expected
         }
