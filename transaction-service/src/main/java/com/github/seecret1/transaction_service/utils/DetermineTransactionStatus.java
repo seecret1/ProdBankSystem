@@ -20,7 +20,8 @@ public class DetermineTransactionStatus {
         }
 
         return switch (paymentStatus) {
-            case CREATED, PROCESSING -> TransactionStatus.PENDING;
+            case CREATED -> TransactionStatus.PENDING;
+            case PROCESSING -> TransactionStatus.PROCESSING;
             case COMPLETED -> TransactionStatus.COMPLETED;
             case REJECTED, FAILED, CANCELLED -> TransactionStatus.FAILED;
         };
