@@ -1,16 +1,21 @@
-package com.github.seecret1.order_service.dto.invoice;
+package com.github.seecret1.invoice_service.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.github.seecret1.order_service.entity.enums.InvoiceStatus;
+import com.github.seecret1.invoice_service.entity.enums.CardType;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 
-public record CardInvoiceResponse(
+public record CardCreditInvoiceResponse(
 
         String id,
 
         String cardId,
+
+        String creditId,
+
+        CardType cardType,
 
         String invoiceNumber,
 
@@ -19,8 +24,6 @@ public record CardInvoiceResponse(
         InvoiceStatus status,
 
         BigDecimal balance,
-
-        String operationId,
 
         Boolean deleted,
 
@@ -33,6 +36,8 @@ public record CardInvoiceResponse(
         @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss'Z'", timezone = "UTC")
         Instant deletedAt,
 
-        String deletedBy
+        String deletedBy,
+
+        BigDecimal creditLimit
 ) {
 }

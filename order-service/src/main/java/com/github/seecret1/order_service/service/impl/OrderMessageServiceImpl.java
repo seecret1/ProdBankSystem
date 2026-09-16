@@ -3,7 +3,7 @@ package com.github.seecret1.order_service.service.impl;
 import com.github.seecret1.order_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.dto.card.OrderCardDto;
-import com.github.seecret1.order_service.dto.invoice.CardInvoiceResponse;
+import com.github.seecret1.order_service.dto.invoice.InvoiceResponse;
 import com.github.seecret1.order_service.dto.invoice.OrderInvoiceDto;
 import com.github.seecret1.order_service.entity.OrderCard;
 import com.github.seecret1.order_service.entity.enums.InvoiceStatus;
@@ -63,7 +63,7 @@ public class OrderMessageServiceImpl implements OrderMessagesService {
     }
 
     @Override
-    public void processingInvoice(BaseMessage message, List<CardInvoiceResponse> invoiceResponses) {
+    public void processingInvoice(BaseMessage message, List<InvoiceResponse> invoiceResponses) {
 
         if (invoiceResponses.isEmpty()) {
             pushToInnerTopic(message);

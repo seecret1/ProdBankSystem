@@ -2,12 +2,10 @@ package com.github.seecret1.invoice_service.service.impl;
 
 import com.github.seecret1.common.dto.PageResponse;
 import com.github.seecret1.common.model.PageModel;
-import com.github.seecret1.invoice_service.config.SpendingAndFreeLimitsConfig;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
 import com.github.seecret1.invoice_service.dto.response.OperationResponse;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
-import com.github.seecret1.invoice_service.entity.enums.CardType;
 import com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException;
 import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
 import com.github.seecret1.invoice_service.mapper.CardInvoiceMapper;
@@ -29,8 +27,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class CardInvoiceServiceImpl implements CardInvoiceService {
-
-    private final SpendingAndFreeLimitsConfig spendingAndFreeLimitsConfig;
 
     private final InvoiceEntityService invoiceEntityService;
 

@@ -3,9 +3,7 @@ package com.github.seecret1.order_service.service.processed.impl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.dto.card.OrderCardDto;
-import com.github.seecret1.order_service.dto.invoice.CardInvoiceResponse;
-import com.github.seecret1.order_service.entity.enums.CardReceivingMethod;
-import com.github.seecret1.order_service.entity.enums.CardType;
+import com.github.seecret1.order_service.dto.invoice.InvoiceResponse;
 import com.github.seecret1.order_service.entity.enums.OrderType;
 import com.github.seecret1.order_service.exception.OrderTypeException;
 import com.github.seecret1.order_service.service.OrderMessagesService;
@@ -46,7 +44,7 @@ public class OrderCardProcessingImpl implements OrderCardProcessing {
 
     @Override
     public void processMessage(BaseMessage message) {
-        List<CardInvoiceResponse> invoiceResponses = extractInvoices(message.getData());
+        List<InvoiceResponse> invoiceResponses = extractInvoices(message.getData());
         log.info("Invoice responses List: {}", invoiceResponses.size());
         orderMessagesService.processingInvoice(message, invoiceResponses);
     }
@@ -56,7 +54,7 @@ public class OrderCardProcessingImpl implements OrderCardProcessing {
         orderMessagesService.processingResponseInCardService(message);
     }
 
-    private List<CardInvoiceResponse> extractInvoices(Object data) {
+    private List<InvoiceResponse> extractInvoices(Object data) {
         if (data == null) {
             return Collections.emptyList();
         }
@@ -69,14 +67,14 @@ public class OrderCardProcessingImpl implements OrderCardProcessing {
                 }
 
                 Object first = list.get(0);
-                if (first instanceof CardInvoiceResponse) {
-                    return (List<CardInvoiceResponse>) list;
+                if (first instanceof InvoiceResponse) {
+                    return (List<InvoiceResponse>) list;
                 }
 
                 return objectMapper.convertValue(data,
-                        objectMapper.getTypeFactory().constructCollectionType(List.class, CardInvoiceResponse.class));
+                        objectMapper.getTypeFactory().constructCollectionType(List.class, InvoiceResponse.class));
             }
-            CardInvoiceResponse single = objectMapper.convertValue(data, CardInvoiceResponse.class);
+            InvoiceResponse single = objectMapper.convertValue(data, InvoiceResponse.class);
             return List.of(single);
 
         } catch (Exception ex) {

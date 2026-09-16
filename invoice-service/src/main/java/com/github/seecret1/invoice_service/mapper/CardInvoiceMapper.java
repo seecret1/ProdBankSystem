@@ -3,7 +3,9 @@ package com.github.seecret1.invoice_service.mapper;
 import com.github.seecret1.invoice_service.dto.message.BaseMessage;
 import com.github.seecret1.invoice_service.dto.order.OrderInvoiceDto;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
+import com.github.seecret1.invoice_service.dto.response.CardCreditInvoiceResponse;
 import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
+import com.github.seecret1.invoice_service.dto.response.InvoiceResponse;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
 import com.github.seecret1.invoice_service.entity.enums.OrderStatus;
@@ -58,7 +60,7 @@ public class CardInvoiceMapper {
 
     public BaseMessage toMessageList(
             OrderInvoiceDto dto,
-            List<CardInvoiceResponse> responses,
+            List<InvoiceResponse> responses,
             OrderStatus orderStatus,
             String message
     ) {
@@ -77,6 +79,24 @@ public class CardInvoiceMapper {
     public BaseMessage toMessage(
             OrderInvoiceDto dto,
             CardInvoiceResponse invoice,
+            OrderStatus orderStatus,
+            String message
+    ) {
+        return BaseMessage.builder()
+                .traceId(dto.getTraceId())
+                .userId(dto.getUserId())
+                .productId(invoice.id())
+                .orderId(dto.getOrderId())
+                .status(orderStatus)
+                .data(invoice)
+                .message(message)
+                .timestamp(Instant.now())
+                .build();
+    }
+
+    public BaseMessage toMessage(
+            OrderInvoiceDto dto,
+            CardCreditInvoiceResponse invoice,
             OrderStatus orderStatus,
             String message
     ) {
