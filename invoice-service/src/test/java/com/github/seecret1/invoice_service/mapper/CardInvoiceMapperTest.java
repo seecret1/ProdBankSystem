@@ -66,7 +66,8 @@ class CardInvoiceMapperTest {
     @Test @DisplayName("toMessageList: should build message with list data")
     void shouldBuildListMessage() {
         OrderInvoiceDto dto = OrderInvoiceDto.builder().traceId("t1").userId("u1").cardId("c1").orderId("o1").cardType(CardType.CREDIT).orderType(OrderType.CARD).build();
-        CardInvoiceResponse r1 = new CardInvoiceResponse("id1", "c1", CardType.DEBIT, "INV1", "RUB", InvoiceStatus.ACTIVE, BigDecimal.TEN, false, Instant.now(), null, null, null, BigDecimal.TEN, BigDecimal.TEN);
+        var r1 = new com.github.seecret1.invoice_service.dto.response.InvoiceResponse(
+                "id1", "c1", CardType.DEBIT, "INV1", "RUB", InvoiceStatus.ACTIVE, BigDecimal.TEN, false);
         BaseMessage msg = mapper.toMessageList(dto, List.of(r1), OrderStatus.SUCCESS, "found");
         assertThat(msg.getData()).isEqualTo(List.of(r1));
         assertThat(msg.getProductId()).isEqualTo("c1");

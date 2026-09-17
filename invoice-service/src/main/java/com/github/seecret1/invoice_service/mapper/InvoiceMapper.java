@@ -10,9 +10,7 @@ import java.util.List;
 public class InvoiceMapper {
 
     public List<InvoiceResponse> toInvoiceResponseList(List<CardInvoiceResponse> cardInvoiceResponses) {
-        return cardInvoiceResponses.stream()
-                .map(this::toInvoiceResponse)
-                .collect(java.util.stream.Collectors.toList());
+        return cardInvoiceResponses.stream().map(this::toInvoiceResponse).toList();
     }
 
     public InvoiceResponse toInvoiceResponse(CardInvoiceResponse response) {

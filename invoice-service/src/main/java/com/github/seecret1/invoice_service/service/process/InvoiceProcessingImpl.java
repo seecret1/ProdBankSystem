@@ -6,7 +6,6 @@ import com.github.seecret1.invoice_service.dto.message.BaseMessage;
 import com.github.seecret1.invoice_service.dto.order.OrderInvoiceDto;
 import com.github.seecret1.invoice_service.dto.request.CardCreditInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
-import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
 import com.github.seecret1.invoice_service.dto.response.InvoiceResponse;
 import com.github.seecret1.invoice_service.entity.enums.CardType;
 import com.github.seecret1.invoice_service.entity.enums.OrderStatus;
