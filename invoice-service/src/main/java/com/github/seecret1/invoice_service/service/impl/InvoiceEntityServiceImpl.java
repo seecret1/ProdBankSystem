@@ -1,6 +1,6 @@
 package com.github.seecret1.invoice_service.service.impl;
 
-import com.github.seecret1.invoice_service.config.SpendingAndFreeLimitsConfig;
+import com.github.seecret1.invoice_service.config.CardLimitsConfig;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
 import com.github.seecret1.invoice_service.exception.InvoiceAlreadyDeletedException;
 import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
@@ -23,7 +23,7 @@ public class InvoiceEntityServiceImpl implements InvoiceEntityService {
 
     private final CardInvoiceRepository cardInvoiceRepository;
 
-    private final SpendingAndFreeLimitsConfig spendingAndFreeLimitsConfig;
+    private final CardLimitsConfig cardLimitsConfig;
 
     @Override
     @Transactional(readOnly = true)
@@ -52,8 +52,8 @@ public class InvoiceEntityServiceImpl implements InvoiceEntityService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public CardInvoice updateSpendingAndFreeLimits(CardInvoice invoice) {
-        invoice.setSpendingLimit(spendingAndFreeLimitsConfig.getMaxLimitForType(invoice.getCardType()));
-        invoice.setFreeLimit(spendingAndFreeLimitsConfig.getCommissionLimitForType(invoice.getCardType()));
+        invoice.setSpendingLimit(cardLimitsConfig.getMaxLimitForType(invoice.getCardType()));
+        invoice.setFreeLimit(cardLimitsConfig.getCommissionLimitForType(invoice.getCardType()));
         return invoice;
     }
 

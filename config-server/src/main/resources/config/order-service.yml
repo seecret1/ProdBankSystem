@@ -84,6 +84,7 @@ app:
     inner-topic: inner-orders
     translate-topic: translate-orders
     response-topic: response-orders
+    credit-topic: credit
     request-invoice-topic: request-invoices
     invoice-topic: invoices
     cards-topic: cards

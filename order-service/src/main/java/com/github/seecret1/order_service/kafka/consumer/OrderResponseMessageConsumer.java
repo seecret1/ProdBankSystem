@@ -1,7 +1,7 @@
 package com.github.seecret1.order_service.kafka.consumer;
 
 import com.github.seecret1.order_service.dto.BaseMessage;
-import com.github.seecret1.order_service.service.processed.OrderCardProcessing;
+import com.github.seecret1.order_service.service.processed.OrderMessageProcessing;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -15,7 +15,7 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class OrderResponseMessageConsumer {
 
-    private final OrderCardProcessing orderProcessing;
+    private final OrderMessageProcessing orderMessageProcessing;
 
     @KafkaListener(
             topics = "${app.kafka.response-topic}",
@@ -32,7 +32,7 @@ public class OrderResponseMessageConsumer {
                 record.key(), record.partition(), record.topic(), Instant.ofEpochMilli(record.timestamp()));
 
         try {
-            orderProcessing.processMessage(message);
+            orderMessageProcessing.processMessage(message);
             log.debug("[topic: {}][traceId: {}]Processing card order successfully", record.topic(), message.getTraceId());
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);

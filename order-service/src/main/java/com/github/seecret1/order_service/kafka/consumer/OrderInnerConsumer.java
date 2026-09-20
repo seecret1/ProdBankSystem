@@ -15,12 +15,12 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class OrderInnerConsumer {
 
-    private final OrderCardProcessingService service;
+    private final OrderCardProcessingService<OrderCardDto> service;
 
     @KafkaListener(
             topics = "${app.kafka.inner-topic}",
             groupId = "${app.kafka.group-id}",
-            containerFactory = "orderCardKafkaListenerContainerFactory"
+            containerFactory = "orderCardKafkaListenerContainerFactory" //TODO: создать отдельный топик
     )
     public void createCard(ConsumerRecord<String, OrderCardDto> record) {
         OrderCardDto message = record.value();

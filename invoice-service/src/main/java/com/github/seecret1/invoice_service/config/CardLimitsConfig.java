@@ -12,7 +12,7 @@ import java.util.Map;
 @Data
 @Component
 @ConfigurationProperties(prefix = "app.invoices")
-public class SpendingAndFreeLimitsConfig {
+public class CardLimitsConfig {
 
     private Map<CardType, CardLimit> limits;
 

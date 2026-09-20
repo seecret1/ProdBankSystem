@@ -1,6 +1,5 @@
 package com.github.seecret1.invoice_service.dto.order;
 
-import com.github.seecret1.invoice_service.entity.enums.CardType;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,11 +16,11 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class OrderInvoiceDto extends OrderDto {
 
-    private String cardId;
+    private String productId;
 
     private String orderId;
 
-    private CardType cardType;
+    private String productType;
 
     private String currency;
 
@@ -29,17 +28,17 @@ public class OrderInvoiceDto extends OrderDto {
 
     @Override
     public void validate() {
-        if (userId == null || cardId == null || traceId == null || orderId == null) {
+        if (userId == null || productId == null || traceId == null || orderId == null) {
             throw new ValidateException("Ids must not be null");
         }
-        if (userId.isBlank() || cardId.isBlank() || traceId.isBlank() || orderId.isBlank()) {
+        if (userId.isBlank() || productId.isBlank() || traceId.isBlank() || orderId.isBlank()) {
             throw new ValidateException("Ids must not be blank");
         }
-        if (cardType == null || orderType == null) {
+        if (productType == null || orderType == null) {
             throw new ValidateException("Must not be null fields");
         }
-        if (balance.compareTo(BigDecimal.ZERO) < 0) {
-            throw new ValidateException("Balance must not be negative!");
+        if (balance == null || balance.compareTo(BigDecimal.ZERO) < 0) {
+            throw new ValidateException("Balance is null or must not be negative!");
         }
     }
 }

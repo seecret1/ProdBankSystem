@@ -3,7 +3,7 @@ package com.github.seecret1.order_service.mapper;
 import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.dto.card.CardDeliveryRequest;
 import com.github.seecret1.order_service.dto.card.OrderCardDto;
-import com.github.seecret1.order_service.dto.card.OrderCardResponse;
+import com.github.seecret1.order_service.dto.invoice.OrderInvoiceResponse;
 import com.github.seecret1.order_service.dto.delivery.OrderCardDeliveryDto;
 import com.github.seecret1.order_service.dto.invoice.OrderInvoiceDto;
 import com.github.seecret1.order_service.dto.user.FullNameDto;
@@ -63,8 +63,8 @@ public class OrderCardManualMapper {
         return OrderInvoiceDto.builder()
                 .traceId(event.getTraceId())
                 .userId(event.getUserId())
-                .cardId(event.getCardId())
-                .cardType(event.getCardType())
+                .productId(event.getCardId())
+                .productType(event.getCardType().toString())
                 .orderId(orderId)
                 .orderType(event.getOrderType())
                 .currency(event.getCurrency())
@@ -107,8 +107,8 @@ public class OrderCardManualMapper {
         );
     }
 
-    public OrderCardResponse toResponse(OrderCard order) {
-        return OrderCardResponse.builder()
+    public OrderInvoiceResponse toResponse(OrderCard order) {
+        return OrderInvoiceResponse.builder()
                 .invoiceId(order.getInvoiceId())
                 .createdAt(Instant.now())
                 .build();
