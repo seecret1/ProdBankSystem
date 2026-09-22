@@ -81,7 +81,8 @@ app:
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
     topic: orders
-    inner-topic: inner-orders
+    inner-debit-topic: inner-debit-orders
+    inner-credit-topic: inner-credit-orders
     translate-topic: translate-orders
     response-topic: response-orders
     credit-topic: credit

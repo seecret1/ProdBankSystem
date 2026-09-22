@@ -1,7 +1,7 @@
 package com.github.seecret1.invoice_service.dto.response;
 
-import com.github.seecret1.invoice_service.entity.enums.CardType;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 
 import java.math.BigDecimal;
 
@@ -11,7 +11,7 @@ public record InvoiceResponse(
 
         String cardId,
 
-        CardType cardType,
+        InvoiceType productType,
 
         String invoiceNumber,
 

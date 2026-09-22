@@ -5,6 +5,8 @@ import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.dto.card.OrderCardDto;
 import com.github.seecret1.order_service.dto.invoice.OrderInvoiceDto;
 import com.github.seecret1.order_service.entity.OrderCard;
+import com.github.seecret1.order_service.entity.enums.CardType;
+import com.github.seecret1.order_service.entity.enums.InvoiceType;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;
 import com.github.seecret1.order_service.kafka.producer.OrderInvoiceRequestKafkaProducerService;
 import com.github.seecret1.order_service.kafka.producer.OrderMessageKafkaProducerService;
@@ -37,7 +39,11 @@ public class OrderCardMessageServiceImpl implements OrderMessagesService<OrderCa
     public OrderInvoiceDto saveOrder(OrderCardDto message) {
         var order = orderCardMapper.toEntity(message, OrderStatus.PENDING);
         var savedOrder = orderCardRepository.save(order);
-        var invoice = orderCardMapper.toInvoiceDto(message, savedOrder.getId());
+        var invoice = orderCardMapper.toInvoiceDto(
+                message,
+                message.getCardType() == CardType.DEBIT ? InvoiceType.DEBIT : InvoiceType.DEBIT_PERSONAL,
+                savedOrder.getId()
+        );
         orderInvoiceRequestKafkaProducerService.sendWithWaitToRequestInvoiceTopic(invoice);
         return invoice;
     }

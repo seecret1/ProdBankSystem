@@ -1,10 +1,10 @@
 package com.github.seecret1.order_service.kafka.producer;
 
-import com.github.seecret1.order_service.dto.card.OrderCardDto;
+import com.github.seecret1.order_service.dto.OrderDto;
 
-public interface OrderInnerRequestKafkaProducerService {
+public interface OrderInnerRequestKafkaProducerService<T extends OrderDto> {
 
-    void sendNoWait(OrderCardDto orderCardDto);
+    void sendNoWait(T order);
 
-    void sendWithWait(OrderCardDto orderCardDto);
+    void sendWithWait(T order);
 }

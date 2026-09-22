@@ -1,6 +1,6 @@
 package com.github.seecret1.invoice_service.entity;
 
-import com.github.seecret1.invoice_service.entity.enums.CreditInvoiceType;
+import com.github.seecret1.invoice_service.entity.enums.CreditType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -9,6 +9,7 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.envers.Audited;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 
 @Getter
@@ -19,17 +20,14 @@ import java.math.BigDecimal;
 @Table(name = "credit_invoices", schema = "invoice_bank")
 @AllArgsConstructor
 @NoArgsConstructor
-public class CreditInvoice extends BaseInvoiceEntity {
-
-    @Column(name = "card_id")
-    private String cardId;
+public class CreditInvoice extends BaseInvoiceEntity implements Serializable {
 
     @Column(name = "credit_id", nullable = false, unique = true)
     private String creditId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "credit_invoice_type", nullable = false)
-    private CreditInvoiceType creditInvoiceType;
+    @Column(name = "credit_type", nullable = false)
+    private CreditType creditType;
 
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
     @JoinColumn(name = "operation_id", referencedColumnName = "id")

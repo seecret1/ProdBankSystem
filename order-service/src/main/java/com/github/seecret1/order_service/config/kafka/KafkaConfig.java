@@ -55,8 +55,16 @@ public class KafkaConfig {
     }
 
     @Bean
-    public NewTopic innerTopic() {
-        return TopicBuilder.name(kafkaProperties.getInnerTopic())
+    public NewTopic innerCreditTopic() {
+        return TopicBuilder.name(kafkaProperties.getCreditsTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic innerDebitTopic() {
+        return TopicBuilder.name(kafkaProperties.getCardsTopic())
                 .partitions(kafkaProperties.getPartitions())
                 .replicas(kafkaProperties.getReplicas())
                 .build();
@@ -292,12 +300,12 @@ public class KafkaConfig {
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, OrderCreditDto> orderCreditKafkaListenerContainerFactory(
-            ConsumerFactory<String, OrderCreditDto> consumerFactory,
+            ConsumerFactory<String, OrderCreditDto> consumerCreditFactory,
             KafkaTemplate<String, OrderCreditDto> orderCreateKafkaTemplate
     ) {
         ConcurrentKafkaListenerContainerFactory<String, OrderCreditDto> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(consumerFactory);
+        factory.setConsumerFactory(consumerCreditFactory);
 
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 orderCreateKafkaTemplate,
@@ -345,13 +353,13 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, OrderCardDto> retryOrderKafkaListenerContainerFactory(
-            ConsumerFactory<String, OrderCardDto> consumerFactory,
+    public ConcurrentKafkaListenerContainerFactory<String, OrderCardDto> retryDebitOrderKafkaListenerContainerFactory(
+            ConsumerFactory<String, OrderCardDto> consumerRetryFactory,
             KafkaTemplate<String, OrderCardDto> orderCreateKafkaTemplate
     ) {
         ConcurrentKafkaListenerContainerFactory<String, OrderCardDto> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(consumerFactory);
+        factory.setConsumerFactory(consumerRetryFactory);
 
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 orderCreateKafkaTemplate,
@@ -372,13 +380,13 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, OrderCreditDto> retryOrderCreditKafkaListenerContainerFactory(
-            ConsumerFactory<String, OrderCreditDto> consumerFactory,
+    public ConcurrentKafkaListenerContainerFactory<String, OrderCreditDto> retryCreditOrderKafkaListenerContainerFactory(
+            ConsumerFactory<String, OrderCreditDto> consumerCreditRetryFactory,
             KafkaTemplate<String, OrderCreditDto> orderCreateKafkaTemplate
     ) {
         ConcurrentKafkaListenerContainerFactory<String, OrderCreditDto> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(consumerFactory);
+        factory.setConsumerFactory(consumerCreditRetryFactory);
 
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 orderCreateKafkaTemplate,

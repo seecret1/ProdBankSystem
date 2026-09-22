@@ -145,7 +145,7 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, BaseMessage> cardKafkaListenerContainerFactory(
+    public ConcurrentKafkaListenerContainerFactory<String, BaseMessage> creditKafkaListenerContainerFactory(
             ConsumerFactory<String, BaseMessage> consumerFactory,
             KafkaTemplate<String, BaseMessage> orderCardKafkaTemplate
     ) {

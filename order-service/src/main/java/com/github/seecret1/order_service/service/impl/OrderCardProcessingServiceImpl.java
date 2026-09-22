@@ -6,6 +6,7 @@ import com.github.seecret1.order_service.dto.office.OfficeResponse;
 import com.github.seecret1.order_service.dto.user.PersonInfo;
 import com.github.seecret1.order_service.entity.OrderCard;
 import com.github.seecret1.order_service.entity.enums.CardType;
+import com.github.seecret1.order_service.entity.enums.InvoiceType;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;
 import com.github.seecret1.order_service.feign.OfficeServiceFeignClient;
 import com.github.seecret1.order_service.feign.UserServiceFeignClient;
@@ -63,9 +64,12 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
             var savedOrder = processReceivingMethod(order, event, personInfo);
             orderCardRepository.save(savedOrder);
             orderInvoiceRequestKafkaProducerService.sendWithWaitToInvoiceTopic(
-                    orderCardMapper.toInvoiceDto(event, savedOrder.getId())
+                    orderCardMapper.toInvoiceDto(
+                            event,
+                            event.getCardType() == CardType.DEBIT ? InvoiceType.DEBIT : InvoiceType.DEBIT_PERSONAL,
+                            savedOrder.getId()
+                    )
             );
-
         } catch (Exception ex) {
             log.error("Error creating order: traceId={}, error={}", event.getTraceId(), ex.getMessage(), ex);
             OrderCard errorOrder = orderCardMapper.toEntity(event, OrderStatus.ERROR);

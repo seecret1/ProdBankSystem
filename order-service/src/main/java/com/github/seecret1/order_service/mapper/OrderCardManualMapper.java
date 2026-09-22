@@ -10,6 +10,7 @@ import com.github.seecret1.order_service.dto.user.FullNameDto;
 import com.github.seecret1.order_service.entity.FullName;
 import com.github.seecret1.order_service.entity.OrderCard;
 import com.github.seecret1.order_service.entity.OrderDelivery;
+import com.github.seecret1.order_service.entity.enums.InvoiceType;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;
 import com.github.seecret1.order_service.entity.enums.OrderType;
 import com.github.seecret1.order_service.entity.enums.PersonType;
@@ -59,8 +60,13 @@ public class OrderCardManualMapper {
         return new FullName(dto.getFirstName(), dto.getLastName(), dto.getMiddleName());
     }
 
-    public OrderInvoiceDto toInvoiceDto(OrderCardDto event, String orderId) {
+    public OrderInvoiceDto toInvoiceDto(
+            OrderCardDto event,
+            InvoiceType invoiceType,
+            String orderId
+    ) {
         return OrderInvoiceDto.builder()
+                .invoiceType(invoiceType)
                 .traceId(event.getTraceId())
                 .userId(event.getUserId())
                 .productId(event.getCardId())

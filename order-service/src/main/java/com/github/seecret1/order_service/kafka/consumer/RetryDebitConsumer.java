@@ -12,14 +12,14 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class RetryConsumer {
+public class RetryDebitConsumer {
 
-    private final OrderCardProcessingService orderCardProcessingService;
+    private final OrderCardProcessingService<OrderCardDto> orderCardProcessingService;
 
     @KafkaListener(
             topics = "${app.kafka.retry-topic}",
             groupId = "${app.kafka.retry-group-id}",
-            containerFactory = "retryOrderKafkaListenerContainerFactory"
+            containerFactory = "retryDebitOrderKafkaListenerContainerFactory"
     )
     public void listenRetry(
             ConsumerRecord<String, OrderCardDto> event,

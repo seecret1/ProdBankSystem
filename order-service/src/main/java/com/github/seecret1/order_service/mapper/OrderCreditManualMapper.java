@@ -5,7 +5,9 @@ import com.github.seecret1.order_service.dto.credit.OrderCreditDto;
 import com.github.seecret1.order_service.dto.invoice.OrderInvoiceDto;
 import com.github.seecret1.order_service.dto.invoice.OrderInvoiceResponse;
 import com.github.seecret1.order_service.entity.OrderCredit;
+import com.github.seecret1.order_service.entity.enums.InvoiceType;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;
+import com.github.seecret1.order_service.entity.enums.OrderType;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -28,8 +30,23 @@ public class OrderCreditManualMapper {
                 .build();
     }
 
+    public OrderCreditDto toDto(OrderCredit order) {
+        return OrderCreditDto.builder()
+                .traceId(order.getTraceId())
+                .userId(order.getUserId())
+                .orderType(OrderType.CREDIT)
+                .creditId(order.getCreditId())
+                .creditType(order.getCreditType())
+                .currency(order.getCurrency())
+                .balance(order.getBalance())
+                .createdAt(order.getCreatedAt())
+                .comment(order.getComment())
+                .build();
+    }
+
     public OrderInvoiceDto toInvoiceDto(OrderCreditDto event, String orderId) {
         return OrderInvoiceDto.builder()
+                .invoiceType(InvoiceType.CREDIT)
                 .traceId(event.getTraceId())
                 .userId(event.getUserId())
                 .productId(event.getCreditId())

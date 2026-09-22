@@ -2,6 +2,8 @@ package com.github.seecret1.order_service.service.impl;
 
 import com.github.seecret1.order_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.order_service.dto.BaseMessage;
+import com.github.seecret1.order_service.dto.card.OrderCardDto;
+import com.github.seecret1.order_service.dto.credit.OrderCreditDto;
 import com.github.seecret1.order_service.dto.invoice.InvoiceResponse;
 import com.github.seecret1.order_service.entity.BaseOrderEntity;
 import com.github.seecret1.order_service.entity.OrderCard;
@@ -17,6 +19,7 @@ import com.github.seecret1.order_service.repository.OrderCardRepository;
 import com.github.seecret1.order_service.repository.OrderCreditRepository;
 import com.github.seecret1.order_service.service.OrderBaseMessageService;
 import com.github.seecret1.order_service.service.OrderService;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -32,7 +35,8 @@ import java.util.List;
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
 
-    private final OrderInnerRequestKafkaProducerService orderInnerRequestKafkaProducerService;
+    private final OrderInnerRequestKafkaProducerService<OrderCardDto> debitDtoOrderInnerRequestKafkaProducerService;
+    private final OrderInnerRequestKafkaProducerService<OrderCreditDto> creditDtoOrderInnerRequestKafkaProducerService;
 
     private final OrderMessageKafkaProducerService orderMessageKafkaProducerService;
 
@@ -89,10 +93,12 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
     public void processingResponseInService(BaseMessage message) {
 
         if (message.getAuthor() == MessageAuthor.CREDIT) {
+            log.info("Processing credit invoice");
             var order = orderService.findCreditById(message.getOrderId());
             processCredit(message, order);
         }
-        else if (message.getAuthor() == MessageAuthor.CARD) {
+        else if (message.getAuthor() == MessageAuthor.DEBIT) {
+            log.info("Processing debit invoice");
             var order = orderService.findCardById(message.getOrderId());
             processCard(message, order);
         }
@@ -127,14 +133,23 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
     }
 
     private void pushToInnerTopic(BaseMessage message) {
-        var order = orderCardRepository.findById(message.getOrderId())
-                .orElseThrow(() -> new RuntimeException("Order not found: " + message.getOrderId()));
-        orderInnerRequestKafkaProducerService.sendWithWait(orderCardMapper.toDto(order));
+        String orderId = message.getOrderId();
+        if (message.getAuthor() == MessageAuthor.CREDIT) {
+            log.info("Find credit order by ID: {}", orderId); //TODO: перевести в debug
+            var order = orderCreditRepository.findById(orderId)
+                    .orElseThrow(() -> new EntityNotFoundException("Order not found: " + orderId));
+            creditDtoOrderInnerRequestKafkaProducerService.sendWithWait(orderCreditMapper.toDto(order));
+        } else {
+            log.info("Find debit order by ID: {}", orderId); //TODO: перевести в debug
+            var order = orderCardRepository.findById(orderId)
+                    .orElseThrow(() -> new EntityNotFoundException("Order not found: " + orderId));
+            debitDtoOrderInnerRequestKafkaProducerService.sendWithWait(orderCardMapper.toDto(order));
+        }
     }
 
     private String getTopicNameByMessageAuthor(BaseMessage message) {
         switch (message.getAuthor()) {
-            case CARD:
+            case DEBIT:
                 return kafkaProperties.getCardsTopic();
             case CREDIT:
                 return kafkaProperties.getCreditsTopic();

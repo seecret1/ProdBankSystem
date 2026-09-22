@@ -26,7 +26,7 @@ public class OrderRequestsConsumer {
         OrderInvoiceDto dto = record.value();
         log.info("Order received: traceId={}, userId={}, productId={}, orderId={}, orderType={}, cardType={}",
                 dto.getTraceId(), dto.getUserId(), dto.getProductId(), dto.getOrderId(),
-                dto.getOrderType(), dto.getCardType());
+                dto.getOrderType(), dto.getProductType());
         log.info("Key: {}; Partition: {}; Topic: {}; Timestamp: {}",
                 record.key(), record.partition(), record.topic(), Instant.ofEpochMilli(record.timestamp()));
 

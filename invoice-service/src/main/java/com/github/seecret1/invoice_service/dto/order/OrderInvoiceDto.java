@@ -1,5 +1,6 @@
 package com.github.seecret1.invoice_service.dto.order;
 
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,6 +17,8 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class OrderInvoiceDto extends OrderDto {
 
+    private InvoiceType invoiceType;
+
     private String productId;
 
     private String orderId;
@@ -28,6 +31,9 @@ public class OrderInvoiceDto extends OrderDto {
 
     @Override
     public void validate() {
+        if (invoiceType == null) {
+            throw new ValidateException("Invoice type must not be null!");
+        }
         if (userId == null || productId == null || traceId == null || orderId == null) {
             throw new ValidateException("Ids must not be null");
         }

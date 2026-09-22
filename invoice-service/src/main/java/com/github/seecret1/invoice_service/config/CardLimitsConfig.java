@@ -1,6 +1,6 @@
 package com.github.seecret1.invoice_service.config;
 
-import com.github.seecret1.invoice_service.entity.enums.CardType;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.exception.InvoiceException;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -14,18 +14,18 @@ import java.util.Map;
 @ConfigurationProperties(prefix = "app.invoices")
 public class CardLimitsConfig {
 
-    private Map<CardType, CardLimit> limits;
+    private Map<InvoiceType, CardLimit> limits;
 
-    public BigDecimal getMaxLimitForType(CardType cardType) {
-        CardLimit limit = limits.get(cardType);
+    public BigDecimal getMaxLimitForType(InvoiceType invoiceType) {
+        CardLimit limit = limits.get(invoiceType);
         if (limit == null) {
             throw new InvoiceException("Spending limit is null!");
         }
         return limit.getMaxSpendingLimit();
     }
 
-    public BigDecimal getCommissionLimitForType(CardType cardType) {
-        CardLimit limit = limits.get(cardType);
+    public BigDecimal getCommissionLimitForType(InvoiceType invoiceType) {
+        CardLimit limit = limits.get(invoiceType);
         if (limit == null) {
             throw new InvoiceException("Spending limit is null!");
         }

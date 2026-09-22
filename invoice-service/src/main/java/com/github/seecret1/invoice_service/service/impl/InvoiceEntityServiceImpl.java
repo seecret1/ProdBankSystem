@@ -52,8 +52,8 @@ public class InvoiceEntityServiceImpl implements InvoiceEntityService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public CardInvoice updateSpendingAndFreeLimits(CardInvoice invoice) {
-        invoice.setSpendingLimit(cardLimitsConfig.getMaxLimitForType(invoice.getCardType()));
-        invoice.setFreeLimit(cardLimitsConfig.getCommissionLimitForType(invoice.getCardType()));
+        invoice.setSpendingLimit(cardLimitsConfig.getMaxLimitForType(invoice.getInvoiceType()));
+        invoice.setFreeLimit(cardLimitsConfig.getCommissionLimitForType(invoice.getInvoiceType()));
         return invoice;
     }
 

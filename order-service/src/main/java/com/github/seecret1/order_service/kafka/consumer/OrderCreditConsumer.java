@@ -1,6 +1,5 @@
 package com.github.seecret1.order_service.kafka.consumer;
 
-import com.github.seecret1.order_service.dto.card.OrderCardDto;
 import com.github.seecret1.order_service.dto.credit.OrderCreditDto;
 import com.github.seecret1.order_service.service.processed.OrderProcessing;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +20,7 @@ public class OrderCreditConsumer {
     @KafkaListener(
             topics = "${app.kafka.credit-topic}",
             groupId = "${app.kafka.group-id}",
-            containerFactory = "orderCardKafkaListenerContainerFactory" //TODO: создать отдельный топик
+            containerFactory = "orderCreditKafkaListenerContainerFactory"
     )
     public void listenOrderCard(
             ConsumerRecord<String, OrderCreditDto> order

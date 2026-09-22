@@ -1,6 +1,6 @@
 package com.github.seecret1.order_service.kafka.consumer;
 
-import com.github.seecret1.order_service.dto.card.OrderCardDto;
+import com.github.seecret1.order_service.dto.credit.OrderCreditDto;
 import com.github.seecret1.order_service.service.OrderCardProcessingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,24 +13,24 @@ import java.time.Instant;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class OrderInnerConsumer {
+public class OrderCreditInnerConsumer {
 
-    private final OrderCardProcessingService<OrderCardDto> service;
+    private final OrderCardProcessingService<OrderCreditDto> creditService;
 
     @KafkaListener(
-            topics = "${app.kafka.inner-topic}",
+            topics = "${app.kafka.inner-credit-topic}",
             groupId = "${app.kafka.group-id}",
-            containerFactory = "orderCardKafkaListenerContainerFactory" //TODO: создать отдельный топик
+            containerFactory = "orderCreditKafkaListenerContainerFactory"
     )
-    public void createCard(ConsumerRecord<String, OrderCardDto> record) {
-        OrderCardDto message = record.value();
-        log.info("Order received: traceId={}, userId={}, cardId={}, createdAt={}",
-                message.getTraceId(), message.getUserId(), message.getCardId(), message.getCreatedAt());
+    public void createCredit(ConsumerRecord<String, OrderCreditDto> record) {
+        OrderCreditDto message = record.value();
+        log.info("Order received: traceId={}, userId={}, creditId={}, createdAt={}",
+                message.getTraceId(), message.getUserId(), message.getCreditId(), message.getCreatedAt());
         log.info("Key: {}; Partition: {}; Topic: {}; Timestamp: {}",
                 record.key(), record.partition(), record.topic(), Instant.ofEpochMilli(record.timestamp()));
 
         try {
-            service.createOrder(message);
+            creditService.createOrder(message);
             log.debug("[topic: {}][traceId: {}]Processing card order successfully", record.topic(), message.getTraceId());
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);

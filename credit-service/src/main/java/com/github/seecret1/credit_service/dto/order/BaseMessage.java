@@ -1,5 +1,6 @@
 package com.github.seecret1.credit_service.dto.order;
 
+import com.github.seecret1.credit_service.entity.enums.MessageAuthor;
 import com.github.seecret1.credit_service.entity.enums.OrderStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -15,6 +16,8 @@ import java.time.Instant;
 public class BaseMessage {
 
     private String traceId;
+
+    private MessageAuthor author;
 
     private String orderId;
 

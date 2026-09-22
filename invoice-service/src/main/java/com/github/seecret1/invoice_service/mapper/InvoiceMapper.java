@@ -1,8 +1,9 @@
 package com.github.seecret1.invoice_service.mapper;
 
-import com.github.seecret1.invoice_service.dto.response.CardCreditInvoiceResponse;
+import com.github.seecret1.invoice_service.dto.response.CreditInvoiceResponse;
 import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
 import com.github.seecret1.invoice_service.dto.response.InvoiceResponse;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -18,7 +19,7 @@ public class InvoiceMapper {
         return new InvoiceResponse(
                 response.id(),
                 response.cardId(),
-                response.cardType(),
+                response.invoiceType(),
                 response.invoiceNumber(),
                 response.currency(),
                 response.status(),
@@ -27,15 +28,15 @@ public class InvoiceMapper {
         );
     }
 
-    public List<InvoiceResponse> toCreditInvoiceResponseList(List<CardCreditInvoiceResponse> cardInvoiceResponses) {
+    public List<InvoiceResponse> toCreditInvoiceResponseList(List<CreditInvoiceResponse> cardInvoiceResponses) {
         return cardInvoiceResponses.stream().map(this::toCreditInvoiceResponse).toList();
     }
 
-    public InvoiceResponse toCreditInvoiceResponse(CardCreditInvoiceResponse response) {
+    public InvoiceResponse toCreditInvoiceResponse(CreditInvoiceResponse response) {
         return new InvoiceResponse(
                 response.id(),
                 response.cardId(),
-                response.cardType(),
+                InvoiceType.CREDIT,
                 response.invoiceNumber(),
                 response.currency(),
                 response.status(),

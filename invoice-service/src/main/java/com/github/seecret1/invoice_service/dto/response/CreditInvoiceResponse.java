@@ -1,13 +1,13 @@
 package com.github.seecret1.invoice_service.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.github.seecret1.invoice_service.entity.enums.CardType;
+import com.github.seecret1.invoice_service.entity.enums.CreditType;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 
-public record CardCreditInvoiceResponse(
+public record CreditInvoiceResponse(
 
         String id,
 
@@ -15,7 +15,7 @@ public record CardCreditInvoiceResponse(
 
         String creditId,
 
-        CardType cardType,
+        CreditType creditType,
 
         String invoiceNumber,
 

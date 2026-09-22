@@ -4,10 +4,11 @@ import com.github.seecret1.invoice_service.config.CardLimitsConfig;
 import com.github.seecret1.invoice_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.invoice_service.dto.message.BaseMessage;
 import com.github.seecret1.invoice_service.dto.order.OrderInvoiceDto;
-import com.github.seecret1.invoice_service.dto.request.CardCreditInvoiceCreateRequest;
+import com.github.seecret1.invoice_service.dto.request.CreditInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.dto.response.InvoiceResponse;
-import com.github.seecret1.invoice_service.entity.enums.CardType;
+import com.github.seecret1.invoice_service.entity.enums.CreditType;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.entity.enums.MessageAuthor;
 import com.github.seecret1.invoice_service.entity.enums.OrderStatus;
 import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
@@ -23,7 +24,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.UUID;
 
 @Slf4j
 @Component
@@ -46,20 +46,23 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
 
     @Override
     public void processOrder(OrderInvoiceDto request) {
+        MessageAuthor author;
         List<InvoiceResponse> invoice;
         BaseMessage message = new BaseMessage();
         try {
             request.validate();
-            if (request.getCardType() == CardType.CREDIT) {
+            if (request.getInvoiceType() == InvoiceType.CREDIT) {
                 invoice = invoiceMapper.toCreditInvoiceResponseList(creditInvoiceService.findByUserId(request.getUserId()));
+                author = MessageAuthor.CREDIT;
             } else {
                 invoice = invoiceMapper.toDebitInvoiceResponseList(cardInvoiceService.findByUserId(request.getUserId()));
+                author = MessageAuthor.DEBIT;
             }
 
             if (invoice == null) {
-                throw new InvoiceNotFoundException("Invoice not found by card ID: " + request.getCardId());
+                throw new InvoiceNotFoundException("Invoice not found by card ID: " + request.getProductId());
             }
-            message = cardInvoiceMapper.toMessageList(request, invoice, OrderStatus.SUCCESS, "Successfully founded invoice");
+            message = cardInvoiceMapper.toMessageList(request, author, invoice, OrderStatus.SUCCESS, "Successfully founded invoice");
         } catch (InvoiceNotFoundException ex) {
             log.error("Invoice not found", ex);
             message.setMessage("Invoice not found" + ex.getMessage());
@@ -76,15 +79,16 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
         try {
             request.validate();
 
-            if (request.getCardType() == CardType.CREDIT) {
+            if (request.getInvoiceType() == InvoiceType.CREDIT) {
+                InvoiceType invoiceType = InvoiceType.CREDIT;
                 var invoice = creditInvoiceService.create(
-                        new CardCreditInvoiceCreateRequest( //TODO: вынести в маппер
-                                request.getCardId(),
-                                UUID.randomUUID().toString(), //TODO: заглушка на время, пока нет credit-service
+                        new CreditInvoiceCreateRequest( //TODO: вынести в маппер
+                                request.getProductId(),
+                                CreditType.valueOf(request.getProductType()),
                                 request.getUserId(),
-                                InvoiceNumberGenerator.generateWithPrefix(getDocumentTypeWithCardType(request.getCardType()).name()),
+                                InvoiceNumberGenerator.generateWithPrefix(getDocumentTypeWithCardType(invoiceType).name()),
                                 request.getCurrency() != null ? request.getCurrency() : "RUB", //TODO: вынести в утилиту на время (пока не задана сущность валюты)
-                                cardLimitsConfig.getMaxLimitForType(request.getCardType())
+                                cardLimitsConfig.getMaxLimitForType(invoiceType)
                         )
                 );
                 message = cardInvoiceMapper.toMessage(
@@ -95,16 +99,17 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
                 );
             }
             else {
+                InvoiceType invoiceType = InvoiceType.DEBIT;
                 var invoice = cardInvoiceService.create(
                         new CardInvoiceCreateRequest( //TODO: вынести в маппер
-                                request.getCardId(),
-                                request.getCardType(),
+                                request.getProductId(),
+                                invoiceType,
                                 request.getUserId(),
-                                InvoiceNumberGenerator.generateWithPrefix(getDocumentTypeWithCardType(request.getCardType()).name()),
+                                InvoiceNumberGenerator.generateWithPrefix(getDocumentTypeWithCardType(invoiceType).name()),
                                 request.getCurrency() != null ? request.getCurrency() : "RUB", //TODO: вынести в утилиту на время (пока не задана сущность валюты)
                                 request.getBalance(),
-                                cardLimitsConfig.getMaxLimitForType(request.getCardType()),
-                                cardLimitsConfig.getCommissionLimitForType(request.getCardType())
+                                cardLimitsConfig.getMaxLimitForType(invoiceType),
+                                cardLimitsConfig.getCommissionLimitForType(invoiceType)
                         )
                 );
                 message = cardInvoiceMapper.toMessage(
@@ -121,8 +126,8 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
         orderMessageKafkaProducerService.sendWithWait(kafkaProperties.getTranslateTopic(), message);
     }
 
-    private DocumentType getDocumentTypeWithCardType(CardType cardType) {
-        switch(cardType) {
+    private DocumentType getDocumentTypeWithCardType(InvoiceType invoiceType) {
+        switch (invoiceType) {
             case CREDIT:
                 return DocumentType.CRC;
             case DEBIT_PERSONAL:

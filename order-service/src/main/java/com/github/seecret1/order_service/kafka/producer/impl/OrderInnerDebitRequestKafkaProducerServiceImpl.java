@@ -17,7 +17,7 @@ import java.util.concurrent.TimeoutException;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class OrderInnerRequestKafkaProducerServiceImpl implements OrderInnerRequestKafkaProducerService {
+public class OrderInnerDebitRequestKafkaProducerServiceImpl implements OrderInnerRequestKafkaProducerService<OrderCardDto> {
 
     private final KafkaProperties kafkaProperties;
 
@@ -28,7 +28,7 @@ public class OrderInnerRequestKafkaProducerServiceImpl implements OrderInnerRequ
     @Override
     public void sendNoWait(OrderCardDto dto) {
         logging(dto);
-        ProducerRecord<String, OrderCardDto> record = getRecord(kafkaProperties.getInnerTopic(), dto);
+        ProducerRecord<String, OrderCardDto> record = getRecord(kafkaProperties.getInnerDebitTopic(), dto);
         kafkaTemplate.send(record);
     }
 
@@ -39,7 +39,7 @@ public class OrderInnerRequestKafkaProducerServiceImpl implements OrderInnerRequ
                 logging(dto);
 
                 ProducerRecord<String, OrderCardDto> record =
-                        getRecord(kafkaProperties.getInnerTopic(), dto);
+                        getRecord(kafkaProperties.getInnerDebitTopic(), dto);
                 kafkaTemplate.send(record).get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
                 return null;
 

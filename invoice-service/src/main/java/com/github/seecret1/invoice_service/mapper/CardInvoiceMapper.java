@@ -22,7 +22,7 @@ public class CardInvoiceMapper {
         return new CardInvoiceResponse(
                 entity.getId(),
                 entity.getCardId(),
-                entity.getCardType(),
+                entity.getInvoiceType(),
                 entity.getInvoiceNumber(),
                 entity.getCurrency(),
                 entity.getStatus(),
@@ -46,7 +46,7 @@ public class CardInvoiceMapper {
     public CardInvoice toEntity(CardInvoiceCreateRequest request) {
         return CardInvoice.builder()
                 .cardId(request.cardId())
-                .cardType(request.cardType())
+                .invoiceType(request.invoiceType())
                 .userId(request.userId())
                 .invoiceNumber(request.invoiceNumber())
                 .currency(request.currency())
@@ -60,15 +60,17 @@ public class CardInvoiceMapper {
 
     public BaseMessage toMessageList(
             OrderInvoiceDto dto,
+            MessageAuthor author,
             List<InvoiceResponse> responses,
             OrderStatus orderStatus,
             String message
     ) {
         return BaseMessage.builder()
+                .author(author)
                 .traceId(dto.getTraceId())
                 .userId(dto.getUserId())
                 .orderId(dto.getOrderId())
-                .productId(dto.getCardId())
+                .productId(dto.getProductId())
                 .status(orderStatus)
                 .data(responses)
                 .message(message)
@@ -90,7 +92,7 @@ public class CardInvoiceMapper {
                 .status(orderStatus)
                 .data(invoice)
                 .message(message)
-                .author(MessageAuthor.CARD)
+                .author(MessageAuthor.DEBIT)
                 .timestamp(Instant.now())
                 .build();
     }
