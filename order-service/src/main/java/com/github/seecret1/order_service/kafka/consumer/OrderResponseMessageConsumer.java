@@ -33,7 +33,8 @@ public class OrderResponseMessageConsumer {
 
         try {
             orderMessageProcessing.processMessage(message);
-            log.debug("[topic: {}][traceId: {}]Processing card order successfully", record.topic(), message.getTraceId());
+            log.debug("[topic: {}][traceId: {}]Processing card order successfully, status: {}",
+                    record.topic(), message.getTraceId(), message.getStatus());
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);
             throw ex;

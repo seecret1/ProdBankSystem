@@ -9,6 +9,10 @@ spring:
     url: ${CREDIT_DB_URL:jdbc:postgresql://${HOST:localhost}:${CREDIT_DB_PORT:5442}/${CREDIT_DB_NAME:credit_db}}
     username: ${CREDIT_DB_USERNAME:postgres}
     password: ${CREDIT_DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 30000
 
   jpa:
     generate-ddl: false
@@ -16,6 +20,9 @@ spring:
     hibernate:
       ddl-auto: validate
     properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
       org.hibernate.envers.audit_table_suffix: _history
       org.hibernate.envers.audit_table_prefix:
       org.hibernate.envers.default_schema: credit_bank_history
@@ -68,7 +75,7 @@ app:
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
     topic: credits
-    orders-topic:
+    orders-topic: orders-credit
     request-topic: request-credits
     response-topic: response-credits
     retry-topic: retry-credits

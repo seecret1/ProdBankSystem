@@ -24,12 +24,18 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class Credit extends BaseEntity {
 
+    @Column(name = "user_id", nullable = false)
+    private String userId;
+
+    @Column(name = "invoice_id", unique = true)
+    private String invoiceId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private CreditStatus status;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "credit_invoice_type", nullable = false)
+    @Column(name = "credit_type", nullable = false)
     private CreditType creditType;
 
     @Column(name = "currency", nullable = false)

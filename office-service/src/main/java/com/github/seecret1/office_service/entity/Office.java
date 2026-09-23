@@ -20,7 +20,7 @@ public class Office extends BaseEntity implements Serializable {
     private String name;
 
     @Column(name = "main", nullable = false)
-    private Boolean main;
+    private Boolean main = false;
 
     @Column(name = "contact_phone", unique = true)
     private String contactPhone;

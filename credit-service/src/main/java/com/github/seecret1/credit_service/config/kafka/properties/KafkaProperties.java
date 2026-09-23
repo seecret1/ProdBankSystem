@@ -15,8 +15,6 @@ public class KafkaProperties {
 
     private String topic;
 
-    private String orderTopic;
-
     private String retryTopic;
 
     private String ordersTopic;

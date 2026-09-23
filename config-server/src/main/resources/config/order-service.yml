@@ -80,7 +80,8 @@ logging:
 app:
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
-    topic: orders
+    orders-debit: orders-debit
+    orders-credit: orders-credit
     inner-debit-topic: inner-debit-orders
     inner-credit-topic: inner-credit-orders
     translate-topic: translate-orders

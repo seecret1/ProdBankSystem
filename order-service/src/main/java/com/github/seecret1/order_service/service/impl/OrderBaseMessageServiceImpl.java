@@ -112,6 +112,7 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
             message.setProductId(order.getCardId());
             orderMessageKafkaProducerService.sendWithWait(kafkaProperties.getCardsTopic(), message);
             log.debug("Setting invoiceId={} in order card", message.getProductId());
+            log.info("Body status: {}", order.getStatus());
         }
         else {
             loggingError(message, order);
@@ -126,6 +127,7 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
             message.setProductId(order.getCreditId());
             orderMessageKafkaProducerService.sendWithWait(kafkaProperties.getCreditsTopic(), message);
             log.debug("Setting invoiceId={} in order credit", message.getProductId());
+            log.info("Body status: {}", order.getStatus());
         }
         else {
             loggingError(message, order);

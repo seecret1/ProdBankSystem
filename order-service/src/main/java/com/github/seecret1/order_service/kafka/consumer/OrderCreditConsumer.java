@@ -18,7 +18,7 @@ public class OrderCreditConsumer {
     private final OrderProcessing<OrderCreditDto> orderProcessing;
 
     @KafkaListener(
-            topics = "${app.kafka.credit-topic}",
+            topics = "${app.kafka.orders-credit}",
             groupId = "${app.kafka.group-id}",
             containerFactory = "orderCreditKafkaListenerContainerFactory"
     )

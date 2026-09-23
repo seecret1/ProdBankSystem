@@ -70,6 +70,7 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
                             savedOrder.getId()
                     )
             );
+            log.info("Created order with status: {}", order.getStatus());
         } catch (Exception ex) {
             log.error("Error creating order: traceId={}, error={}", event.getTraceId(), ex.getMessage(), ex);
             OrderCard errorOrder = orderCardMapper.toEntity(event, OrderStatus.ERROR);
