@@ -1,4 +1,4 @@
-import { CreditCard, Landmark, LayoutGrid, LogOut, Send } from 'lucide-react'
+import { BadgeRussianRuble, CreditCard, Landmark, LayoutGrid, LogOut, Send } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import SakuraBackground from './SakuraBackground'
@@ -6,6 +6,7 @@ import SakuraBackground from './SakuraBackground'
 const links = [
   { to: '/app', label: 'Главная', icon: LayoutGrid, end: true },
   { to: '/app/cards', label: 'Карты', icon: CreditCard, end: false },
+  { to: '/app/credits', label: 'Кредиты', icon: BadgeRussianRuble, end: false },
   { to: '/app/accounts', label: 'Счета', icon: Landmark, end: false },
   { to: '/app/transfer', label: 'Переводы', icon: Send, end: false },
 ]
@@ -65,7 +66,6 @@ export default function AppLayout() {
               </div>
               <div className="text-end">
                 <div className="muted small">{user?.email}</div>
-                {user?.demo && <span className="badge-soft">демо-режим</span>}
               </div>
             </div>
             <Outlet />

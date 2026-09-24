@@ -43,11 +43,13 @@ export default function BankCardView({ card }: { card: BankCard }) {
       <div className="d-flex justify-content-between align-items-end">
         <div>
           <div className="small opacity-75">Держатель</div>
-          <div className="fw-semibold">{card.holder}</div>
+          <div className="fw-semibold">{card.holder || 'Клиент ProdBank'}</div>
         </div>
         <div className="text-end">
           <div className="small opacity-75">{expiry(card.dateExpiry)}</div>
-          <div className="fw-bold">{formatMoney(card.balance, card.currency)}</div>
+          {card.balance !== undefined && card.currency && (
+            <div className="fw-bold">{formatMoney(card.balance, card.currency)}</div>
+          )}
         </div>
       </div>
     </article>

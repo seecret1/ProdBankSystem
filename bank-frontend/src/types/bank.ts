@@ -1,6 +1,10 @@
 export type CardType = 'DEBIT' | 'DEBIT_PERSONAL' | 'CREDIT'
 export type CardStatus = 'PENDING' | 'ACTIVE' | 'BLOCKED' | 'EXPIRED' | 'EXTENDED'
 export type InvoiceStatus = 'ACTIVE' | 'FROZEN' | 'CLOSED'
+export type CardReceivingMethod = 'DIGITAL' | 'OFFICE' | 'DELIVERY_COURIER'
+export type CreditType = 'CASH'
+export type CreditStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'ERROR'
+export type PaymentType = 'TRANSFER' | 'CARD_PAYMENT' | 'CREDIT_PAYMENT'
 
 export interface JwtAuthenticationDto {
   token: string
@@ -30,9 +34,55 @@ export interface BankCard {
   dateExpiry: string
   status: CardStatus
   userId?: string
-  balance: number
+  balance?: number
+  currency?: string
+  holder?: string
+}
+
+export interface PageResponse<T> {
+  totalElements: number
+  totalPages: number
+  data: T[]
+}
+
+export interface CardCreateRequest {
+  number: string
+  type: CardType
+  dateActivation: string
+  dateExpiry: string
   currency: string
-  holder: string
+  balance: number
+  receivingMethod: CardReceivingMethod
+  comment?: string
+}
+
+export interface CreditCreateRequest {
+  creditType: CreditType
+  creditLimit: number
+  currency: string
+  comment?: string
+}
+
+export interface CreditResponse {
+  id: string
+  status: CreditStatus
+  creditType: CreditType
+  currency: string
+  creditLimit: number
+  availableCredit: number
+  usedAmount: number
+}
+
+export interface PaymentRequest {
+  sourceInvoiceId: string
+  destinationInvoiceId: string
+  amount: number
+  type: PaymentType
+  currency: string
+}
+
+export interface PaymentResponse extends PaymentRequest {
+  id: string
 }
 
 export interface BankAccount {

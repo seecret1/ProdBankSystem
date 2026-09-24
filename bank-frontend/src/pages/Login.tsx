@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import SakuraBackground from '../components/SakuraBackground'
 import { useAuth } from '../context/AuthContext'
+import { getApiErrorMessage } from '../api/client'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -18,8 +19,8 @@ export default function Login() {
     try {
       await login({ email, password })
       navigate('/app')
-    } catch {
-      setError('Не удалось войти. Проверьте данные.')
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, 'Не удалось войти. Проверьте данные.'))
     } finally {
       setPending(false)
     }

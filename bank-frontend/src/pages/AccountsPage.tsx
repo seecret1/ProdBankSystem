@@ -1,29 +1,6 @@
-import { demoAccounts } from '../data/demo'
-import { formatMoney, maskAccount } from '../utils/format'
+import { CreditCard, Landmark } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 export default function AccountsPage() {
-  return (
-    <div className="py-3">
-      <h3 className="section-title mb-3">Счета</h3>
-      <div className="row g-3">
-        {demoAccounts.map((account) => (
-          <div className="col-md-6" key={account.id}>
-            <div className="panel h-100">
-              <div className="d-flex justify-content-between align-items-start">
-                <div>
-                  <div className="muted small">Счёт</div>
-                  <h4 className="h5 fw-bold mb-1">{account.name}</h4>
-                  <div className="muted">{maskAccount(account.invoiceNumber)}</div>
-                </div>
-                <span className="badge-soft">{account.currency}</span>
-              </div>
-              <div className="display-6 fw-bold mt-4">
-                {formatMoney(account.balance, account.currency)}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
+  return <div className="py-3"><h3 className="section-title mb-3">Счета</h3><div className="panel empty-state"><Landmark size={34} /><h4 className="h5 mt-3">Счета создаются автоматически</h4><p className="muted mb-3">invoice-service открывает дебетовый или кредитный счёт после успешной обработки заказа. Публичного API получения счетов текущего пользователя в backend пока нет, поэтому кабинет не показывает вымышленные данные.</p><div className="d-flex justify-content-center gap-2"><Link className="btn btn-sakura" to="/app/cards"><CreditCard size={16} className="me-2" />Выпустить карту</Link><Link className="btn btn-ghost" to="/app/credits">Оформить кредит</Link></div></div></div>
 }

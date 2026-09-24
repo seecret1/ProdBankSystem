@@ -1,4 +1,5 @@
-import axios from 'axios'
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import type { JwtAuthenticationDto } from '../types/bank'
 
 const TOKEN_KEY = 'prodbank.token'
 const REFRESH_KEY = 'prodbank.refresh'
@@ -21,6 +22,8 @@ export const api = axios.create({
   timeout: 12_000,
 })
 
+let refreshRequest: Promise<string> | null = null
+
 api.interceptors.request.use((config) => {
   const token = tokenStore.getAccess()
   if (token) {
@@ -28,3 +31,52 @@ api.interceptors.request.use((config) => {
   }
   return config
 })
+
+interface RetryableRequest extends InternalAxiosRequestConfig {
+  _retry?: boolean
+}
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const request = error.config as RetryableRequest | undefined
+    const refreshToken = tokenStore.getRefresh()
+    const isAuthRequest = request?.url?.includes('/auth/') ?? false
+
+    if (error.response?.status === 401 && request && !request._retry && !isAuthRequest && refreshToken) {
+      request._retry = true
+      refreshRequest ??= axios
+        .post<JwtAuthenticationDto>('/api/v1/auth/refresh', { refreshToken })
+        .then(({ data }) => {
+          tokenStore.set(data.token, data.refreshToken)
+          return data.token
+        })
+        .finally(() => {
+          refreshRequest = null
+        })
+
+      try {
+        const token = await refreshRequest
+        request.headers.Authorization = `Bearer ${token}`
+        return api(request)
+      } catch {
+        tokenStore.clear()
+        window.dispatchEvent(new Event('prodbank:session-expired'))
+      }
+    }
+
+    return Promise.reject(error)
+  },
+)
+
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (!axios.isAxiosError(error)) return fallback
+  const data = error.response?.data
+  if (typeof data === 'string' && data.trim()) return data
+  if (data && typeof data === 'object') {
+    const body = data as Record<string, unknown>
+    const message = body.message ?? body.error
+    if (typeof message === 'string' && message.trim()) return message
+  }
+  return fallback
+}

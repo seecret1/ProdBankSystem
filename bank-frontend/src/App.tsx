@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import AccountsPage from './pages/AccountsPage'
 import CardsPage from './pages/CardsPage'
 import Dashboard from './pages/Dashboard'
+import CreditsPage from './pages/CreditsPage'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import TransferPage from './pages/TransferPage'
@@ -24,6 +25,7 @@ export default function App() {
       >
         <Route index element={<Dashboard />} />
         <Route path="cards" element={<CardsPage />} />
+        <Route path="credits" element={<CreditsPage />} />
         <Route path="accounts" element={<AccountsPage />} />
         <Route path="transfer" element={<TransferPage />} />
       </Route>

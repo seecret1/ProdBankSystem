@@ -296,6 +296,37 @@ a:hover {
   border-radius: 0.85rem;
 }
 
+.alert-success-soft {
+  background: rgba(92, 184, 132, 0.12);
+  border: 1px solid rgba(92, 184, 132, 0.3);
+  color: #b8f3d0;
+  border-radius: 0.85rem;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2.5rem 1.25rem;
+}
+
+.status-badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(200, 202, 211, 0.12);
+  color: var(--grey-light);
+}
+
+.status-active { color: #b8f3d0; background: rgba(92, 184, 132, 0.14); }
+.status-rejected,
+.status-error { color: #ffb4c0; background: rgba(220, 70, 90, 0.14); }
+.status-pending { color: var(--sakura); background: rgba(179, 136, 255, 0.14); }
+
+.btn svg {
+  vertical-align: -0.15em;
+}
+
 .sakura-bg {
   position: absolute;
   inset: 0;

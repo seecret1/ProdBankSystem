@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import SakuraBackground from '../components/SakuraBackground'
 import { useAuth } from '../context/AuthContext'
+import { getApiErrorMessage } from '../api/client'
 
 export default function Register() {
   const navigate = useNavigate()
@@ -37,8 +38,8 @@ export default function Register() {
         middleName: form.middleName || undefined,
       })
       navigate('/app')
-    } catch {
-      setError('Не удалось создать аккаунт')
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, 'Не удалось создать аккаунт'))
     } finally {
       setPending(false)
     }
