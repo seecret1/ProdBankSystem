@@ -53,7 +53,12 @@ public class OrderCreditProcessingServiceImpl implements OrderCardProcessingServ
             orderInvoiceRequestKafkaProducerService.sendWithWaitToInvoiceTopic(orderCreditMapper.toInvoiceDto(event, order.getId()));
         } catch (Exception ex) {
             log.error("Error creating order: traceId={}, error={}", event.getTraceId(), ex.getMessage(), ex);
-            OrderCredit errorOrder = orderCreditMapper.toEntity(event, OrderStatus.ERROR);
+            OrderCredit errorOrder = orderCreditRepository.findByTraceId(event.getTraceId());
+            if (errorOrder == null) {
+                errorOrder = orderCreditMapper.toEntity(event, OrderStatus.ERROR);
+            } else {
+                errorOrder.setStatus(OrderStatus.ERROR);
+            }
             errorOrder.setComment("Error: " + ex.getMessage());
             errorOrder = orderCreditRepository.save(errorOrder);
             sendMessage(errorOrder);
@@ -72,6 +77,6 @@ public class OrderCreditProcessingServiceImpl implements OrderCardProcessingServ
 
     private void sendMessage(OrderCredit order) {
         var message = orderCreditMapper.toMessage(order);
-        orderMessageKafkaProducerService.sendWithWait(kafkaProperties.getCardsTopic(), message);
+        orderMessageKafkaProducerService.sendWithWait(kafkaProperties.getCreditsTopic(), message);
     }
 }

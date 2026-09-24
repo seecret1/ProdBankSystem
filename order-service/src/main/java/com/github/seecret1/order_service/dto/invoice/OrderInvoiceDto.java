@@ -45,7 +45,7 @@ public class OrderInvoiceDto extends OrderDto {
         if (productType == null || orderType == null) {
             throw new ValidateException("Must not be null fields");
         }
-        if (balance == null || BigDecimal.ZERO.compareTo(balance) < 0) {
+        if (balance == null || balance.compareTo(BigDecimal.ZERO) < 0) {
             throw new ValidateException("Balance is null or must not be negative!");
         }
     }

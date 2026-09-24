@@ -8,5 +8,5 @@ public interface CreditService {
 
     CreditResponse create(CreditCreateRequest request, String userId);
 
-    CreditResponse updateStatus(CreditStatus status, String creditId);
+    CreditResponse processOrderResponse(CreditStatus status, String creditId, String userId, String invoiceId);
 }

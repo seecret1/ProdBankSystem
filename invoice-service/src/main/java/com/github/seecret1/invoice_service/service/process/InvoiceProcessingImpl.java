@@ -88,7 +88,7 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
                                 request.getUserId(),
                                 InvoiceNumberGenerator.generateWithPrefix(getDocumentTypeWithCardType(invoiceType).name()),
                                 request.getCurrency() != null ? request.getCurrency() : "RUB", //TODO: вынести в утилиту на время (пока не задана сущность валюты)
-                                cardLimitsConfig.getMaxLimitForType(invoiceType)
+                                request.getBalance()
                         )
                 );
                 message = cardInvoiceMapper.toMessage(

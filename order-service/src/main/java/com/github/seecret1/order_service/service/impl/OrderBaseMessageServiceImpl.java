@@ -122,6 +122,7 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
     private void processCredit(BaseMessage message, OrderCredit order) {
         if (message.getTraceId().equals(order.getTraceId())) {
             order.setInvoiceId(message.getProductId());
+            order.setStatus(message.getStatus());
             orderCreditRepository.save(order);
             message.setData(orderCreditMapper.toResponse(order));
             message.setProductId(order.getCreditId());

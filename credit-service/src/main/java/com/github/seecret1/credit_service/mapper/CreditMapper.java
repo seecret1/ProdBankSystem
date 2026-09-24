@@ -14,14 +14,16 @@ import java.util.UUID;
 @Component
 public class CreditMapper {
 
-    public Credit toEntity(CreditCreateRequest request) {
+    public Credit toEntity(CreditCreateRequest request, String userId) {
         return Credit.builder()
+                .userId(userId)
                 .status(CreditStatus.PENDING)
                 .creditType(request.creditType())
                 .currency(request.currency())
                 .creditLimit(request.creditLimit())
                 .availableCredit(request.creditLimit())
                 .usedAmount(BigDecimal.ZERO)
+                .deleted(false)
                 .build();
     }
 

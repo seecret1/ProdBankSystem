@@ -86,7 +86,9 @@ app:
     inner-credit-topic: inner-credit-orders
     translate-topic: translate-orders
     response-topic: response-orders
-    credit-topic: credit
+    # Keep the singular key for compatibility with already deployed order-service versions.
+    credit-topic: credits
+    credits-topic: credits
     request-invoice-topic: request-invoices
     invoice-topic: invoices
     cards-topic: cards

@@ -92,7 +92,9 @@ public class CardInvoiceMapper {
                 .status(orderStatus)
                 .data(invoice)
                 .message(message)
-                .author(MessageAuthor.DEBIT)
+                .author(dto.getInvoiceType() == com.github.seecret1.invoice_service.entity.enums.InvoiceType.CREDIT
+                        ? MessageAuthor.CREDIT
+                        : MessageAuthor.DEBIT)
                 .timestamp(Instant.now())
                 .build();
     }
