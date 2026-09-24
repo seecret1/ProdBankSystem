@@ -2,19 +2,16 @@ package com.github.seecret1.order_service.service.impl;
 
 import com.github.seecret1.order_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.order_service.dto.card.OrderCardDto;
-import com.github.seecret1.order_service.dto.delivery.OrderCardDeliveryDto;
 import com.github.seecret1.order_service.dto.office.OfficeResponse;
 import com.github.seecret1.order_service.dto.user.PersonInfo;
 import com.github.seecret1.order_service.entity.OrderCard;
 import com.github.seecret1.order_service.entity.enums.CardType;
+import com.github.seecret1.order_service.entity.enums.InvoiceType;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;
-import com.github.seecret1.order_service.entity.enums.PersonType;
 import com.github.seecret1.order_service.feign.OfficeServiceFeignClient;
 import com.github.seecret1.order_service.feign.UserServiceFeignClient;
-import com.github.seecret1.order_service.kafka.producer.OrderDeliveryRequestKafkaProducerService;
 import com.github.seecret1.order_service.kafka.producer.OrderInvoiceRequestKafkaProducerService;
 import com.github.seecret1.order_service.kafka.producer.OrderMessageKafkaProducerService;
-import com.github.seecret1.order_service.mapper.AddressManualMapper;
 import com.github.seecret1.order_service.mapper.OrderCardManualMapper;
 import com.github.seecret1.order_service.repository.OrderCardRepository;
 import com.github.seecret1.order_service.service.OrderCardProcessingService;
@@ -31,7 +28,7 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class OrderCardProcessingServiceImpl implements OrderCardProcessingService {
+public class OrderCardProcessingServiceImpl implements OrderCardProcessingService<OrderCardDto> {
 
     private final OrderInvoiceRequestKafkaProducerService orderInvoiceRequestKafkaProducerService;
 
@@ -55,9 +52,6 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
 
         // TODO: добавить отправку сообщения через notification-service
         try {
-            // TODO: добавить проверку счетов карт (если имеется задолженность -> REJECT)
-            //  Реализовать через invoice-service
-
             var personInfo = userServiceFeignClient.getPersonInfo(event.getUserId());
             OrderCard order = orderCardRepository.findByTraceId(event.getTraceId());
             order = userValidate(order, personInfo, event);
@@ -70,9 +64,13 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
             var savedOrder = processReceivingMethod(order, event, personInfo);
             orderCardRepository.save(savedOrder);
             orderInvoiceRequestKafkaProducerService.sendWithWaitToInvoiceTopic(
-                    orderCardMapper.toInvoiceDto(event, savedOrder.getId())
+                    orderCardMapper.toInvoiceDto(
+                            event,
+                            event.getCardType() == CardType.DEBIT ? InvoiceType.DEBIT : InvoiceType.DEBIT_PERSONAL,
+                            savedOrder.getId()
+                    )
             );
-
+            log.info("Created order with status: {}", order.getStatus());
         } catch (Exception ex) {
             log.error("Error creating order: traceId={}, error={}", event.getTraceId(), ex.getMessage(), ex);
             OrderCard errorOrder = orderCardMapper.toEntity(event, OrderStatus.ERROR);
@@ -116,16 +114,13 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
         CardType cardType = event.getCardType();
         switch (cardType) {
             case DEBIT:
-                return processDebit(city, order);
+                return processCard(city, order);
             case DEBIT_PERSONAL:
-                OrderCard newOrder = processDebit(city, order);
+                OrderCard newOrder = processCard(city, order);
                 orderCardDeliveryService.processDeliveryCourierMethod(newOrder, event, personInfo, true);
                 return newOrder;
-            case CREDIT: //TODO: заглушка на время (в данной версии не реализовано)
-                order.setStatus(OrderStatus.REJECTED);
-                order.setComment("This version does not include support for create credit card");
-                return order;
-//                return processCredit(city, order); //TODO: добавить работу с мс кредитов (надежный ли налогоплательщик?)
+            case CREDIT:
+                return processCard(city, order);
             default:
                 log.error("Unsupported card type: {}", cardType);
                 order.setStatus(OrderStatus.REJECTED);
@@ -147,17 +142,12 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
         return order;
     }
 
-    private OrderCard processCredit(String city, OrderCard order) {
-        //TODO: Проверить историю пользователя через invoice-service, сработав через кафку
-        return null;
-    }
-
-    private OrderCard processDebit(String city, OrderCard order) {
+    private OrderCard processCard(String city, OrderCard order) {
         var offices = officeServiceFeignClient.findOfficeByCity(city);
-        return processDebitInOffice(offices, city, order);
+        return processInOffice(offices, city, order);
     }
 
-    private OrderCard processDebitInOffice(List<OfficeResponse> offices, String city, OrderCard order) {
+    private OrderCard processInOffice(List<OfficeResponse> offices, String city, OrderCard order) {
         var activeOffices = offices.stream()
                 .filter(office -> office != null && office.active())
                 .toList();
@@ -174,7 +164,7 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
     }
 
     private void sendMessage(OrderCard order) {
-        var message = orderCardMapper.toMessage(order); //TODO: отправлять через translate-topic
+        var message = orderCardMapper.toMessage(order);
         orderMessageKafkaProducerService.sendWithWait(kafkaProperties.getCardsTopic(), message);
     }
 }

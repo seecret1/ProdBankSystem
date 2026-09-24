@@ -80,10 +80,15 @@ logging:
 app:
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
-    topic: orders
-    inner-topic: inner-orders
+    orders-debit: orders-debit
+    orders-credit: orders-credit
+    inner-debit-topic: inner-debit-orders
+    inner-credit-topic: inner-credit-orders
     translate-topic: translate-orders
     response-topic: response-orders
+    # Keep the singular key for compatibility with already deployed order-service versions.
+    credit-topic: credits
+    credits-topic: credits
     request-invoice-topic: request-invoices
     invoice-topic: invoices
     cards-topic: cards

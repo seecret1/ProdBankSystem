@@ -15,8 +15,8 @@ public interface CreditInvoiceRepository extends JpaRepository<CreditInvoice, St
     @Query("select c from CreditInvoice c where c.id = :id and c.deleted = false")
     Optional<CreditInvoice> findByIdNotDeleted(String id);
 
-    @Query("select c from CreditInvoice c where c.cardId = :cardId and c.deleted = false")
-    Optional<CreditInvoice> findByCardIdNotDeleted(String cardId);
+    @Query("select c from CreditInvoice c where c.creditId = :creditId and c.deleted = false")
+    Optional<CreditInvoice> findByCreditIdNotDeleted(String creditId);
 
     @Query("select c from CreditInvoice c where c.userId = :userId and c.deleted = false")
     List<CreditInvoice> findByUserIdNotDeleted(String userId);
@@ -28,8 +28,6 @@ public interface CreditInvoiceRepository extends JpaRepository<CreditInvoice, St
     Page<Operation> findAllOperationsInInvoice(String id, Pageable pageable);
 
     boolean existsByInvoiceNumber(String invoiceNumber);
-
-    boolean existsByCardId(String cardId);
 
     boolean existsByCreditId(String creditId);
 }

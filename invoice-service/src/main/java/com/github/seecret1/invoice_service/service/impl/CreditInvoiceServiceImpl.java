@@ -2,8 +2,8 @@ package com.github.seecret1.invoice_service.service.impl;
 
 import com.github.seecret1.common.dto.PageResponse;
 import com.github.seecret1.common.model.PageModel;
-import com.github.seecret1.invoice_service.dto.request.CardCreditInvoiceCreateRequest;
-import com.github.seecret1.invoice_service.dto.response.CardCreditInvoiceResponse;
+import com.github.seecret1.invoice_service.dto.request.CreditInvoiceCreateRequest;
+import com.github.seecret1.invoice_service.dto.response.CreditInvoiceResponse;
 import com.github.seecret1.invoice_service.dto.response.OperationResponse;
 import com.github.seecret1.invoice_service.entity.CreditInvoice;
 import com.github.seecret1.invoice_service.exception.InvoiceAlreadyDeletedException;
@@ -34,27 +34,27 @@ public class CreditInvoiceServiceImpl implements CreditInvoiceService {
 
     @Override
     @Transactional(readOnly = true)
-    public CardCreditInvoiceResponse findById(String id) {
+    public CreditInvoiceResponse findById(String id) {
         return mapper.toResponse(findNotDeletedById(id));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public CardCreditInvoiceResponse findByCardId(String cardId) {
-        CreditInvoice invoice = repository.findByCardIdNotDeleted(cardId)
+    public CreditInvoiceResponse findByCardId(String cardId) {
+        CreditInvoice invoice = repository.findByCreditIdNotDeleted(cardId)
                 .orElseThrow(() -> new InvoiceNotFoundException("Credit invoice not found by card ID: " + cardId));
         return mapper.toResponse(invoice);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<CardCreditInvoiceResponse> findByUserId(String userId) {
+    public List<CreditInvoiceResponse> findByUserId(String userId) {
         return mapper.toResponseList(repository.findByUserIdNotDeleted(userId));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<CardCreditInvoiceResponse> findAll(PageModel pageModel) {
+    public PageResponse<CreditInvoiceResponse> findAll(PageModel pageModel) {
         var page = repository.findAllNotDeleted(pageModel.toPageRequest());
         return new PageResponse<>(page.getTotalElements(), page.getTotalPages(),
                 mapper.toResponseList(page.getContent()));
@@ -72,12 +72,9 @@ public class CreditInvoiceServiceImpl implements CreditInvoiceService {
 
     @Override
     @Transactional
-    public CardCreditInvoiceResponse create(CardCreditInvoiceCreateRequest request) {
+    public CreditInvoiceResponse create(CreditInvoiceCreateRequest request) {
         if (repository.existsByInvoiceNumber(request.invoiceNumber())) {
             throw new InvoiceAlreadyExistsException("Invoice already exists by invoiceNumber: " + request.invoiceNumber());
-        }
-        if (repository.existsByCardId(request.cardId())) {
-            throw new InvoiceAlreadyExistsException("Credit invoice already exists by cardId: " + request.cardId());
         }
         if (repository.existsByCreditId(request.creditId())) {
             throw new InvoiceAlreadyExistsException("Credit invoice already exists by creditId: " + request.creditId());

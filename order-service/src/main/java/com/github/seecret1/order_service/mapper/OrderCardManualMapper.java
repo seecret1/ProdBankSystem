@@ -3,13 +3,14 @@ package com.github.seecret1.order_service.mapper;
 import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.dto.card.CardDeliveryRequest;
 import com.github.seecret1.order_service.dto.card.OrderCardDto;
-import com.github.seecret1.order_service.dto.card.OrderCardResponse;
+import com.github.seecret1.order_service.dto.invoice.OrderInvoiceResponse;
 import com.github.seecret1.order_service.dto.delivery.OrderCardDeliveryDto;
 import com.github.seecret1.order_service.dto.invoice.OrderInvoiceDto;
 import com.github.seecret1.order_service.dto.user.FullNameDto;
 import com.github.seecret1.order_service.entity.FullName;
 import com.github.seecret1.order_service.entity.OrderCard;
 import com.github.seecret1.order_service.entity.OrderDelivery;
+import com.github.seecret1.order_service.entity.enums.InvoiceType;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;
 import com.github.seecret1.order_service.entity.enums.OrderType;
 import com.github.seecret1.order_service.entity.enums.PersonType;
@@ -59,12 +60,17 @@ public class OrderCardManualMapper {
         return new FullName(dto.getFirstName(), dto.getLastName(), dto.getMiddleName());
     }
 
-    public OrderInvoiceDto toInvoiceDto(OrderCardDto event, String orderId) {
+    public OrderInvoiceDto toInvoiceDto(
+            OrderCardDto event,
+            InvoiceType invoiceType,
+            String orderId
+    ) {
         return OrderInvoiceDto.builder()
+                .invoiceType(invoiceType)
                 .traceId(event.getTraceId())
                 .userId(event.getUserId())
-                .cardId(event.getCardId())
-                .cardType(event.getCardType())
+                .productId(event.getCardId())
+                .productType(event.getCardType().toString())
                 .orderId(orderId)
                 .orderType(event.getOrderType())
                 .currency(event.getCurrency())
@@ -107,8 +113,8 @@ public class OrderCardManualMapper {
         );
     }
 
-    public OrderCardResponse toResponse(OrderCard order) {
-        return OrderCardResponse.builder()
+    public OrderInvoiceResponse toResponse(OrderCard order) {
+        return OrderInvoiceResponse.builder()
                 .invoiceId(order.getInvoiceId())
                 .createdAt(Instant.now())
                 .build();

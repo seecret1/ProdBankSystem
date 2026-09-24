@@ -5,8 +5,6 @@ import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.TimeUnit;
-
 @Getter
 @Setter
 @Component
@@ -19,11 +17,17 @@ public class KafkaProperties {
 
     private String translateTopic;
 
-    private String innerTopic;
+    private String innerDebitTopic;
+
+    private String innerCreditTopic;
 
     private String retryTopic;
 
     private String cardsTopic;
+
+    private String creditsTopic;
+
+    private String responseTopic;
 
     private String requestInvoiceTopic;
 

@@ -39,6 +39,25 @@ services:
       timeout: 5s
       retries: 20
 
+  credit-postgres:
+    image: postgres:17
+    container_name: credit-postgres
+    environment:
+      POSTGRES_USER: ${CREDIT_DB_USERNAME}
+      POSTGRES_PASSWORD: ${CREDIT_DB_PASSWORD}
+      POSTGRES_DB: ${CREDIT_DB_NAME}
+    restart: on-failure
+    volumes:
+      - credit_postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/databases/bank:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${CREDIT_DB_PORT}:${POSTGRES_DB_PORT}"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${CREDIT_DB_USERNAME} -p ${POSTGRES_DB_PORT}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
   order-postgres:
     image: postgres:17
     container_name: order-postgres
@@ -193,6 +212,17 @@ services:
       DATA_SOURCE_NAME: postgresql://${CARD_DB_USERNAME}:${CARD_DB_PASSWORD}@${CARD_HOST}:${POSTGRES_DB_PORT}/${CARD_DB_USERNAME}?sslmode=disable
     ports:
       - "${CARD_EXPORTER_PORT}:${POSTGRES_EXPORTER_PORT}"
+
+  credit-postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: credit-postgres-exporter
+    depends_on:
+      credit-postgres:
+        condition: service_healthy
+    environment:
+      DATA_SOURCE_NAME: postgresql://${CREDIT_DB_USERNAME}:${CREDIT_DB_PASSWORD}@${CREDIT_HOST}:${POSTGRES_DB_PORT}/${CREDIT_DB_USERNAME}?sslmode=disable
+    ports:
+      - "${CREDIT_EXPORTER_PORT}:${POSTGRES_EXPORTER_PORT}"
 
   order-postgres-exporter:
     image: prometheuscommunity/postgres-exporter:latest
@@ -550,6 +580,7 @@ volumes:
 
   user_postgres_data:
   card_postgres_data:
+  credit_postgres_data:
   order_postgres_data:
   payment_postgres_data:
   transaction_postgres_data:

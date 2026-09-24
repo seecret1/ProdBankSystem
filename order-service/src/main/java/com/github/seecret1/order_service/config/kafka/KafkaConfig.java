@@ -5,6 +5,7 @@ import com.github.seecret1.order_service.config.kafka.properties.KafkaProperties
 import com.github.seecret1.order_service.config.kafka.properties.RetryProperties;
 import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.dto.card.OrderCardDto;
+import com.github.seecret1.order_service.dto.credit.OrderCreditDto;
 import com.github.seecret1.order_service.dto.delivery.OrderCardDeliveryDto;
 import com.github.seecret1.order_service.dto.invoice.OrderInvoiceDto;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +47,38 @@ public class KafkaConfig {
     private final ObjectMapper objectMapper;
 
     @Bean
+    public NewTopic translateTopic() {
+        return TopicBuilder.name(kafkaProperties.getTranslateTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic innerCreditTopic() {
+        return TopicBuilder.name(kafkaProperties.getCreditsTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic innerDebitTopic() {
+        return TopicBuilder.name(kafkaProperties.getCardsTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic responseTopic() {
+        return TopicBuilder.name(kafkaProperties.getResponseTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
     public NewTopic orderTopic() {
         return TopicBuilder.name(kafkaProperties.getTopic())
                 .partitions(kafkaProperties.getPartitions())
@@ -71,6 +104,15 @@ public class KafkaConfig {
 
     @Bean
     public ProducerFactory<String, BaseMessage> orderProducerFactory() {
+        return new DefaultKafkaProducerFactory<>(
+                getBaseProducerConfig(),
+                new StringSerializer(),
+                new JsonSerializer<>(objectMapper)
+        );
+    }
+
+    @Bean
+    public ProducerFactory<String, OrderCreditDto> orderCreditDtoProducerFactory() {
         return new DefaultKafkaProducerFactory<>(
                 getBaseProducerConfig(),
                 new StringSerializer(),
@@ -154,6 +196,14 @@ public class KafkaConfig {
     }
 
     @Bean
+    public KafkaTemplate<String, OrderCreditDto> orderCreditKafkaTemplate(
+            ProducerFactory<String, OrderCreditDto> producerFactory
+    ) {
+        return new KafkaTemplate<>(producerFactory);
+    }
+
+
+    @Bean
     public KafkaTemplate<String, OrderInvoiceDto> orderInvoiceKafkaTemplate(
             ProducerFactory<String, OrderInvoiceDto> producerFactory
     ) {
@@ -195,6 +245,24 @@ public class KafkaConfig {
     }
 
     @Bean
+    public ConsumerFactory<String, OrderCreditDto> consumerCreditFactory() {
+        Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getGroupId());
+        config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, OrderCreditDto.class.getName());
+        config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
+
+        return getDefaultKafkaConsumerFactory(config, OrderCreditDto.class);
+    }
+
+    @Bean
+    public ConsumerFactory<String, OrderCreditDto> consumerCreditRetryFactory() {
+        Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getRetryGroupId());
+        config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, OrderCreditDto.class.getName());
+        config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
+
+        return getDefaultKafkaConsumerFactory(config, OrderCreditDto.class);
+    }
+
+    @Bean
     public ConsumerFactory<String, Object> consumerDltFactory() {
         Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getDltGroupId());
         config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
@@ -211,6 +279,33 @@ public class KafkaConfig {
         ConcurrentKafkaListenerContainerFactory<String, OrderCardDto> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory);
+
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+                orderCreateKafkaTemplate,
+                (record, exception) -> new org.apache.kafka.common.TopicPartition(
+                        kafkaProperties.getRetryTopic(),
+                        record.partition()
+                )
+        );
+
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
+                recoverer,
+                new FixedBackOff(retryProperties.getDelay(), retryProperties.getMaxAttempts())
+        );
+        errorHandler.setRetryListeners();
+
+        factory.setCommonErrorHandler(errorHandler);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, OrderCreditDto> orderCreditKafkaListenerContainerFactory(
+            ConsumerFactory<String, OrderCreditDto> consumerCreditFactory,
+            KafkaTemplate<String, OrderCreditDto> orderCreateKafkaTemplate
+    ) {
+        ConcurrentKafkaListenerContainerFactory<String, OrderCreditDto> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerCreditFactory);
 
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 orderCreateKafkaTemplate,
@@ -258,13 +353,40 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, OrderCardDto> retryOrderKafkaListenerContainerFactory(
-            ConsumerFactory<String, OrderCardDto> consumerFactory,
+    public ConcurrentKafkaListenerContainerFactory<String, OrderCardDto> retryDebitOrderKafkaListenerContainerFactory(
+            ConsumerFactory<String, OrderCardDto> consumerRetryFactory,
             KafkaTemplate<String, OrderCardDto> orderCreateKafkaTemplate
     ) {
         ConcurrentKafkaListenerContainerFactory<String, OrderCardDto> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(consumerFactory);
+        factory.setConsumerFactory(consumerRetryFactory);
+
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+                orderCreateKafkaTemplate,
+                (record, exception) -> new org.apache.kafka.common.TopicPartition(
+                        kafkaProperties.getDltTopic(),
+                        record.partition()
+                )
+        );
+
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
+                recoverer,
+                new FixedBackOff(retryProperties.getDelay(), retryProperties.getMaxAttempts())
+        );
+        errorHandler.setRetryListeners();
+
+        factory.setCommonErrorHandler(errorHandler);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, OrderCreditDto> retryCreditOrderKafkaListenerContainerFactory(
+            ConsumerFactory<String, OrderCreditDto> consumerCreditRetryFactory,
+            KafkaTemplate<String, OrderCreditDto> orderCreateKafkaTemplate
+    ) {
+        ConcurrentKafkaListenerContainerFactory<String, OrderCreditDto> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerCreditRetryFactory);
 
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 orderCreateKafkaTemplate,

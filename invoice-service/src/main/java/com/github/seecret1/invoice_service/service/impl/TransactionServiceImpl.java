@@ -14,7 +14,6 @@ import com.github.seecret1.invoice_service.service.InvoiceEntityService;
 import com.github.seecret1.invoice_service.service.TransactionService;
 import com.github.seecret1.invoice_service.utils.OperationTypeHelper;
 import com.github.seecret1.invoice_service.utils.PercentUtils;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

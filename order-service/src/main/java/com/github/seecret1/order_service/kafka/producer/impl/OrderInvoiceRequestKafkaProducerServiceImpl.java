@@ -68,7 +68,7 @@ public class OrderInvoiceRequestKafkaProducerServiceImpl implements OrderInvoice
     }
 
     private static void logging(OrderInvoiceDto message) {
-        log.info("Response sent to Kafka: traceId={}, cardId={}, userId={}",
-                message.getTraceId(), message.getCardId(), message.getUserId());
+        log.info("Response sent to Kafka: traceId={}, productId={}, userId={}",
+                message.getTraceId(), message.getProductId(), message.getUserId());
     }
 }
