@@ -14,10 +14,13 @@ import com.github.seecret1.order_service.service.OrderMessagesService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional(isolation = Isolation.READ_COMMITTED)
 public class OrderCreditMessagesServiceImpl implements OrderMessagesService<OrderCreditDto> {
 
     private final OrderInvoiceRequestKafkaProducerService orderInvoiceRequestKafkaProducerService;

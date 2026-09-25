@@ -34,7 +34,7 @@ public class OrderTranslateConsumer {
 
         try {
             orderMessageProcessing.processMessageOnInvoiceService(message);
-            log.debug("[topic: {}][traceId: {}]Send response in cards topic", record.topic(), message.getTraceId());
+            log.debug("[topic: {}][traceId: {}]Send response", record.topic(), message.getTraceId());
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);
             throw ex;

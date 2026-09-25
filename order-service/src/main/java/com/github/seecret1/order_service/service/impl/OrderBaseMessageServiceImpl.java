@@ -57,7 +57,7 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
 
         if (invoiceResponses.isEmpty()) {
             pushToInnerTopic(message);
-            log.debug("Send message with inner topic");
+            log.debug("Invoice response is empty. Send message with inner topic");
             return;
         }
 
