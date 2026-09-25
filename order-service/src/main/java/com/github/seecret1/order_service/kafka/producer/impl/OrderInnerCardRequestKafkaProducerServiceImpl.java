@@ -17,7 +17,7 @@ import java.util.concurrent.TimeoutException;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class OrderInnerDebitRequestKafkaProducerServiceImpl implements OrderInnerRequestKafkaProducerService<OrderCardDto> {
+public class OrderInnerCardRequestKafkaProducerServiceImpl implements OrderInnerRequestKafkaProducerService<OrderCardDto> {
 
     private final KafkaProperties kafkaProperties;
 

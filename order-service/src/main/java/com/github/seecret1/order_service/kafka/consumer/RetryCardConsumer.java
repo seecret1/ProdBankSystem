@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class RetryDebitConsumer {
+public class RetryCardConsumer {
 
     private final OrderCardProcessingService<OrderCardDto> orderCardProcessingService;
 
