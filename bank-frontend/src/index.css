@@ -296,6 +296,111 @@ a:hover {
   border-radius: 0.85rem;
 }
 
+.auth-shell-register {
+  place-items: stretch;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  background:
+    radial-gradient(circle at 13% 18%, rgba(255, 255, 255, 0.055), transparent 30%),
+    linear-gradient(145deg, #292a2e 0%, #202125 52%, #18191c 100%);
+}
+
+.register-layout {
+  position: relative;
+  z-index: 1;
+  width: min(1180px, 100%);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(330px, 0.88fr) minmax(540px, 1.12fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+}
+
+.register-art {
+  min-height: 690px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(1.25rem, 3vw, 2.25rem) 0 0;
+}
+
+.register-art__copy {
+  max-width: 470px;
+  position: relative;
+  z-index: 1;
+}
+
+.register-art__eyebrow {
+  display: inline-block;
+  margin-bottom: 0.8rem;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.register-art h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2.4rem, 4.6vw, 4.4rem);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+}
+
+.register-art p {
+  max-width: 390px;
+  margin: 1.15rem 0 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.register-card {
+  width: 100%;
+  max-width: 650px;
+  justify-self: end;
+  background: rgba(18, 19, 22, 0.88);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+}
+
+.sakura-tree {
+  width: min(500px, 100%);
+  height: auto;
+  align-self: center;
+  margin-top: -4rem;
+  overflow: visible;
+}
+
+.sakura-tree__branches {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.92);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sakura-tree__branches path:nth-child(n + 4) {
+  stroke-width: 6;
+}
+
+.sakura-tree__blossoms {
+  fill: #fff;
+}
+
+.sakura-tree__center {
+  fill: #d7d8dc;
+}
+
+.sakura-tree__ground {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
 .alert-success-soft {
   background: rgba(92, 184, 132, 0.12);
   border: 1px solid rgba(92, 184, 132, 0.3);
@@ -367,6 +472,37 @@ a:hover {
 }
 
 @media (max-width: 991.98px) {
+  .register-layout {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .register-art {
+    min-height: 290px;
+    overflow: hidden;
+    padding: 1rem 0;
+  }
+
+  .register-art__copy {
+    max-width: min(62%, 470px);
+  }
+
+  .register-art h1 {
+    font-size: clamp(2.1rem, 7vw, 3.5rem);
+  }
+
+  .sakura-tree {
+    width: 310px;
+    position: absolute;
+    right: -20px;
+    bottom: -245px;
+    opacity: 0.92;
+  }
+
+  .register-card {
+    justify-self: center;
+  }
+
   .sidebar {
     width: 100%;
     min-height: auto;
@@ -380,5 +516,39 @@ a:hover {
 
   .nav-link-bank {
     white-space: nowrap;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .auth-shell-register {
+    padding: 0.75rem;
+  }
+
+  .register-art {
+    min-height: 220px;
+  }
+
+  .register-art__copy {
+    max-width: 78%;
+  }
+
+  .register-art__copy p {
+    display: none;
+  }
+
+  .sakura-tree {
+    width: 240px;
+    right: -54px;
+    bottom: -205px;
+  }
+
+  .register-card {
+    padding: 1.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sakura-petal {
+    animation: none;
   }
 }

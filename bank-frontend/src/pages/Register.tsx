@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import SakuraBackground from '../components/SakuraBackground'
+import SakuraTree from '../components/SakuraTree'
 import { useAuth } from '../context/AuthContext'
 import { getApiErrorMessage } from '../api/client'
 
@@ -46,9 +47,18 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-shell">
-      <SakuraBackground variant="purple" density={36} />
-      <div className="glass-card" style={{ width: 'min(640px, 100%)' }}>
+    <div className="auth-shell auth-shell-register">
+      <SakuraBackground variant="silver" density={24} />
+      <main className="register-layout">
+        <section className="register-art" aria-label="Добро пожаловать в ProdBank">
+          <div className="register-art__copy">
+            <span className="register-art__eyebrow">ProdBank</span>
+            <h1>Начните новую финансовую историю</h1>
+            <p>Один аккаунт для карт, счетов, переводов и кредитов.</p>
+          </div>
+          <SakuraTree />
+        </section>
+        <div className="glass-card register-card">
         <div className="d-flex align-items-center gap-3 mb-4">
           <div className="brand-mark">P</div>
           <div>
@@ -56,8 +66,8 @@ export default function Register() {
             <div className="muted small">открытие счёта онлайн</div>
           </div>
         </div>
-        <h1 className="h3 mb-1">Регистрация</h1>
-        <p className="muted mb-4">Фиолетовая сакура встречает новых клиентов</p>
+        <h2 className="h3 mb-1">Регистрация</h2>
+        <p className="muted mb-4">Создайте аккаунт, чтобы пользоваться сервисами банка</p>
         {error && <div className="alert alert-soft py-2 mb-3">{error}</div>}
         <form onSubmit={(e) => void onSubmit(e)}>
           <div className="row g-3">
@@ -172,7 +182,8 @@ export default function Register() {
         <p className="text-center muted mt-4 mb-0">
           Уже есть аккаунт? <Link to="/login">Войти</Link>
         </p>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }
