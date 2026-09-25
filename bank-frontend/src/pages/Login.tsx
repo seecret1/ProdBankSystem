@@ -6,8 +6,9 @@ import { getApiErrorMessage } from '../api/client'
 
 export default function Login() {
   const navigate = useNavigate()
-  const { login } = useAuth()
-  const [email, setEmail] = useState('')
+  const { loginByEmail, loginByUsername } = useAuth()
+  const [method, setMethod] = useState<'email' | 'username'>('email')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -17,7 +18,11 @@ export default function Login() {
     setError('')
     setPending(true)
     try {
-      await login({ email, password })
+      if (method === 'email') {
+        await loginByEmail({ email: identifier, password })
+      } else {
+        await loginByUsername({ username: identifier, password })
+      }
       navigate('/app')
     } catch (requestError) {
       setError(getApiErrorMessage(requestError, 'Не удалось войти. Проверьте данные.'))
@@ -27,9 +32,9 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-shell">
-      <SakuraBackground variant="purple" density={34} />
-      <div className="glass-card">
+    <div className="auth-shell auth-shell-login">
+      <SakuraBackground variant="silver" density={28} />
+      <div className="glass-card login-card">
         <div className="d-flex align-items-center gap-3 mb-4">
           <div className="brand-mark">P</div>
           <div>
@@ -40,18 +45,49 @@ export default function Login() {
         <h1 className="h3 mb-1">С возвращением</h1>
         <p className="muted mb-4">Войдите, чтобы увидеть карты и счета</p>
         {error && <div className="alert alert-soft py-2 mb-3">{error}</div>}
+        <div className="login-method" role="tablist" aria-label="Способ входа">
+          <button
+            className={method === 'email' ? 'active' : ''}
+            type="button"
+            role="tab"
+            aria-selected={method === 'email'}
+            onClick={() => {
+              setMethod('email')
+              setIdentifier('')
+              setError('')
+            }}
+          >
+            По email
+          </button>
+          <button
+            className={method === 'username' ? 'active' : ''}
+            type="button"
+            role="tab"
+            aria-selected={method === 'username'}
+            onClick={() => {
+              setMethod('username')
+              setIdentifier('')
+              setError('')
+            }}
+          >
+            По логину
+          </button>
+        </div>
         <form onSubmit={(e) => void onSubmit(e)}>
           <div className="mb-3">
-            <label className="form-label" htmlFor="email">
-              Email
+            <label className="form-label" htmlFor="login-identifier">
+              {method === 'email' ? 'Email' : 'Логин'}
             </label>
             <input
-              id="email"
-              type="email"
+              key={method}
+              id="login-identifier"
+              type={method === 'email' ? 'email' : 'text'}
               className="form-control"
-              placeholder="you@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              placeholder={method === 'email' ? 'you@email.com' : 'минимум 8 символов'}
+              minLength={method === 'username' ? 8 : undefined}
+              autoComplete={method === 'email' ? 'email' : 'username'}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
               required
             />
           </div>
@@ -65,6 +101,7 @@ export default function Login() {
               className="form-control"
               placeholder="минимум 8 символов"
               minLength={8}
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required

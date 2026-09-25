@@ -3,12 +3,35 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { createCard, fetchYourCards } from '../api/cards'
 import { getApiErrorMessage } from '../api/client'
 import BankCardView from '../components/BankCardView'
-import type { BankCard, CardCreateRequest } from '../types/bank'
+import type { AddressRequest, BankCard, CardCreateRequest } from '../types/bank'
 
 function dateOffset(years: number) {
   const date = new Date()
   date.setFullYear(date.getFullYear() + years)
   return date.toISOString().slice(0, 10)
+}
+
+function deliveryDateOffset(days: number) {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
+  return date.toISOString().slice(0, 16)
+}
+
+function formatCardNumber(value: string) {
+  return value.replace(/\D/g, '').slice(0, 16).replace(/(.{4})(?=.)/g, '$1 ')
+}
+
+interface DeliveryForm extends AddressRequest {
+  plannedDeliveryTime: string
+}
+
+const initialDelivery: DeliveryForm = {
+  plannedDeliveryTime: deliveryDateOffset(2),
+  address: '',
+  zipCode: '',
+  city: '',
+  countryCode: 'RUS',
 }
 
 const initialForm: CardCreateRequest = {
@@ -26,13 +49,17 @@ export default function CardsPage() {
   const [cards, setCards] = useState<BankCard[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState<CardCreateRequest>(initialForm)
+  const [delivery, setDelivery] = useState<DeliveryForm>(initialDelivery)
+  const requiresDelivery = form.receivingMethod === 'DELIVERY_COURIER' || form.type === 'DEBIT_PERSONAL'
 
   const loadCards = useCallback(async () => {
     setLoading(true)
     setError('')
+    setSuccess('')
     try {
       setCards(await fetchYourCards())
     } catch (requestError) {
@@ -63,11 +90,28 @@ export default function CardsPage() {
     event.preventDefault()
     setSubmitting(true)
     setError('')
+    setSuccess('')
     try {
-      const card = await createCard({ ...form, number: form.number.replace(/\s/g, '') })
+      const card = await createCard({
+        ...form,
+        number: form.number.replace(/\s/g, ''),
+        cardDeliveryRequest: requiresDelivery
+          ? {
+              plannedDeliveryTime: new Date(delivery.plannedDeliveryTime).toISOString(),
+              address: {
+                address: delivery.address,
+                zipCode: delivery.zipCode,
+                city: delivery.city,
+                countryCode: delivery.countryCode.toUpperCase(),
+              },
+            }
+          : undefined,
+      })
       setCards((current) => [card, ...current.filter((item) => item.number !== card.number)])
       setForm(initialForm)
+      setDelivery(initialDelivery)
       setShowForm(false)
+      setSuccess('Заявка на выпуск карты создана. Статус обновится после обработки заказа.')
     } catch (requestError) {
       setError(getApiErrorMessage(requestError, 'Не удалось выпустить карту.'))
     } finally {
@@ -94,6 +138,7 @@ export default function CardsPage() {
       </div>
 
       {error && <div className="alert alert-soft">{error}</div>}
+      {success && <div className="alert alert-success-soft">{success}</div>}
 
       {showForm && (
         <div className="panel mb-3">
@@ -102,11 +147,14 @@ export default function CardsPage() {
             <div className="row g-3">
               <div className="col-md-6">
                 <label className="form-label" htmlFor="cardNumber">Номер карты</label>
-                <input id="cardNumber" className="form-control" inputMode="numeric" pattern="[0-9 ]{16,19}" maxLength={19} placeholder="4276 1234 5678 9012" value={form.number} onChange={(event) => setForm({ ...form, number: event.target.value })} required />
+                <input id="cardNumber" className="form-control" inputMode="numeric" pattern="[0-9 ]{19}" minLength={19} maxLength={19} placeholder="4276 1234 5678 9012" value={form.number} onChange={(event) => setForm({ ...form, number: formatCardNumber(event.target.value) })} required />
               </div>
               <div className="col-md-3">
                 <label className="form-label" htmlFor="cardType">Тип</label>
-                <select id="cardType" className="form-select" value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value as CardCreateRequest['type'] })}>
+                <select id="cardType" className="form-select" value={form.type} onChange={(event) => {
+                  const type = event.target.value as CardCreateRequest['type']
+                  setForm({ ...form, type, receivingMethod: type === 'DEBIT_PERSONAL' && form.receivingMethod === 'DIGITAL' ? 'OFFICE' : form.receivingMethod })
+                }}>
                   <option value="DEBIT">Дебетовая</option>
                   <option value="DEBIT_PERSONAL">Именная дебетовая</option>
                   <option value="CREDIT">Кредитная</option>
@@ -127,15 +175,40 @@ export default function CardsPage() {
                 <input id="expiry" type="date" className="form-control" min={form.dateActivation} value={form.dateExpiry} onChange={(event) => setForm({ ...form, dateExpiry: event.target.value })} required />
               </div>
               <div className="col-md-3">
-                <label className="form-label" htmlFor="balance">Начальный баланс</label>
-                <input id="balance" type="number" min="0" step="0.01" className="form-control" value={form.balance} onChange={(event) => setForm({ ...form, balance: Number(event.target.value) })} required />
+                <label className="form-label" htmlFor="balance">{form.type === 'CREDIT' ? 'Кредитный лимит' : 'Начальный баланс'}</label>
+                <input id="balance" type="number" min={form.type === 'CREDIT' ? '0.01' : '0'} step="0.01" className="form-control" value={form.balance} onChange={(event) => setForm({ ...form, balance: Number(event.target.value) })} required />
               </div>
               <div className="col-md-3">
                 <label className="form-label" htmlFor="receiving">Получение</label>
                 <select id="receiving" className="form-select" value={form.receivingMethod} onChange={(event) => setForm({ ...form, receivingMethod: event.target.value as CardCreateRequest['receivingMethod'] })}>
-                  <option value="DIGITAL">Цифровая карта</option><option value="OFFICE">В офисе</option>
+                  <option value="DIGITAL" disabled={form.type === 'DEBIT_PERSONAL'}>Цифровая карта</option><option value="OFFICE">В офисе</option><option value="DELIVERY_COURIER">Курьером</option>
                 </select>
               </div>
+              {requiresDelivery && (
+                <>
+                  <div className="col-12"><div className="form-section-label">Данные доставки персональной карты</div></div>
+                  <div className="col-md-6">
+                    <label className="form-label" htmlFor="deliveryAddress">Адрес</label>
+                    <input id="deliveryAddress" className="form-control" value={delivery.address} onChange={(event) => setDelivery({ ...delivery, address: event.target.value })} required />
+                  </div>
+                  <div className="col-md-3">
+                    <label className="form-label" htmlFor="deliveryCity">Город</label>
+                    <input id="deliveryCity" className="form-control" value={delivery.city} onChange={(event) => setDelivery({ ...delivery, city: event.target.value })} required />
+                  </div>
+                  <div className="col-md-3">
+                    <label className="form-label" htmlFor="deliveryZip">Индекс</label>
+                    <input id="deliveryZip" className="form-control" value={delivery.zipCode} onChange={(event) => setDelivery({ ...delivery, zipCode: event.target.value })} required />
+                  </div>
+                  <div className="col-md-4">
+                    <label className="form-label" htmlFor="deliveryCountry">Код страны</label>
+                    <input id="deliveryCountry" className="form-control" minLength={3} maxLength={3} value={delivery.countryCode} onChange={(event) => setDelivery({ ...delivery, countryCode: event.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase() })} required />
+                  </div>
+                  <div className="col-md-8">
+                    <label className="form-label" htmlFor="deliveryTime">Желаемое время получения</label>
+                    <input id="deliveryTime" type="datetime-local" className="form-control" min={deliveryDateOffset(1)} value={delivery.plannedDeliveryTime} onChange={(event) => setDelivery({ ...delivery, plannedDeliveryTime: event.target.value })} required />
+                  </div>
+                </>
+              )}
               <div className="col-12">
                 <label className="form-label" htmlFor="cardComment">Комментарий</label>
                 <input id="cardComment" className="form-control" maxLength={255} value={form.comment} onChange={(event) => setForm({ ...form, comment: event.target.value })} />

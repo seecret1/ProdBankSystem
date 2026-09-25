@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { signInByEmail, signOut as apiSignOut, signUp } from '../api/auth'
+import { signInByEmail, signInByUsername, signOut as apiSignOut, signUp } from '../api/auth'
 import { tokenStore } from '../api/client'
-import type { SignInByEmailRequest, SignUpRequest } from '../types/bank'
+import type { SignInByEmailRequest, SignInByUsernameRequest, SignUpRequest } from '../types/bank'
 
 interface SessionUser {
   firstName: string
@@ -12,7 +12,8 @@ interface SessionUser {
 interface AuthContextValue {
   user: SessionUser | null
   isAuthenticated: boolean
-  login: (payload: SignInByEmailRequest) => Promise<void>
+  loginByEmail: (payload: SignInByEmailRequest) => Promise<void>
+  loginByUsername: (payload: SignInByUsernameRequest) => Promise<void>
   register: (payload: SignUpRequest) => Promise<void>
   logout: () => Promise<void>
 }
@@ -57,12 +58,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       isAuthenticated: Boolean(user),
-      login: async (payload) => {
+      loginByEmail: async (payload) => {
         await signInByEmail(payload)
         persist({
           firstName: payload.email.split('@')[0],
           lastName: '',
           email: payload.email,
+        })
+      },
+      loginByUsername: async (payload) => {
+        await signInByUsername(payload)
+        persist({
+          firstName: payload.username,
+          lastName: '',
+          email: '',
         })
       },
       register: async (payload) => {

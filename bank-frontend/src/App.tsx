@@ -8,6 +8,7 @@ import CreditsPage from './pages/CreditsPage'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import TransferPage from './pages/TransferPage'
+import ProfilePage from './pages/ProfilePage'
 
 export default function App() {
   return (
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="credits" element={<CreditsPage />} />
         <Route path="accounts" element={<AccountsPage />} />
         <Route path="transfer" element={<TransferPage />} />
+        <Route path="profile" element={<ProfilePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>

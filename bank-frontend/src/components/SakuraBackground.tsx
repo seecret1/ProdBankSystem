@@ -5,7 +5,7 @@ interface SakuraBackgroundProps {
   density?: number
 }
 
-interface Petal {
+interface Leaf {
   id: number
   left: string
   delay: string
@@ -15,7 +15,7 @@ interface Petal {
   sway: number
 }
 
-function createPetals(count: number): Petal[] {
+function createLeaves(count: number): Leaf[] {
   return Array.from({ length: count }, (_, id) => ({
     id,
     left: `${Math.random() * 100}%`,
@@ -28,39 +28,28 @@ function createPetals(count: number): Petal[] {
 }
 
 export default function SakuraBackground({ variant, density = 32 }: SakuraBackgroundProps) {
-  const petals = useMemo(() => createPetals(density), [density])
+  const leaves = useMemo(() => createLeaves(density), [density])
   const color = variant === 'purple' ? '#e4b8ff' : '#e8eaf1'
-  const center = variant === 'purple' ? '#fff6ff' : '#9ea3b0'
 
   return (
     <div className="sakura-bg" style={{ color }} aria-hidden="true">
-      {petals.map((petal) => (
+      {leaves.map((leaf) => (
         <div
-          key={petal.id}
-          className="sakura-petal"
+          key={leaf.id}
+          className="sakura-leaf"
           style={{
-            left: petal.left,
-            animationDelay: petal.delay,
-            animationDuration: petal.duration,
-            width: petal.size,
-            height: petal.size,
-            ['--drift' as string]: `${petal.drift}px`,
-            ['--sway' as string]: `${petal.sway}px`,
+            left: leaf.left,
+            animationDelay: leaf.delay,
+            animationDuration: leaf.duration,
+            width: leaf.size,
+            height: leaf.size,
+            ['--drift' as string]: `${leaf.drift}px`,
+            ['--sway' as string]: `${leaf.sway}px`,
           }}
         >
           <svg viewBox="0 0 32 32">
-            {[0, 72, 144, 216, 288].map((angle) => (
-              <ellipse
-                key={angle}
-                cx="16"
-                cy="9"
-                rx="5.2"
-                ry="9"
-                fill="currentColor"
-                transform={`rotate(${angle} 16 16)`}
-              />
-            ))}
-            <circle cx="16" cy="16" r="3.2" fill={center} />
+            <path d="M4 25 C5 12 13 4 27 5 C27 18 20 27 7 27 Z" fill="currentColor" />
+            <path d="M7 26 C13 20 18 14 26 7" fill="none" stroke="rgba(40, 41, 45, 0.42)" strokeWidth="1.4" />
           </svg>
         </div>
       ))}

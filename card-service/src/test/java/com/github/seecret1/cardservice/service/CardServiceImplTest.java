@@ -257,14 +257,16 @@ class CardServiceImplTest {
     }
 
     @Test
-    @DisplayName("Should throw EntityNotFoundException when no cards found for user")
-    void shouldThrowExceptionWhenNoCardsFoundForUser() {
+    @DisplayName("Should return empty page when no cards found for user")
+    void shouldReturnEmptyPageWhenNoCardsFoundForUser() {
         Page<Card> emptyPage = new PageImpl<>(List.of());
         when(cardRepository.findAllByUserId(eq(userId), any(Pageable.class))).thenReturn(emptyPage);
+        when(cardMapper.toYourDtoResponseList(anyList())).thenReturn(List.of());
 
-        assertThatThrownBy(() -> cardService.findYourCards(userId, new PageModel(0, 10)))
-                .isInstanceOf(EntityNotFoundException.class)
-                .hasMessageContaining("User not found");
+        PageResponse<CardResponse> result = cardService.findYourCards(userId, new PageModel(0, 10));
+
+        assertThat(result.getTotalElements()).isZero();
+        assertThat(result.getData()).isEmpty();
     }
 
     @Test

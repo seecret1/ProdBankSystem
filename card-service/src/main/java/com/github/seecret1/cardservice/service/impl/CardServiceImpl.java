@@ -145,11 +145,6 @@ public class CardServiceImpl implements CardService {
         Pageable pageable = pageModel.toPageRequest();
         var page = cardRepository.findAllByUserId(userId, pageable);
 
-        if (page.isEmpty()) {
-            throw new EntityNotFoundException(
-                    "User not found by criterial: " + userId + " or not cards from this users"
-            );
-        }
         log.debug("Found {} cards for user {}, total pages: {}",
                 page.getContent().size(), userId, page.getTotalPages());
 

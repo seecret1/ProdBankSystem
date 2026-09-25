@@ -66,7 +66,7 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
             orderInvoiceRequestKafkaProducerService.sendWithWaitToInvoiceTopic(
                     orderCardMapper.toInvoiceDto(
                             event,
-                            event.getCardType() == CardType.DEBIT ? InvoiceType.DEBIT : InvoiceType.DEBIT_PERSONAL,
+                            getInvoiceType(event.getCardType()),
                             savedOrder.getId()
                     )
             );
@@ -78,6 +78,14 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
             errorOrder = orderCardRepository.save(errorOrder);
             sendMessage(errorOrder);
         }
+    }
+
+    private InvoiceType getInvoiceType(CardType cardType) {
+        return switch (cardType) {
+            case DEBIT -> InvoiceType.DEBIT;
+            case DEBIT_PERSONAL -> InvoiceType.DEBIT_PERSONAL;
+            case CREDIT -> InvoiceType.CREDIT;
+        };
     }
 
     private OrderCard userValidate(OrderCard order, PersonInfo personInfo, OrderCardDto event) {

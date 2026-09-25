@@ -11,6 +11,7 @@ import com.github.seecret1.invoice_service.entity.enums.CreditType;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.entity.enums.MessageAuthor;
 import com.github.seecret1.invoice_service.entity.enums.OrderStatus;
+import com.github.seecret1.invoice_service.entity.enums.OrderType;
 import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
 import com.github.seecret1.invoice_service.kafka.producer.OrderMessageKafkaProducerService;
 import com.github.seecret1.invoice_service.mapper.CardInvoiceMapper;
@@ -84,7 +85,9 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
                 var invoice = creditInvoiceService.create(
                         new CreditInvoiceCreateRequest( //TODO: вынести в маппер
                                 request.getProductId(),
-                                CreditType.valueOf(request.getProductType()),
+                                request.getOrderType() == OrderType.CARD
+                                        ? CreditType.CARD
+                                        : CreditType.valueOf(request.getProductType()),
                                 request.getUserId(),
                                 InvoiceNumberGenerator.generateWithPrefix(getDocumentTypeWithCardType(invoiceType).name()),
                                 request.getCurrency() != null ? request.getCurrency() : "RUB", //TODO: вынести в утилиту на время (пока не задана сущность валюты)

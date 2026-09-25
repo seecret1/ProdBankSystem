@@ -1,4 +1,4 @@
-const blossoms = [
+const leaves = [
   [76, 150, 1.1],
   [117, 112, 0.85],
   [158, 92, 1.15],
@@ -39,18 +39,9 @@ export default function SakuraTree() {
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        <g id="sakura-blossom">
-          {[0, 72, 144, 216, 288].map((angle) => (
-            <ellipse
-              key={angle}
-              cx="0"
-              cy="-8"
-              rx="5.8"
-              ry="9"
-              transform={`rotate(${angle})`}
-            />
-          ))}
-          <circle r="3" className="sakura-tree__center" />
+        <g id="sakura-leaf">
+          <path d="M-2 12 C-14 2 -12 -10 4 -16 C14 -4 12 8 -2 12 Z" />
+          <path className="sakura-tree__vein" d="M-2 10 C0 2 2 -6 4 -14" />
         </g>
       </defs>
 
@@ -67,9 +58,13 @@ export default function SakuraTree() {
         <path d="M154 326 C124 306 99 282 83 251" />
       </g>
 
-      <g className="sakura-tree__blossoms" filter="url(#sakura-glow)">
-        {blossoms.map(([x, y, scale]) => (
-          <use key={`${x}-${y}`} href="#sakura-blossom" transform={`translate(${x} ${y}) scale(${scale})`} />
+      <g className="sakura-tree__leaves" filter="url(#sakura-glow)">
+        {leaves.map(([x, y, scale]) => (
+          <use
+            key={`${x}-${y}`}
+            href="#sakura-leaf"
+            transform={`translate(${x} ${y}) rotate(${((x + y) % 110) - 55}) scale(${scale})`}
+          />
         ))}
       </g>
 

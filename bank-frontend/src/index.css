@@ -296,12 +296,70 @@ a:hover {
   border-radius: 0.85rem;
 }
 
+.form-section-label {
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profile-panel {
+  max-width: 820px;
+}
+
 .auth-shell-register {
   place-items: stretch;
   padding: clamp(1rem, 3vw, 2.5rem);
   background:
     radial-gradient(circle at 13% 18%, rgba(255, 255, 255, 0.055), transparent 30%),
     linear-gradient(145deg, #292a2e 0%, #202125 52%, #18191c 100%);
+}
+
+.auth-shell-login {
+  background:
+    radial-gradient(circle at 18% 14%, rgba(255, 255, 255, 0.055), transparent 32%),
+    linear-gradient(145deg, #292a2e 0%, #202125 54%, #18191c 100%);
+}
+
+.login-card {
+  width: min(520px, 100%);
+  background: rgba(18, 19, 22, 0.88);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.login-method {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  margin-bottom: 1.35rem;
+  padding: 0.3rem;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.95rem;
+}
+
+.login-method button {
+  padding: 0.62rem 0.75rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0.7rem;
+  color: var(--grey-mid);
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.login-method button:hover {
+  color: var(--white);
+}
+
+.login-method button.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
 }
 
 .register-layout {
@@ -386,12 +444,15 @@ a:hover {
   stroke-width: 6;
 }
 
-.sakura-tree__blossoms {
+.sakura-tree__leaves {
   fill: #fff;
 }
 
-.sakura-tree__center {
-  fill: #d7d8dc;
+.sakura-tree__vein {
+  fill: none;
+  stroke: rgba(40, 41, 45, 0.48);
+  stroke-width: 1.4;
+  stroke-linecap: round;
 }
 
 .sakura-tree__ground {
@@ -440,7 +501,7 @@ a:hover {
   pointer-events: none;
 }
 
-.sakura-petal {
+.sakura-leaf {
   position: absolute;
   top: -8vh;
   opacity: 0.88;
@@ -449,7 +510,7 @@ a:hover {
   animation-iteration-count: infinite;
 }
 
-.sakura-petal svg {
+.sakura-leaf svg {
   width: 100%;
   height: 100%;
   display: block;
@@ -548,7 +609,7 @@ a:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sakura-petal {
+  .sakura-leaf {
     animation: none;
   }
 }

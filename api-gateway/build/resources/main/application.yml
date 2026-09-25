@@ -8,26 +8,41 @@ spring:
     import: optional:configserver:http://${CONFIG_SERVER_USERNAME:config}:${CONFIG_SERVER_PASSWORD:password}@${CONFIG_SERVER_HOST:localhost}:${CONFIG_SERVER_PORT:8888}
   cloud:
     gateway:
-      routes:
-        - id: user-service
-          uri: lb://user-service
-          predicates:
-            - Path=/api/v1/users/**
-          filters:
-            - StripPrefix=2
-        - id: order-service
-          uri: lb://order-service
-          predicates:
-            - Path=/api/v1/orders/**
-          filters:
-            - StripPrefix=2
-        - id: card-service
-          uri: lb://card-service
-          predicates:
-            - Path=/api/v1/cards/**
-          filters:
-            - StripPrefix=2
-
-# Add other routes as needed, use lb://<service-name> to resolve via Eureka
-
-
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+          routes:
+            - id: user-service
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/api/v1/auth/**,/api/v1/private/users/**,/api/v1/public/users/**,/api/v1/public/individuals/**,/api/v1/public/person/**
+            - id: order-service
+              uri: lb://ORDER-SERVICE
+              predicates:
+                - Path=/api/v1/private/orders/**,/api/v1/public/orders/**
+            - id: card-service
+              uri: lb://CARD-SERVICE
+              predicates:
+                - Path=/api/v1/private/cards/**,/api/v1/public/cards/**
+            - id: credit-service
+              uri: lb://CREDIT-SERVICE
+              predicates:
+                - Path=/api/v1/private/credits/**,/api/v1/public/credits/**
+            - id: payment-service
+              uri: lb://PAYMENT-SERVICE
+              predicates:
+                - Path=/api/v1/private/payments/**,/api/v1/public/payments/**
+            - id: invoice-service
+              uri: lb://INVOICE-SERVICE
+              predicates:
+                - Path=/api/v1/private/invoices/**,/api/v1/public/invoices/**,/api/v1/invoices/**,/api/v1/private/operations/**,/api/v1/public/operations/**,/api/v1/operations/**
+            - id: office-service
+              uri: lb://OFFICE-SERVICE
+              predicates:
+                - Path=/api/v1/private/offices/**,/api/v1/public/offices/**
+            - id: delivery-service
+              uri: lb://DELIVERY-SERVICE
+              predicates:
+                - Path=/api/v1/private/couriers/**,/api/v1/public/couriers/**,/api/v1/private/deliveries/**,/api/v1/public/deliveries/**

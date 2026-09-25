@@ -16,6 +16,11 @@ export interface SignInByEmailRequest {
   password: string
 }
 
+export interface SignInByUsernameRequest {
+  username: string
+  password: string
+}
+
 export interface SignUpRequest {
   username: string
   email: string
@@ -39,6 +44,24 @@ export interface BankCard {
   holder?: string
 }
 
+export interface AddressRequest {
+  address: string
+  zipCode: string
+  city: string
+  countryCode: string
+}
+
+export interface IndividualRequest {
+  passportNumber: string
+  phoneNumber: string
+  address: AddressRequest
+}
+
+export interface CardDeliveryRequest {
+  plannedDeliveryTime: string
+  address: AddressRequest
+}
+
 export interface PageResponse<T> {
   totalElements: number
   totalPages: number
@@ -53,6 +76,7 @@ export interface CardCreateRequest {
   currency: string
   balance: number
   receivingMethod: CardReceivingMethod
+  cardDeliveryRequest?: CardDeliveryRequest
   comment?: string
 }
 

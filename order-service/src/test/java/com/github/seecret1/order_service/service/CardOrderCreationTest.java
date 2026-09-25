@@ -55,8 +55,15 @@ class CardOrderCreationTest {
         when(offices.findOfficeByCity("Moscow")).thenReturn(java.util.List.of(
                 new OfficeResponse("office", "+79999999999", "{}", true, null)));
         service.createOrder(request(type));
+        InvoiceType expectedInvoiceType = switch (type) {
+            case DEBIT -> InvoiceType.DEBIT;
+            case DEBIT_PERSONAL -> InvoiceType.DEBIT_PERSONAL;
+            case CREDIT -> InvoiceType.CREDIT;
+        };
         verify(invoices).sendWithWaitToInvoiceTopic(argThat(dto -> dto.getProductId().equals("card")
-                && dto.getProductType().equals(type.name()) && dto.getOrderId().equals("order")));
+                && dto.getProductType().equals(type.name())
+                && dto.getInvoiceType() == expectedInvoiceType
+                && dto.getOrderId().equals("order")));
         verify(repository).save(order);
         if (type == CardType.DEBIT_PERSONAL) {
             verify(delivery).processDeliveryCourierMethod(eq(order), any(OrderCardDto.class),
