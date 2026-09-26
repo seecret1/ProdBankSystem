@@ -21,6 +21,7 @@ public class OrderCreditManualMapper {
                 .userId(event.getUserId())
                 .creditId(event.getCreditId())
                 .creditType(event.getCreditType())
+                .creditLimit(event.getCreditLimit())
                 .status(status)
                 .comment(event.getComment())
                 .requestTimestamp(event.getCreatedAt())
@@ -37,6 +38,7 @@ public class OrderCreditManualMapper {
                 .orderType(OrderType.CREDIT)
                 .creditId(order.getCreditId())
                 .creditType(order.getCreditType())
+                .creditLimit(order.getCreditLimit())
                 .currency(order.getCurrency())
                 .balance(order.getBalance())
                 .createdAt(order.getCreatedAt())
@@ -55,6 +57,7 @@ public class OrderCreditManualMapper {
                 .orderType(event.getOrderType())
                 .currency(event.getCurrency())
                 .balance(event.getBalance())
+                .creditLimit(event.getCreditLimit())
                 .comment(event.getComment())
                 .createdAt(Instant.now())
                 .build();

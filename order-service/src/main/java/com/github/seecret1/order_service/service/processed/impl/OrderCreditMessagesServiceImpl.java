@@ -6,6 +6,7 @@ import com.github.seecret1.order_service.dto.credit.OrderCreditDto;
 import com.github.seecret1.order_service.dto.invoice.OrderInvoiceDto;
 import com.github.seecret1.order_service.entity.OrderCredit;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;
+import com.github.seecret1.order_service.exception.CreditLimitExceededException;
 import com.github.seecret1.order_service.kafka.producer.OrderInvoiceRequestKafkaProducerService;
 import com.github.seecret1.order_service.kafka.producer.OrderMessageKafkaProducerService;
 import com.github.seecret1.order_service.mapper.OrderCreditManualMapper;
@@ -44,7 +45,10 @@ public class OrderCreditMessagesServiceImpl implements OrderMessagesService<Orde
 
     @Override
     public void processingError(OrderCreditDto event, Exception ex) {
-        OrderCredit errorOrder = mapper.toEntity(event, OrderStatus.ERROR);
+        OrderStatus status = ex instanceof CreditLimitExceededException
+                ? OrderStatus.REJECTED
+                : OrderStatus.ERROR;
+        OrderCredit errorOrder = mapper.toEntity(event, status);
         errorOrder.setComment("Error: " + ex.getMessage());
         orderCreditRepository.save(errorOrder);
         BaseMessage message = mapper.toMessage(errorOrder);

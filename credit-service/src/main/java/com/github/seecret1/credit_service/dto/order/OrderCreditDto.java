@@ -21,6 +21,8 @@ public class OrderCreditDto extends OrderDto {
 
     private CreditType creditType;
 
+    private BigDecimal creditLimit;
+
     private String currency;
 
     private BigDecimal balance;

@@ -58,6 +58,7 @@ class CreditCreationTest {
         assertThat(result.status()).isEqualTo(CreditStatus.PENDING);
         assertThat(messageCapture.getValue().getCreditId()).isEqualTo("credit");
         assertThat(messageCapture.getValue().getUserId()).isEqualTo("user");
+        assertThat(messageCapture.getValue().getCreditLimit()).isEqualByComparingTo("100000");
         assertThat(messageCapture.getValue().getOrderType()).isEqualTo(OrderType.CREDIT);
     }
 

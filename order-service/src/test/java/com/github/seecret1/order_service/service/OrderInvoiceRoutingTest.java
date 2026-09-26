@@ -18,19 +18,20 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class OrderInvoiceRoutingTest {
-    private final OrderInnerRequestKafkaProducerService inner = mock(OrderInnerRequestKafkaProducerService.class);
+    private final OrderInnerRequestKafkaProducerService<com.github.seecret1.order_service.dto.card.OrderCardDto> cardInner = mock(OrderInnerRequestKafkaProducerService.class);
+    private final OrderInnerRequestKafkaProducerService<com.github.seecret1.order_service.dto.credit.OrderCreditDto> creditInner = mock(OrderInnerRequestKafkaProducerService.class);
     private final OrderInvoiceRequestKafkaProducerService invoices = mock(OrderInvoiceRequestKafkaProducerService.class);
     private final OrderMessageKafkaProducerService responses = mock(OrderMessageKafkaProducerService.class);
     private final OrderService orders = mock(OrderService.class);
     private final OrderCardRepository cards = mock(OrderCardRepository.class);
     private final OrderCreditRepository credits = mock(OrderCreditRepository.class);
     private final KafkaProperties properties = new KafkaProperties();
-    private final OrderBaseMessageServiceImpl service = new OrderBaseMessageServiceImpl(inner, invoices, responses,
+    private final OrderBaseMessageServiceImpl service = new OrderBaseMessageServiceImpl(cardInner, creditInner, responses,
             properties, orders, cards, credits, new OrderCardManualMapper(mock(AddressManualMapper.class)), new OrderCreditManualMapper());
 
     private OrderCredit credit() {
         var credit = OrderCredit.builder().id("order").traceId("trace").userId("user")
-                .creditId("credit").creditType(CreditType.CASH_LOAN).currency("RUB")
+                .creditId("credit").creditType(CreditType.CASH).creditLimit(new BigDecimal("100000")).currency("RUB")
                 .balance(new BigDecimal("100000")).status(OrderStatus.PENDING).build();
         when(orders.findCreditById("order")).thenReturn(credit);
         return credit;
@@ -45,15 +46,16 @@ class OrderInvoiceRoutingTest {
     void loanInvoiceCheckContinuesUsingCreditNotCardOrder() {
         credit();
         service.processingInvoice(response(MessageAuthor.CREDIT), List.of());
-        var capture = ArgumentCaptor.forClass(OrderInvoiceDto.class);
-        verify(invoices).sendWithWaitToInvoiceTopic(capture.capture());
+        var capture = ArgumentCaptor.forClass(com.github.seecret1.order_service.dto.credit.OrderCreditDto.class);
+        verify(creditInner).sendWithWait(capture.capture());
         var request = capture.getValue();
-        assertThat(request.getProductId()).isEqualTo("credit");
-        assertThat(request.getProductType()).isEqualTo("CASH_LOAN");
+        assertThat(request.getCreditId()).isEqualTo("credit");
+        assertThat(request.getCreditType()).isEqualTo(CreditType.CASH);
         assertThat(request.getOrderType()).isEqualTo(OrderType.CREDIT);
         assertThat(request.getBalance()).isEqualByComparingTo("100000");
+        assertThat(request.getCreditLimit()).isEqualByComparingTo("100000");
         request.validate();
-        verifyNoInteractions(cards, inner);
+        verifyNoInteractions(cards, cardInner, invoices);
     }
 
     @Test
@@ -84,7 +86,7 @@ class OrderInvoiceRoutingTest {
         assertThat(message.getStatus()).isEqualTo(OrderStatus.REJECTED);
         verify(credits).save(order);
         verify(responses).sendWithWait("credits", message);
-        verifyNoInteractions(invoices, inner, cards);
+        verifyNoInteractions(invoices, cardInner, creditInner, cards);
     }
 
     @Test
@@ -92,7 +94,7 @@ class OrderInvoiceRoutingTest {
         properties.setCardsTopic("cards");
         var order = OrderCard.builder().id("order").traceId("trace").cardId("card").status(OrderStatus.PENDING).build();
         when(orders.findCardById("order")).thenReturn(order);
-        var response = response(MessageAuthor.CARD);
+        var response = response(MessageAuthor.DEBIT);
         service.processingResponseInService(response);
         assertThat(order.getInvoiceId()).isEqualTo("invoice");
         assertThat(order.getStatus()).isEqualTo(OrderStatus.SUCCESS);

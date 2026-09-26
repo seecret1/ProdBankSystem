@@ -78,6 +78,9 @@ logging:
     com.github.seecret1.order_service.service.processed: DEBUG
 
 app:
+  credits:
+    max-limit: ${MAX_CREDIT_LIMIT:500000}
+
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
     orders-debit: orders-debit

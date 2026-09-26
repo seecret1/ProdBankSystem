@@ -1,6 +1,7 @@
 package com.github.seecret1.invoice_service.dto.order;
 
 import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
+import com.github.seecret1.invoice_service.entity.enums.OrderType;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -29,6 +30,8 @@ public class OrderInvoiceDto extends OrderDto {
 
     private BigDecimal balance;
 
+    private BigDecimal creditLimit;
+
     @Override
     public void validate() {
         if (invoiceType == null) {
@@ -45,6 +48,10 @@ public class OrderInvoiceDto extends OrderDto {
         }
         if (balance == null || balance.compareTo(BigDecimal.ZERO) < 0) {
             throw new ValidateException("Balance is null or must not be negative!");
+        }
+        if (orderType == OrderType.CREDIT
+                && (creditLimit == null || creditLimit.compareTo(BigDecimal.ZERO) <= 0)) {
+            throw new ValidateException("Credit limit must be positive for credit order!");
         }
     }
 }

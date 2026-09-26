@@ -22,6 +22,8 @@ public class OrderCreditDto extends OrderDto {
 
     private CreditType creditType;
 
+    private BigDecimal creditLimit;
+
     private String currency;
 
     private BigDecimal balance;
@@ -37,7 +39,10 @@ public class OrderCreditDto extends OrderDto {
         if (creditType == null || orderType == null) {
             throw new ValidateException("Must not be null fields");
         }
-        if (balance.compareTo(BigDecimal.ZERO) < 0) {
+        if (creditLimit == null || creditLimit.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ValidateException("Credit limit must be positive!");
+        }
+        if (balance == null || balance.compareTo(BigDecimal.ZERO) < 0) {
             throw new ValidateException("Balance must not be negative!");
         }
     }

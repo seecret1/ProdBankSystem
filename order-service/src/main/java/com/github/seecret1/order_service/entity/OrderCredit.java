@@ -25,6 +25,9 @@ public class OrderCredit extends BaseOrderEntity {
     @Enumerated(EnumType.STRING)
     CreditType creditType;
 
+    @Column(name = "credit_limit", nullable = false)
+    BigDecimal creditLimit;
+
     @Column(name = "invoice_id")
     String invoiceId;
 

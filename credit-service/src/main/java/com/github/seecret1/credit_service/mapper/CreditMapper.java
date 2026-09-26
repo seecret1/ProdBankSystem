@@ -49,6 +49,7 @@ public class CreditMapper {
                 .userId(userId)
                 .creditId(credit.getId())
                 .creditType(credit.getCreditType())
+                .creditLimit(credit.getCreditLimit())
                 .currency(credit.getCurrency())
                 .balance(credit.getAvailableCredit())
                 .orderType(OrderType.CREDIT)

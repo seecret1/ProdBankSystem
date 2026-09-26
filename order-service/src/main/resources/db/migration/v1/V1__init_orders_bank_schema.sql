@@ -61,7 +61,8 @@ CREATE TABLE order_bank.orders_card
 
 CREATE INDEX orders_card_trace_id_idx ON order_bank.orders_card(trace_id);
 
-CREATE TABLE order_bank.orders_credit (
+CREATE TABLE order_bank.orders_credit
+(
     id VARCHAR PRIMARY KEY DEFAULT uuid_generate_v4(),
     trace_id VARCHAR(255) NOT NULL,
     user_id VARCHAR(255) NOT NULL,
@@ -75,6 +76,7 @@ CREATE TABLE order_bank.orders_credit (
     comment VARCHAR(255),
     credit_id VARCHAR(255) NOT NULL,
     credit_type VARCHAR(20) NOT NULL,
+    credit_limit NUMERIC(18, 4) NOT NULL,
     invoice_id VARCHAR(255) UNIQUE,
     currency VARCHAR(255),
     balance NUMERIC(18, 4)
