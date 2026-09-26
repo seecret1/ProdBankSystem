@@ -35,7 +35,7 @@ export default function BankCardView({ card }: { card: BankCard }) {
   return (
     <article className={`bank-card ${cardClass(card.type)}`}>
       <div className="d-flex justify-content-between align-items-start">
-        <strong>ProdBank</strong>
+        <strong>Aster Bank</strong>
         <span className="small">{typeLabel(card.type)}</span>
       </div>
       <div className="chip my-3" />
@@ -43,7 +43,7 @@ export default function BankCardView({ card }: { card: BankCard }) {
       <div className="d-flex justify-content-between align-items-end">
         <div>
           <div className="small opacity-75">Держатель</div>
-          <div className="fw-semibold">{card.holder || 'Клиент ProdBank'}</div>
+          <div className="fw-semibold">{card.holder || 'Клиент Aster Bank'}</div>
         </div>
         <div className="text-end">
           <div className="small opacity-75">{expiry(card.dateExpiry)}</div>

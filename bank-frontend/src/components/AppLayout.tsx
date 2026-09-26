@@ -23,9 +23,9 @@ export default function AppLayout() {
           <aside className="col-lg-auto p-0">
             <div className="sidebar">
               <div className="d-flex align-items-center gap-2 px-2 mb-4">
-                <div className="brand-mark">P</div>
+                <div className="brand-mark">A</div>
                 <div>
-                  <div className="fw-bold">ProdBank</div>
+                  <div className="fw-bold">Aster Bank</div>
                   <div className="muted small">личный кабинет</div>
                 </div>
               </div>

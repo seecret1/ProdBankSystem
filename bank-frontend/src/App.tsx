@@ -6,6 +6,7 @@ import CardsPage from './pages/CardsPage'
 import Dashboard from './pages/Dashboard'
 import CreditsPage from './pages/CreditsPage'
 import Login from './pages/Login'
+import Landing from './pages/Landing'
 import Register from './pages/Register'
 import TransferPage from './pages/TransferPage'
 import ProfilePage from './pages/ProfilePage'
@@ -13,7 +14,7 @@ import ProfilePage from './pages/ProfilePage'
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route

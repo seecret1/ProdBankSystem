@@ -5,6 +5,7 @@ export type CardReceivingMethod = 'DIGITAL' | 'OFFICE' | 'DELIVERY_COURIER'
 export type CreditType = 'CASH'
 export type CreditStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'ERROR'
 export type PaymentType = 'TRANSFER' | 'CARD_PAYMENT' | 'CREDIT_PAYMENT'
+export type UserStatus = 'PENDING_PROFILE' | 'ACTIVE' | 'INACTIVE' | 'BLOCKED'
 
 export interface JwtAuthenticationDto {
   token: string
@@ -42,6 +43,18 @@ export interface BankCard {
   balance?: number
   currency?: string
   holder?: string
+}
+
+export interface CurrentUserResponse {
+  id: string
+  username: string
+  status: UserStatus
+  email: string
+  firstName: string
+  lastName: string
+  middleName?: string
+  birthDate: string
+  role: 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_MANAGER'
 }
 
 export interface AddressRequest {

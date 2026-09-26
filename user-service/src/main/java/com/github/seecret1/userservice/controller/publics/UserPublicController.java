@@ -33,6 +33,16 @@ public class UserPublicController {
 
     private final UserService userService;
 
+    @GetMapping("/me")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
+    @RequireUserStatus(allowed = {UserStatus.PENDING_PROFILE, UserStatus.ACTIVE, UserStatus.INACTIVE})
+    @Operation(summary = "Get current user", description = "Get authenticated user's account and profile status")
+    public ResponseEntity<UserResponse> findYourself(
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        return ResponseEntity.ok(userService.findById(AuthUtil.getCurrentUserId(userDetails)));
+    }
+
     @GetMapping("/services/{id}")
     public UserResponse findUserById(
             @PathVariable String id,

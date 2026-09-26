@@ -18,10 +18,8 @@ export async function signInByUsername(payload: SignInByUsernameRequest): Promis
   return data
 }
 
-export async function signUp(payload: SignUpRequest): Promise<JwtAuthenticationDto> {
-  const { data } = await api.post<JwtAuthenticationDto>('/auth/sign-up', payload)
-  tokenStore.set(data.token, data.refreshToken)
-  return data
+export async function signUp(payload: SignUpRequest): Promise<void> {
+  await api.post('/auth/sign-up', payload)
 }
 
 export async function signOut(): Promise<void> {

@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { signInByEmail, signInByUsername, signOut as apiSignOut, signUp } from '../api/auth'
 import { tokenStore } from '../api/client'
-import type { SignInByEmailRequest, SignInByUsernameRequest, SignUpRequest } from '../types/bank'
+import { fetchCurrentUser } from '../api/profile'
+import type { SignInByEmailRequest, SignInByUsernameRequest, SignUpRequest, UserStatus } from '../types/bank'
 
 interface SessionUser {
   firstName: string
   lastName: string
   email: string
+  status: UserStatus
 }
 
 interface AuthContextValue {
@@ -15,6 +17,7 @@ interface AuthContextValue {
   loginByEmail: (payload: SignInByEmailRequest) => Promise<void>
   loginByUsername: (payload: SignInByUsernameRequest) => Promise<void>
   register: (payload: SignUpRequest) => Promise<void>
+  markProfileComplete: () => void
   logout: () => Promise<void>
 }
 
@@ -26,11 +29,17 @@ function readStoredUser(): SessionUser | null {
   const raw = localStorage.getItem(USER_KEY)
   if (!raw) {
     return tokenStore.getAccess()
-      ? { firstName: 'Клиент', lastName: '', email: '' }
+      ? { firstName: 'Клиент', lastName: '', email: '', status: 'ACTIVE' }
       : null
   }
   try {
-    return JSON.parse(raw) as SessionUser
+    const stored = JSON.parse(raw) as Partial<SessionUser>
+    return {
+      firstName: stored.firstName ?? 'Клиент',
+      lastName: stored.lastName ?? '',
+      email: stored.email ?? '',
+      status: stored.status ?? 'ACTIVE',
+    }
   } catch {
     return null
   }
@@ -60,27 +69,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: Boolean(user),
       loginByEmail: async (payload) => {
         await signInByEmail(payload)
-        persist({
-          firstName: payload.email.split('@')[0],
-          lastName: '',
-          email: payload.email,
-        })
+        try {
+          const currentUser = await fetchCurrentUser()
+          persist({ firstName: currentUser.firstName, lastName: currentUser.lastName, email: currentUser.email, status: currentUser.status })
+        } catch (error) {
+          tokenStore.clear()
+          throw error
+        }
       },
       loginByUsername: async (payload) => {
         await signInByUsername(payload)
-        persist({
-          firstName: payload.username,
-          lastName: '',
-          email: '',
-        })
+        try {
+          const currentUser = await fetchCurrentUser()
+          persist({ firstName: currentUser.firstName, lastName: currentUser.lastName, email: currentUser.email, status: currentUser.status })
+        } catch (error) {
+          tokenStore.clear()
+          throw error
+        }
       },
       register: async (payload) => {
         await signUp(payload)
-        persist({
-          firstName: payload.firstName,
-          lastName: payload.lastName,
-          email: payload.email,
-        })
+      },
+      markProfileComplete: () => {
+        if (user) persist({ ...user, status: 'ACTIVE' })
       },
       logout: async () => {
         try {

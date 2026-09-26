@@ -1,17 +1,19 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import SakuraBackground from '../components/SakuraBackground'
 import { useAuth } from '../context/AuthContext'
 import { getApiErrorMessage } from '../api/client'
 
 export default function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { loginByEmail, loginByUsername } = useAuth()
   const [method, setMethod] = useState<'email' | 'username'>('email')
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const registered = Boolean((location.state as { registered?: boolean } | null)?.registered)
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -34,16 +36,30 @@ export default function Login() {
   return (
     <div className="auth-shell auth-shell-login">
       <SakuraBackground variant="silver" density={28} />
+      <img
+        className="auth-sakura-art"
+        src="/aster-finance-sakura.png"
+        alt=""
+        aria-hidden="true"
+      />
+      <Link className="auth-home-link" to="/" aria-label="Вернуться на главную страницу">
+        <span aria-hidden="true">←</span> На главную
+      </Link>
       <div className="glass-card login-card">
         <div className="d-flex align-items-center gap-3 mb-4">
-          <div className="brand-mark">P</div>
+          <div className="brand-mark">A</div>
           <div>
-            <div className="fw-bold">ProdBank</div>
+            <div className="fw-bold">Aster Bank</div>
             <div className="muted small">вход в интернет-банк</div>
           </div>
         </div>
         <h1 className="h3 mb-1">С возвращением</h1>
         <p className="muted mb-4">Войдите, чтобы увидеть карты и счета</p>
+        {registered && (
+          <div className="alert alert-success-soft py-2 mb-3">
+            Аккаунт создан. Войдите, чтобы завершить профиль.
+          </div>
+        )}
         {error && <div className="alert alert-soft py-2 mb-3">{error}</div>}
         <div className="login-method" role="tablist" aria-label="Способ входа">
           <button

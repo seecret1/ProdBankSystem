@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { completeIndividualProfile } from '../api/profile'
 import { getApiErrorMessage } from '../api/client'
+import { useAuth } from '../context/AuthContext'
 import type { IndividualRequest } from '../types/bank'
 
 const initialProfile: IndividualRequest = {
@@ -10,6 +12,8 @@ const initialProfile: IndividualRequest = {
 }
 
 export default function ProfilePage() {
+  const navigate = useNavigate()
+  const { user, markProfileComplete } = useAuth()
   const [form, setForm] = useState(initialProfile)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -26,7 +30,8 @@ export default function ProfilePage() {
         passportNumber: form.passportNumber.toUpperCase(),
         address: { ...form.address, countryCode: form.address.countryCode.toUpperCase() },
       })
-      setSuccess('Профиль заполнен. Теперь можно оформлять карты и кредиты.')
+      markProfileComplete()
+      navigate('/app', { replace: true })
     } catch (requestError) {
       setError(getApiErrorMessage(requestError, 'Не удалось сохранить профиль. Возможно, он уже заполнен.'))
     } finally {
@@ -37,6 +42,12 @@ export default function ProfilePage() {
   return (
     <div className="py-3">
       <div className="panel profile-panel">
+        {user?.status === 'PENDING_PROFILE' && (
+          <div className="profile-required mb-4">
+            <span>Последний шаг</span>
+            <strong>Заполните данны, чтобы открыть доступ к картам, счетам и кредитам.</strong>
+          </div>
+        )}
         <h3 className="section-title mb-1">Профиль клиента</h3>
         <p className="muted mb-4">Эти данные обязательны для обработки заказов карт и кредитов.</p>
         {error && <div className="alert alert-soft">{error}</div>}
