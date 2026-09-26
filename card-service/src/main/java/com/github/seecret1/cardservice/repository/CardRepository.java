@@ -15,6 +15,9 @@ import java.util.Optional;
 @Repository
 public interface CardRepository extends JpaRepository<Card, String>, JpaSpecificationExecutor<Card> {
 
+    @Query(value = "SELECT nextval('card_bank.card_number_seq')", nativeQuery = true)
+    long nextCardNumberSequenceValue();
+
     @Override
     Page<Card> findAll(Pageable pageable);
 

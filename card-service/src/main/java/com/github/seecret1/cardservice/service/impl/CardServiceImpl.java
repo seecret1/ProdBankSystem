@@ -13,6 +13,7 @@ import com.github.seecret1.cardservice.model.CardFilterModel;
 import com.github.seecret1.cardservice.repository.CardRepository;
 import com.github.seecret1.cardservice.repository.specification.CardSpecification;
 import com.github.seecret1.cardservice.service.CardService;
+import com.github.seecret1.cardservice.service.CardNumberGenerator;
 import com.github.seecret1.cardservice.utils.AuthUtils;
 import com.github.seecret1.cardservice.utils.CardHashUtils;
 import com.github.seecret1.cardservice.utils.CardMaskUtils;
@@ -44,6 +45,8 @@ public class CardServiceImpl implements CardService {
     private final CardRepository cardRepository;
 
     private final CardMapper cardMapper;
+
+    private final CardNumberGenerator cardNumberGenerator;
 
     private final AuthUtils authUtils;
 
@@ -208,10 +211,7 @@ public class CardServiceImpl implements CardService {
 
         if (user == null) throw new EntityNotFoundException("User not found by id " + userId);
 
-        String cardNumber = null; //TODO: добавить генератор уникального номера для карты
-
-        var card = cardRepository.findByNumberHash(CardHashUtils.hash(cardNumber));
-        CardValidateUtils.checkValidateOnCreated(card, cardNumber);
+        String cardNumber = cardNumberGenerator.generate(request.paymentSystem());
 
         log.info("Init order created card");
         var orderCard = cardMapper.toEntity(request, cardNumber, user.id());

@@ -1,10 +1,11 @@
 package com.github.seecret1.cardservice.mapper;
 
-import com.github.seecret1.cardservice.config.DateExpiryProperties;
+import com.github.seecret1.cardservice.config.custom.DateExpiryProperties;
 import com.github.seecret1.cardservice.dto.request.CardRequest;
 import com.github.seecret1.cardservice.dto.response.CardResponse;
 import com.github.seecret1.cardservice.entity.Card;
 import com.github.seecret1.cardservice.entity.enums.CardStatus;
+import com.github.seecret1.cardservice.entity.enums.PaymentSystem;
 import com.github.seecret1.cardservice.dto.order.message.OrderCardDto;
 import com.github.seecret1.cardservice.dto.order.message.OrderDto;
 import com.github.seecret1.cardservice.utils.CardHashUtils;
@@ -12,10 +13,8 @@ import com.github.seecret1.cardservice.utils.CardMaskUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -50,6 +49,7 @@ public final class CardMapper {
         return new CardResponse(
                 CardMaskUtils.maskCardNumber(card.getNumber()),
                 card.getType(),
+                card.getPaymentSystem(),
                 card.getDateActivation(),
                 card.getDateExpiry(),
                 card.getStatus(),
@@ -61,6 +61,7 @@ public final class CardMapper {
         return new CardResponse(
                 card.getNumber(),
                 card.getType(),
+                card.getPaymentSystem(),
                 card.getDateActivation(),
                 card.getDateExpiry(),
                 card.getStatus(),
@@ -72,6 +73,7 @@ public final class CardMapper {
         return Card.builder()
                 .number(number)
                 .type(request.type())
+                .paymentSystem(PaymentSystem.MIR)
                 .numberHash(CardHashUtils.hash(number))
                 .dateActivation(LocalDate.now())
                 .dateExpiry(LocalDate.now().plusYears(dateExpiryProperties.getExpiryLimit(request.type())))

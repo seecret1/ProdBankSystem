@@ -1,4 +1,4 @@
-package com.github.seecret1.cardservice.config;
+package com.github.seecret1.cardservice.config.custom;
 
 import com.github.seecret1.cardservice.entity.enums.CardType;
 import com.github.seecret1.cardservice.exception.LimitException;
