@@ -53,16 +53,10 @@ public class CardValidateUtils {
         }
     }
 
-    public void checkValidateOnCreated(Optional<Card> card, CardRequest request) {
+    public void checkValidateOnCreated(Optional<Card> card, String number) {
         if (card.isPresent()) {
             throw new CardExistsException(
-                    "Card with number " + CardMaskUtils.maskCardNumber(request.number()) + " already exists!"
-            );
-        }
-
-        if (request.dateExpiry().isBefore(LocalDate.now())) {
-            throw new CardExpiryDateException(
-                    "Date expiry is before now!"
+                    "Card with number " + CardMaskUtils.maskCardNumber(number) + " already exists!"
             );
         }
     }

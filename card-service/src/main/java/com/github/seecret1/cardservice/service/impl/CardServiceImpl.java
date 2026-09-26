@@ -208,11 +208,13 @@ public class CardServiceImpl implements CardService {
 
         if (user == null) throw new EntityNotFoundException("User not found by id " + userId);
 
-        var card = cardRepository.findByNumberHash(CardHashUtils.hash(request.number()));
-        CardValidateUtils.checkValidateOnCreated(card, request);
+        String cardNumber = null; //TODO: добавить генератор уникального номера для карты
+
+        var card = cardRepository.findByNumberHash(CardHashUtils.hash(cardNumber));
+        CardValidateUtils.checkValidateOnCreated(card, cardNumber);
 
         log.info("Init order created card");
-        var orderCard = cardMapper.toEntity(request, user.id());
+        var orderCard = cardMapper.toEntity(request, cardNumber, user.id());
 
         var savedCard = cardRepository.save(orderCard);
 

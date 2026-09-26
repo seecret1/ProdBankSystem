@@ -34,7 +34,7 @@ public class CardLimitsConfig {
 
 
     @Data
-    public static class CardLimit {
+    public static class CardLimit { //TODO: переименовать в InvoiceLimit
         private BigDecimal maxSpendingLimit;
         private BigDecimal commissionSpendingLimit;
         private String description;

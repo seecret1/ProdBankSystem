@@ -125,3 +125,11 @@ app:
       cron: "0 0 2 * * *"
       retention-years: 4
     pageSize: 100
+
+  cards:
+    DEBIT:
+      year-expiry-limit: 5
+      year-extend-limit: 3
+    DEBIT_PERSONAL:
+      year-expiry-limit: 8
+      year-extend-limit: 5
