@@ -10,6 +10,8 @@ import org.springframework.retry.support.RetryTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 @Slf4j
 @Service
@@ -24,19 +26,21 @@ public class OrderKafkaProducerServiceImpl implements OrderKafkaProducerService 
 
     @Override
     public void sendNoWait(OrderCardDto request) {
+        request.validate();
         loggingMessage(request);
-        kafkaTemplate.send(kafkaProperties.getOrdersTopic(), request.getTraceId(), request);
+        kafkaTemplate.send(kafkaProperties.getOrderRequestsTopic(), request.getTraceId(), request);
     }
 
     @Override
     public void sendWithWait(OrderCardDto request) {
+        request.validate();
         kafkaRetryTemplate.execute(context -> {
             try {
                 ProducerRecord<String, OrderCardDto> record =
-                        getRecord(kafkaProperties.getOrdersTopic(), request);
+                        getRecord(kafkaProperties.getOrderRequestsTopic(), request);
 
                 loggingMessage(request);
-                kafkaTemplate.send(record).get();
+                kafkaTemplate.send(record).get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
 
                 return null;
 
@@ -44,7 +48,7 @@ public class OrderKafkaProducerServiceImpl implements OrderKafkaProducerService 
                 Thread.currentThread().interrupt();
                 log.error("Failed to send request to Kafka", e);
                 throw new IllegalStateException("Interrupted while waiting for Kafka send", e);
-            } catch (ExecutionException e) {
+            } catch (ExecutionException | TimeoutException e) {
                 log.error("Failed to send request to Kafka", e);
                 throw new IllegalStateException("Failed to send message to Kafka", e);
             }

@@ -11,6 +11,7 @@ import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
@@ -22,6 +23,7 @@ import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.kafka.support.serializer.JsonSerializer;
+import org.springframework.kafka.support.serializer.DelegatingByTypeSerializer;
 import org.springframework.retry.backoff.ExponentialBackOffPolicy;
 import org.springframework.retry.policy.SimpleRetryPolicy;
 import org.springframework.retry.support.RetryTemplate;
@@ -45,7 +47,7 @@ public class KafkaConfig {
 
     @Bean
     public NewTopic cardsTopic() {
-        return TopicBuilder.name(kafkaProperties.getTopic())
+        return TopicBuilder.name(kafkaProperties.getOrderResponsesTopic())
                 .partitions(kafkaProperties.getPartitions())
                 .replicas(kafkaProperties.getReplicas())
                 .build();
@@ -68,11 +70,14 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ProducerFactory<String, BaseMessage> orderProducerFactory() {
+    public ProducerFactory<String, Object> orderProducerFactory() {
         return new DefaultKafkaProducerFactory<>(
                 getBaseProducerConfig(),
                 new StringSerializer(),
-                new JsonSerializer<>(objectMapper)
+                new DelegatingByTypeSerializer(Map.of(
+                        byte[].class, new ByteArraySerializer(),
+                        BaseMessage.class, new JsonSerializer<>(objectMapper)
+                ))
         );
     }
 
@@ -104,8 +109,8 @@ public class KafkaConfig {
     }
 
     @Bean
-    public KafkaTemplate<String, BaseMessage> orderCardKafkaTemplate(
-            ProducerFactory<String, BaseMessage> producerFactory
+    public KafkaTemplate<String, Object> orderCardKafkaTemplate(
+            ProducerFactory<String, Object> producerFactory
     ) {
         return new KafkaTemplate<>(producerFactory);
     }
@@ -147,7 +152,7 @@ public class KafkaConfig {
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, BaseMessage> cardKafkaListenerContainerFactory(
             ConsumerFactory<String, BaseMessage> consumerFactory,
-            KafkaTemplate<String, BaseMessage> orderCardKafkaTemplate
+            KafkaTemplate<String, Object> orderCardKafkaTemplate
     ) {
         ConcurrentKafkaListenerContainerFactory<String, BaseMessage> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
@@ -173,7 +178,7 @@ public class KafkaConfig {
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, BaseMessage> retryCardKafkaListenerContainerFactory(
             ConsumerFactory<String, BaseMessage> consumerFactory,
-            KafkaTemplate<String, BaseMessage> orderCardKafkaTemplate
+            KafkaTemplate<String, Object> orderCardKafkaTemplate
     ) {
         ConcurrentKafkaListenerContainerFactory<String, BaseMessage> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
@@ -224,7 +229,7 @@ public class KafkaConfig {
         Map<String, Object> config = new HashMap<>();
         config.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getBootstrapServers());
         config.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);
-        config.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, kafkaProperties.getMaxPullRecords());
+        config.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, kafkaProperties.getMaxPollRecords());
 
         config.putAll(kafkaSslConfig.getSslConfigs());
 

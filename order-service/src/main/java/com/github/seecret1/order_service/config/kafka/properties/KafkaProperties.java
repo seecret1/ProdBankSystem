@@ -13,7 +13,7 @@ public class KafkaProperties {
 
     private String bootstrapServers;
 
-    private String topic;
+    private String ordersDebit;
 
     private String translateTopic;
 

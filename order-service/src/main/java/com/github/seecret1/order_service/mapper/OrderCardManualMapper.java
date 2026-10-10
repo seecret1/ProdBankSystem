@@ -45,15 +45,27 @@ public class OrderCardManualMapper {
     public OrderDelivery toOrderCardDelivery(
             OrderCardDeliveryDto dto
     ) {
-        return OrderDelivery.builder()
-                .plannedDeliveryTime(dto.getPlannedDeliveryTime())
-                .originalAddress(addressMapper.toAddress(dto.getOriginAddress()))
-                .destinationAddress(addressMapper.toAddress(dto.getDestinationAddress()))
-                .fullName(toFullName(dto.getFullName()))
-                .contactPhone(dto.getContactPhone())
-                .personType(dto.getPersonType())
-                .officeId(dto.getOfficeId())
-                .build();
+        var delivery = new OrderDelivery();
+        updateOrderCardDelivery(delivery, dto);
+        return delivery;
+    }
+
+    public void updateOrderCardDelivery(OrderDelivery delivery, OrderCardDeliveryDto dto) {
+        delivery.setPlannedDeliveryTime(dto.getPlannedDeliveryTime());
+        if (delivery.getOriginalAddress() == null) {
+            delivery.setOriginalAddress(addressMapper.toAddress(dto.getOriginAddress()));
+        } else {
+            addressMapper.updateAddress(delivery.getOriginalAddress(), dto.getOriginAddress());
+        }
+        if (delivery.getDestinationAddress() == null) {
+            delivery.setDestinationAddress(addressMapper.toAddress(dto.getDestinationAddress()));
+        } else {
+            addressMapper.updateAddress(delivery.getDestinationAddress(), dto.getDestinationAddress());
+        }
+        delivery.setFullName(toFullName(dto.getFullName()));
+        delivery.setContactPhone(dto.getContactPhone());
+        delivery.setPersonType(dto.getPersonType());
+        delivery.setOfficeId(dto.getOfficeId());
     }
 
     private FullName toFullName(FullNameDto dto) {

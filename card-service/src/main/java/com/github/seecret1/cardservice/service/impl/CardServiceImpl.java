@@ -216,11 +216,10 @@ public class CardServiceImpl implements CardService {
         log.info("Init order created card");
         var orderCard = cardMapper.toEntity(request, cardNumber, user.id());
 
-        var savedCard = cardRepository.save(orderCard);
+        var savedCard = cardRepository.saveAndFlush(orderCard);
 
-        orderKafkaProducerService.sendNoWait(
-                cardMapper.toOrderCardDto(savedCard, request, userId)
-        );
+        var order = cardMapper.toOrderCardDto(savedCard, request, user.id());
+        orderKafkaProducerService.sendWithWait(order);
 
         log.info("Save card with status PENDING");
         return cardMapper.toDtoResponse(savedCard);

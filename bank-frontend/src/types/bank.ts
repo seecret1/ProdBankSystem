@@ -2,6 +2,7 @@ export type CardType = 'DEBIT' | 'DEBIT_PERSONAL' | 'CREDIT'
 export type CardStatus = 'PENDING' | 'ACTIVE' | 'BLOCKED' | 'EXPIRED' | 'EXTENDED'
 export type InvoiceStatus = 'ACTIVE' | 'FROZEN' | 'CLOSED'
 export type CardReceivingMethod = 'DIGITAL' | 'OFFICE' | 'DELIVERY_COURIER'
+export type PaymentSystem = 'MIR'
 export type CreditType = 'CASH'
 export type CreditStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'ERROR'
 export type PaymentType = 'TRANSFER' | 'CARD_PAYMENT' | 'CREDIT_PAYMENT'
@@ -36,6 +37,7 @@ export interface SignUpRequest {
 export interface BankCard {
   number: string
   type: CardType
+  paymentSystem: PaymentSystem
   dateActivation: string
   dateExpiry: string
   status: CardStatus
@@ -82,10 +84,8 @@ export interface PageResponse<T> {
 }
 
 export interface CardCreateRequest {
-  number: string
   type: CardType
-  dateActivation: string
-  dateExpiry: string
+  paymentSystem: PaymentSystem
   currency: string
   balance: number
   receivingMethod: CardReceivingMethod

@@ -10,6 +10,7 @@ export const demoCards: BankCard[] = [
   {
     number: '4276123456789012',
     type: 'DEBIT',
+    paymentSystem: 'MIR',
     dateActivation: '2024-03-12',
     dateExpiry: '2028-03-31',
     status: 'ACTIVE',
@@ -20,6 +21,7 @@ export const demoCards: BankCard[] = [
   {
     number: '5533123498765432',
     type: 'CREDIT',
+    paymentSystem: 'MIR',
     dateActivation: '2025-01-08',
     dateExpiry: '2029-01-31',
     status: 'ACTIVE',
@@ -30,6 +32,7 @@ export const demoCards: BankCard[] = [
   {
     number: '2200123400007788',
     type: 'DEBIT_PERSONAL',
+    paymentSystem: 'MIR',
     dateActivation: '2023-11-02',
     dateExpiry: '2027-11-30',
     status: 'ACTIVE',

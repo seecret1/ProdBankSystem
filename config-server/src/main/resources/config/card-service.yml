@@ -25,13 +25,13 @@ spring:
         format_sql: true
       org.hibernate.envers.audit_table_suffix: _history
       org.hibernate.envers.audit_table_prefix:
-      org.hibernate.envers.default_schema: person_bank_history
+      org.hibernate.envers.default_schema: card_bank_history
 
   flyway:
     enabled: true
 
   kafka:
-    bootstrap-servers: ${HOST:localhost}:${KAFKA1_PORT:9092}, ${HOST:localhost}:${KAFKA2_PORT:9093}, ${HOST:localhost}:${KAFKA3_PORT:9094}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
     ssl:
       enabled: ${KAFKA_SSL_ENABLED:false}
       trust-store-location: ${KAFKA_TRUSTSTORE_LOCATION:file:./kafka.truststore.jks}
@@ -73,16 +73,17 @@ springdoc:
 app:
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
-    topic: cards
-    retry-topic: cards-retry
-    orders-topic: orders
+    order-responses-topic: ${CARD_ORDER_RESPONSES_TOPIC:cards}
+    retry-topic: ${CARD_ORDER_RETRY_TOPIC:cards-retry}
+    order-requests-topic: ${CARD_ORDER_REQUESTS_TOPIC:orders-debit}
     group-id: cards-group-id
     retry-group-id: cards-retry-group-id
-    dlt-topic: cards.DLT
+    dlt-topic: ${CARD_ORDER_DLT_TOPIC:cards.DLT}
     dlt-group-id: cards-group-id.dlt
-    max-pull-records: 10
+    max-poll-records: 10
     partitions: 3
     replicas: 3
+    timeout-seconds: ${CARD_KAFKA_SEND_TIMEOUT_SECONDS:10}
 
   retry:
     max-attempts-base-topic: 3
@@ -124,7 +125,7 @@ app:
     deleted:
       cron: "0 0 2 * * *"
       retention-years: 4
-    pageSize: 100
+    page-size: 100
 
   cards:
     limits:

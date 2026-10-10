@@ -80,7 +80,7 @@ public class KafkaConfig {
 
     @Bean
     public NewTopic orderTopic() {
-        return TopicBuilder.name(kafkaProperties.getTopic())
+        return TopicBuilder.name(kafkaProperties.getOrdersDebit())
                 .partitions(kafkaProperties.getPartitions())
                 .replicas(kafkaProperties.getReplicas())
                 .build();

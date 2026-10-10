@@ -40,7 +40,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth.requestMatchers(
                         "/api/v1/auth/sign-in/**", "/api/v1/auth/sign-up", "/api/v1/auth/refresh",
                                 "/api/v1/public/users/services/*", "/api/v1/public/person/services/*").permitAll()
-                        .requestMatchers("/swagger-ui/**","/swagger-ui.html", "/v3/api-docs/**",
+                        .requestMatchers("/swagger-ui/**","/swagger-ui.html", "/v3/api-docs/**", "/swagger/**",
                                 "/api-docs/**", "/webjars/**","/swagger-resources/**","/swagger-resources").permitAll()
                         .requestMatchers("/api/v1/auth/sign-out").authenticated()
                         .anyRequest().authenticated()

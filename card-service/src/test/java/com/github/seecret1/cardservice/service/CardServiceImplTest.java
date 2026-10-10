@@ -2,6 +2,7 @@ package com.github.seecret1.cardservice.service;
 
 import com.github.seecret1.cardservice.client.UserServiceClient;
 import com.github.seecret1.cardservice.dto.order.CardReceivingMethod;
+import com.github.seecret1.cardservice.dto.order.message.OrderCardDto;
 import com.github.seecret1.cardservice.dto.request.CardRequest;
 import com.github.seecret1.cardservice.dto.response.CardResponse;
 import com.github.seecret1.cardservice.dto.user.UserResponse;
@@ -276,15 +277,16 @@ class CardServiceImplTest {
         when(userServiceClient.findUserById(userId)).thenReturn(userResponse);
         when(cardNumberGenerator.generate(PaymentSystem.MIR)).thenReturn(cardNumber);
         when(cardMapper.toEntity(any(CardRequest.class), eq(cardNumber), eq(userId))).thenReturn(card);
-        when(cardRepository.save(any(Card.class))).thenReturn(card);
+        when(cardRepository.saveAndFlush(any(Card.class))).thenReturn(card);
+        when(cardMapper.toOrderCardDto(card, cardRequest, userId)).thenReturn(mock(OrderCardDto.class));
         when(cardMapper.toDtoResponse(any(Card.class))).thenReturn(cardResponse);
 
         CardResponse result = cardService.create(userId, cardRequest);
 
         assertThat(result).isNotNull();
         assertThat(result.status()).isEqualTo(CardStatus.PENDING);
-        verify(cardRepository, times(1)).save(any(Card.class));
-        verify(orderKafkaProducerService, times(1)).sendNoWait(any());
+        verify(cardRepository, times(1)).saveAndFlush(any(Card.class));
+        verify(orderKafkaProducerService, times(1)).sendWithWait(any());
     }
 
     @Test

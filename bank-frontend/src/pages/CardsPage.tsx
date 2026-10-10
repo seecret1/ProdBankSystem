@@ -5,21 +5,11 @@ import { getApiErrorMessage } from '../api/client'
 import BankCardView from '../components/BankCardView'
 import type { AddressRequest, BankCard, CardCreateRequest } from '../types/bank'
 
-function dateOffset(years: number) {
-  const date = new Date()
-  date.setFullYear(date.getFullYear() + years)
-  return date.toISOString().slice(0, 10)
-}
-
 function deliveryDateOffset(days: number) {
   const date = new Date()
   date.setDate(date.getDate() + days)
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
   return date.toISOString().slice(0, 16)
-}
-
-function formatCardNumber(value: string) {
-  return value.replace(/\D/g, '').slice(0, 16).replace(/(.{4})(?=.)/g, '$1 ')
 }
 
 interface DeliveryForm extends AddressRequest {
@@ -35,10 +25,8 @@ const initialDelivery: DeliveryForm = {
 }
 
 const initialForm: CardCreateRequest = {
-  number: '',
   type: 'DEBIT',
-  dateActivation: dateOffset(0),
-  dateExpiry: dateOffset(4),
+  paymentSystem: 'MIR',
   currency: 'RUB',
   balance: 0,
   receivingMethod: 'DIGITAL',
@@ -94,7 +82,6 @@ export default function CardsPage() {
     try {
       const card = await createCard({
         ...form,
-        number: form.number.replace(/\s/g, ''),
         cardDeliveryRequest: requiresDelivery
           ? {
               plannedDeliveryTime: new Date(delivery.plannedDeliveryTime).toISOString(),
@@ -145,10 +132,6 @@ export default function CardsPage() {
           <h4 className="h5 section-title mb-3">Новая карта</h4>
           <form onSubmit={(event) => void submit(event)}>
             <div className="row g-3">
-              <div className="col-md-6">
-                <label className="form-label" htmlFor="cardNumber">Номер карты</label>
-                <input id="cardNumber" className="form-control" inputMode="numeric" pattern="[0-9 ]{19}" minLength={19} maxLength={19} placeholder="4276 1234 5678 9012" value={form.number} onChange={(event) => setForm({ ...form, number: formatCardNumber(event.target.value) })} required />
-              </div>
               <div className="col-md-3">
                 <label className="form-label" htmlFor="cardType">Тип</label>
                 <select id="cardType" className="form-select" value={form.type} onChange={(event) => {
@@ -161,18 +144,16 @@ export default function CardsPage() {
                 </select>
               </div>
               <div className="col-md-3">
+                <label className="form-label" htmlFor="paymentSystem">Платёжная система</label>
+                <select id="paymentSystem" className="form-select" value={form.paymentSystem} onChange={(event) => setForm({ ...form, paymentSystem: event.target.value as CardCreateRequest['paymentSystem'] })}>
+                  <option value="MIR">МИР</option>
+                </select>
+              </div>
+              <div className="col-md-3">
                 <label className="form-label" htmlFor="currency">Валюта</label>
                 <select id="currency" className="form-select" value={form.currency} onChange={(event) => setForm({ ...form, currency: event.target.value })}>
                   <option value="RUB">RUB</option><option value="USD">USD</option><option value="EUR">EUR</option>
                 </select>
-              </div>
-              <div className="col-md-3">
-                <label className="form-label" htmlFor="activation">Активация</label>
-                <input id="activation" type="date" className="form-control" value={form.dateActivation} onChange={(event) => setForm({ ...form, dateActivation: event.target.value })} required />
-              </div>
-              <div className="col-md-3">
-                <label className="form-label" htmlFor="expiry">Срок действия</label>
-                <input id="expiry" type="date" className="form-control" min={form.dateActivation} value={form.dateExpiry} onChange={(event) => setForm({ ...form, dateExpiry: event.target.value })} required />
               </div>
               <div className="col-md-3">
                 <label className="form-label" htmlFor="balance">{form.type === 'CREDIT' ? 'Кредитный лимит' : 'Начальный баланс'}</label>
