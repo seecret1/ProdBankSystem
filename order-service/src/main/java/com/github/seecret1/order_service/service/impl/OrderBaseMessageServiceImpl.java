@@ -11,6 +11,7 @@ import com.github.seecret1.order_service.entity.OrderCredit;
 import com.github.seecret1.order_service.entity.enums.InvoiceStatus;
 import com.github.seecret1.order_service.entity.enums.MessageAuthor;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;
+import com.github.seecret1.order_service.entity.enums.OrderType;
 import com.github.seecret1.order_service.kafka.producer.OrderInnerRequestKafkaProducerService;
 import com.github.seecret1.order_service.kafka.producer.OrderMessageKafkaProducerService;
 import com.github.seecret1.order_service.mapper.OrderCardManualMapper;
@@ -61,7 +62,7 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
             return;
         }
 
-        String topic = getTopicNameByMessageAuthor(message);
+        String topic = getTopicNameByOrderType(message);
 
         for (var invoice : invoiceResponses) {
             if (invoice.deleted().equals(Boolean.TRUE)) {
@@ -92,13 +93,13 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void processingResponseInService(BaseMessage message) {
 
-        if (message.getAuthor() == MessageAuthor.CREDIT) {
+        if (isCreditOrder(message)) {
             log.info("Processing credit invoice");
             var order = orderService.findCreditById(message.getOrderId());
             processCredit(message, order);
         }
-        else if (message.getAuthor() == MessageAuthor.DEBIT) {
-            log.info("Processing debit invoice");
+        else {
+            log.info("Processing card invoice");
             var order = orderService.findCardById(message.getOrderId());
             processCard(message, order);
         }
@@ -137,28 +138,28 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
 
     private void pushToInnerTopic(BaseMessage message) {
         String orderId = message.getOrderId();
-        if (message.getAuthor() == MessageAuthor.CREDIT) {
+        if (isCreditOrder(message)) {
             log.info("Find credit order by ID: {}", orderId); //TODO: перевести в debug
             var order = orderCreditRepository.findById(orderId)
                     .orElseThrow(() -> new EntityNotFoundException("Order not found: " + orderId));
             creditDtoOrderInnerRequestKafkaProducerService.sendWithWait(orderCreditMapper.toDto(order));
         } else {
-            log.info("Find debit order by ID: {}", orderId); //TODO: перевести в debug
+            log.info("Find card order by ID: {}", orderId); //TODO: перевести в debug
             var order = orderCardRepository.findById(orderId)
                     .orElseThrow(() -> new EntityNotFoundException("Order not found: " + orderId));
             debitDtoOrderInnerRequestKafkaProducerService.sendWithWait(orderCardMapper.toDto(order));
         }
     }
 
-    private String getTopicNameByMessageAuthor(BaseMessage message) {
-        switch (message.getAuthor()) {
-            case DEBIT:
-                return kafkaProperties.getCardsTopic();
-            case CREDIT:
-                return kafkaProperties.getCreditsTopic();
-            default:
-                return null;
-        }
+    private String getTopicNameByOrderType(BaseMessage message) {
+        return isCreditOrder(message) ? kafkaProperties.getCreditsTopic() : kafkaProperties.getCardsTopic();
+    }
+
+    private boolean isCreditOrder(BaseMessage message) {
+        // Older invoice-service messages only identify the invoice type.
+        return message.getOrderType() != null
+                ? message.getOrderType() == OrderType.CREDIT
+                : message.getAuthor() == MessageAuthor.CREDIT;
     }
 
     private static <T extends BaseOrderEntity> void loggingError(BaseMessage message, T order) {

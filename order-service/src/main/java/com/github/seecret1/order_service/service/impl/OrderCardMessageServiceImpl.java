@@ -41,7 +41,7 @@ public class OrderCardMessageServiceImpl implements OrderMessagesService<OrderCa
         var savedOrder = orderCardRepository.save(order);
         var invoice = orderCardMapper.toInvoiceDto(
                 message,
-                message.getCardType() == CardType.DEBIT ? InvoiceType.DEBIT : InvoiceType.DEBIT_PERSONAL,
+                getInvoiceTypeByCardType(message.getCardType()),
                 savedOrder.getId()
         );
         orderInvoiceRequestKafkaProducerService.sendWithWaitToRequestInvoiceTopic(invoice);
@@ -55,5 +55,13 @@ public class OrderCardMessageServiceImpl implements OrderMessagesService<OrderCa
         orderCardRepository.save(errorOrder);
         BaseMessage message = orderCardMapper.toMessage(errorOrder);
         orderMessageKafkaProducerService.sendWithWait(kafkaProperties.getCardsTopic(), message);
+    }
+
+    private InvoiceType getInvoiceTypeByCardType(CardType cardType) {
+        return switch (cardType) {
+            case CREDIT -> InvoiceType.CREDIT;
+            case DEBIT -> InvoiceType.DEBIT;
+            case DEBIT_PERSONAL -> InvoiceType.DEBIT_PERSONAL;
+        };
     }
 }

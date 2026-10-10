@@ -19,6 +19,8 @@ public class BaseMessage {
 
     private MessageAuthor author;
 
+    private String orderType;
+
     private String orderId;
 
     private String userId;

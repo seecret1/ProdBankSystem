@@ -67,6 +67,7 @@ public class CardInvoiceMapper {
     ) {
         return BaseMessage.builder()
                 .author(author)
+                .orderType(dto.getOrderType())
                 .traceId(dto.getTraceId())
                 .userId(dto.getUserId())
                 .orderId(dto.getOrderId())
@@ -88,6 +89,7 @@ public class CardInvoiceMapper {
                 .traceId(dto.getTraceId())
                 .userId(dto.getUserId())
                 .productId(invoice.id())
+                .orderType(dto.getOrderType())
                 .orderId(dto.getOrderId())
                 .status(orderStatus)
                 .data(invoice)

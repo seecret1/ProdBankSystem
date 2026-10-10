@@ -135,6 +135,9 @@ app:
       DEBIT_PERSONAL:
         year-expiry-limit: 8
         year-extend-limit: 5
+      CREDIT:
+        year-expiry-limit: 3
+        year-extend-limit: 2
     number-generate:
       MIR:
         prefix: "2200"
