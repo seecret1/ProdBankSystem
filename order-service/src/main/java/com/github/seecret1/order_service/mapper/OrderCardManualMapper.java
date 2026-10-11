@@ -14,6 +14,7 @@ import com.github.seecret1.order_service.entity.enums.InvoiceType;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;
 import com.github.seecret1.order_service.entity.enums.OrderType;
 import com.github.seecret1.order_service.entity.enums.PersonType;
+import com.github.seecret1.order_service.service.AddressService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +25,8 @@ import java.time.Instant;
 public class OrderCardManualMapper {
 
     private final AddressManualMapper addressMapper;
+
+    private final AddressService addressService;
 
     public OrderCard toEntity(OrderCardDto event, OrderStatus status) {
         return OrderCard.builder()
@@ -52,16 +55,8 @@ public class OrderCardManualMapper {
 
     public void updateOrderCardDelivery(OrderDelivery delivery, OrderCardDeliveryDto dto) {
         delivery.setPlannedDeliveryTime(dto.getPlannedDeliveryTime());
-        if (delivery.getOriginalAddress() == null) {
-            delivery.setOriginalAddress(addressMapper.toAddress(dto.getOriginAddress()));
-        } else {
-            addressMapper.updateAddress(delivery.getOriginalAddress(), dto.getOriginAddress());
-        }
-        if (delivery.getDestinationAddress() == null) {
-            delivery.setDestinationAddress(addressMapper.toAddress(dto.getDestinationAddress()));
-        } else {
-            addressMapper.updateAddress(delivery.getDestinationAddress(), dto.getDestinationAddress());
-        }
+        delivery.setOriginalAddress(addressService.findOrCreate(dto.getOriginAddress()));
+        delivery.setDestinationAddress(addressService.findOrCreate(dto.getDestinationAddress()));
         delivery.setFullName(toFullName(dto.getFullName()));
         delivery.setContactPhone(dto.getContactPhone());
         delivery.setPersonType(dto.getPersonType());
@@ -113,7 +108,7 @@ public class OrderCardManualMapper {
     private OrderDelivery toCardDelivery(CardDeliveryRequest delivery) {
         return OrderDelivery.builder()
                 .plannedDeliveryTime(delivery.plannedDeliveryTime())
-                .destinationAddress(addressMapper.toAddress(delivery.address()))
+                .destinationAddress(addressService.findOrCreate(delivery.address()))
                 .personType(PersonType.PHYSICAL)
                 .build();
     }

@@ -29,7 +29,7 @@ class CardOrderCreationTest {
     private final OrderCardDeliveryService delivery = mock(OrderCardDeliveryService.class);
     private final OrderCardProcessingServiceImpl service = new OrderCardProcessingServiceImpl(invoices, messages,
             delivery, new KafkaProperties(), repository, users,
-            offices, new OrderCardManualMapper(mock(AddressManualMapper.class)));
+            offices, new OrderCardManualMapper(mock(AddressManualMapper.class), mock(AddressService.class)));
 
     private OrderCardDto request(CardType type) {
         var request = new OrderCardDto();

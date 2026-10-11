@@ -8,6 +8,8 @@ public enum CardStatus {
 
     BLOCKED,
 
+    FREEZE,
+
     EXPIRED,
 
     EXTENDED

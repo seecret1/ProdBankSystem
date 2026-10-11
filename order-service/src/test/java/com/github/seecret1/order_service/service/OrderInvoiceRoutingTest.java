@@ -27,7 +27,7 @@ class OrderInvoiceRoutingTest {
     private final OrderCreditRepository credits = mock(OrderCreditRepository.class);
     private final KafkaProperties properties = new KafkaProperties();
     private final OrderBaseMessageServiceImpl service = new OrderBaseMessageServiceImpl(cardInner, creditInner, responses,
-            properties, orders, cards, credits, new OrderCardManualMapper(mock(AddressManualMapper.class)), new OrderCreditManualMapper());
+            properties, orders, cards, credits, new OrderCardManualMapper(mock(AddressManualMapper.class), mock(AddressService.class)), new OrderCreditManualMapper());
 
     private OrderCredit credit() {
         var credit = OrderCredit.builder().id("order").traceId("trace").userId("user")

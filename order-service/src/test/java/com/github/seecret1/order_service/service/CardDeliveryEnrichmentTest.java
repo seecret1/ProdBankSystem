@@ -14,6 +14,8 @@ import com.github.seecret1.order_service.kafka.producer.OrderDeliveryRequestKafk
 import com.github.seecret1.order_service.mapper.AddressManualMapper;
 import com.github.seecret1.order_service.mapper.OrderCardManualMapper;
 import com.github.seecret1.order_service.repository.CountryRepository;
+import com.github.seecret1.order_service.repository.AddressRepository;
+import com.github.seecret1.order_service.entity.Address;
 import com.github.seecret1.order_service.repository.OrderCardRepository;
 import com.github.seecret1.order_service.service.processed.impl.OrderCardDeliveryProcessingImpl;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,9 +32,25 @@ class CardDeliveryEnrichmentTest {
     @ValueSource(booleans = {false, true})
     void enrichesExistingDeliveryWithoutReplacingItsIdentityOrAddresses(boolean office) {
         var countries = mock(CountryRepository.class);
-        when(countries.findByCode("RUS")).thenReturn(Optional.of(new Country()));
+        var country = new Country();
+        country.setCode("RUS");
+        when(countries.findByCode("RUS")).thenReturn(Optional.of(country));
         var addresses = new AddressManualMapper(countries);
-        var mapper = new OrderCardManualMapper(addresses);
+        var addressRepository = mock(AddressRepository.class);
+        var storedAddresses = new java.util.ArrayList<Address>();
+        when(addressRepository.findFirstByCountry_CodeAndCityAndAddressAndZipCodeAndDeletedFalseOrderByIdAsc(
+                anyString(), anyString(), anyString(), anyString())).thenAnswer(call -> storedAddresses.stream()
+                .filter(address -> address.getCountry().getCode().equals(call.getArgument(0))
+                        && address.getCity().equals(call.getArgument(1))
+                        && address.getAddress().equals(call.getArgument(2))
+                        && address.getZipCode().equals(call.getArgument(3)))
+                .findFirst());
+        when(addressRepository.save(any(Address.class))).thenAnswer(call -> {
+            Address address = call.getArgument(0);
+            storedAddresses.add(address);
+            return address;
+        });
+        var mapper = new OrderCardManualMapper(addresses, new AddressService(addressRepository, addresses));
         var offices = mock(OfficeServiceFeignClient.class);
         when(offices.findMainOfficeNearestByCity()).thenReturn(new OfficeMainResponse(
                 "office", "Main", "phone", "{}", true,
@@ -55,6 +73,10 @@ class CardDeliveryEnrichmentTest {
         assertThat(order.getOrderDelivery()).isSameAs(delivery);
         assertThat(delivery.getId()).isEqualTo("existing-delivery");
         assertThat(delivery.getDestinationAddress()).isSameAs(destination);
+        var secondOrder = mapper.toEntity(event, OrderStatus.PENDING);
+        assertThat(secondOrder.getOrderDelivery().getDestinationAddress()).isSameAs(destination);
+        assertThat(storedAddresses).hasSize(2);
+        verify(addressRepository, times(2)).save(any(Address.class));
         assertThat(destination.getId()).isEqualTo("existing-destination");
         assertThat(delivery.getFullName().getFirstName()).isEqualTo("First");
         assertThat(delivery.getFullName().getLastName()).isEqualTo("Last");

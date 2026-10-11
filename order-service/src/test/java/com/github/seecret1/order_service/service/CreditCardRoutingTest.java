@@ -31,7 +31,7 @@ class CreditCardRoutingTest {
     private final KafkaProperties properties = new KafkaProperties();
     private final OrderBaseMessageServiceImpl service = new OrderBaseMessageServiceImpl(cards, credits, messages,
             properties, orders, cardRepository, creditRepository,
-            new OrderCardManualMapper(mock(AddressManualMapper.class)), new OrderCreditManualMapper());
+            new OrderCardManualMapper(mock(AddressManualMapper.class), mock(AddressService.class)), new OrderCreditManualMapper());
 
     private BaseMessage message(OrderType type) {
         properties.setCardsTopic("cards");
