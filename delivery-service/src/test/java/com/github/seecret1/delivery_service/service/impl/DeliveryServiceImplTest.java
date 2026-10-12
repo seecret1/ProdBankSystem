@@ -283,7 +283,7 @@ class DeliveryServiceImplTest {
         when(recipientProcessed.processDelivery(orderDto)).thenReturn(recipient);
         when(deliveryMapper.toEntity(any(), any(), any(), any())).thenReturn(cardDelivery);
         when(courierService.assignFirstAvailable())
-                .thenThrow(new DeliveryException("No available couriers"));
+                .thenReturn(null);
         when(deliveryRepository.save(cardDelivery)).thenReturn(cardDelivery);
         when(deliveryMapper.toMessage(cardDelivery, TRACE_ID)).thenReturn(baseMessage);
 

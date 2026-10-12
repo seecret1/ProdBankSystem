@@ -132,14 +132,12 @@ class CourierServiceImplTest {
     }
 
     @Test
-    @DisplayName("Should throw when assigning with no available courier")
-    void shouldThrowWhenAssigningWithNoAvailableCourier() {
+    @DisplayName("Should return null when assigning with no available courier")
+    void shouldReturnNullWhenAssigningWithNoAvailableCourier() {
         when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
                 .thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> courierService.assignFirstAvailable())
-                .isInstanceOf(DeliveryException.class)
-                .hasMessageContaining("No available couriers");
+        assertThat(courierService.assignFirstAvailable()).isNull();
     }
 
     @Test

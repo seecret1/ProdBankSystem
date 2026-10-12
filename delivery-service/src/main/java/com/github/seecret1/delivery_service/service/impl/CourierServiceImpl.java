@@ -60,7 +60,10 @@ public class CourierServiceImpl implements CourierService {
     @Transactional
     public Courier assignFirstAvailable() {
         var courier = courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc()
-                .orElseThrow(() -> new DeliveryException("No available couriers"));
+                .orElse(null);
+        if (courier == null) {
+            return null;
+        }
         courier.setBusy(true);
         return courier;
     }

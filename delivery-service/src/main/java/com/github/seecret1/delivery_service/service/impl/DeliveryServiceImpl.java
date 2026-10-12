@@ -58,7 +58,7 @@ public class DeliveryServiceImpl implements DeliveryService {
             deliveryRepository.save(delivery);
             var message = deliveryMapper.toMessage(delivery, event.getTraceId());
             message.setStatus(OrderStatus.SUCCESS); // TODO: временная обработка
-            log.info("Successfully processed message and send response");
+            log.debug("Delivery prepared for commit: orderId={}", event.getOrderId());
             return message;
         } catch (Exception e) {
             log.error("Error create delivery: {}", e.getMessage());
@@ -67,15 +67,13 @@ public class DeliveryServiceImpl implements DeliveryService {
     }
 
     private void assignCourier(CardDelivery delivery) {
-        try {
-            Courier courier = courierService.assignFirstAvailable();
-            if (courier != null) {
-                delivery.assignCourier(courier);
-                log.info("Assigned courier {} to delivery {}", courier.getId(), delivery.getId());
-            }
-        } catch (DeliveryException e) {
-            log.warn("No available couriers, delivery {} stays CREATED: {}", delivery.getId(), e.getMessage());
+        Courier courier = courierService.assignFirstAvailable();
+        if (courier == null) {
+            log.info("No available couriers; delivery stays CREATED until assignment");
+            return;
         }
+        delivery.assignCourier(courier);
+        log.info("Assigned courier {} to delivery {}", courier.getId(), delivery.getId());
     }
 
     private void checkPhone(String phone) {

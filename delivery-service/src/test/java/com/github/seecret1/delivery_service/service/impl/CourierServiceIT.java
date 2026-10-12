@@ -71,9 +71,7 @@ class CourierServiceIT extends SpringBootApplicationTest {
         assertThat(assigned.getUserId()).isEqualTo(DeliveryTestDataFactory.COURIER_USER_ID);
         assertThat(assigned.getBusy()).isTrue();
 
-        assertThatThrownBy(() -> courierService.assignFirstAvailable())
-                .isInstanceOf(DeliveryException.class)
-                .hasMessageContaining("No available couriers");
+        assertThat(courierService.assignFirstAvailable()).isNull();
     }
 
     @Test
