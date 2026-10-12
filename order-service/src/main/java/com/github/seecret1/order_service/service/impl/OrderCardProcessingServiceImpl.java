@@ -63,6 +63,10 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
 
             var savedOrder = processReceivingMethod(order, event, personInfo);
             orderCardRepository.save(savedOrder);
+            if (savedOrder.getStatus() == OrderStatus.REJECTED) {
+                sendMessage(savedOrder);
+                return;
+            }
             orderInvoiceRequestKafkaProducerService.sendWithWaitToInvoiceTopic(
                     orderCardMapper.toInvoiceDto(
                             event,
@@ -125,6 +129,7 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
                 return processCard(city, order);
             case DEBIT_PERSONAL:
                 OrderCard newOrder = processCard(city, order);
+                if (newOrder.getStatus() == OrderStatus.REJECTED) return newOrder;
                 orderCardDeliveryService.processDeliveryCourierMethod(newOrder, event, personInfo, true);
                 return newOrder;
             case CREDIT:
@@ -144,6 +149,7 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
         if (personInfo.contactPhone() == null) {
             order.setStatus(OrderStatus.REJECTED);
             order.setComment("Contact phone must be set!");
+            return order;
         }
         order.setStatus(OrderStatus.SUCCESS);
         order.setComment("Digital card successfully issued and activated");

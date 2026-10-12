@@ -1,5 +1,6 @@
 package com.github.seecret1.order_service.dto.invoice;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.github.seecret1.order_service.entity.enums.CardType;
 import com.github.seecret1.order_service.entity.enums.InvoiceStatus;
 
@@ -11,6 +12,7 @@ public record InvoiceResponse(
 
         String cardId,
 
+        @JsonAlias("productType")
         CardType cardType,
 
         String invoiceNumber,

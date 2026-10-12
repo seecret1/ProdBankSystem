@@ -50,6 +50,8 @@ public class CardServiceImpl implements CardService {
 
     private final AuthUtils authUtils;
 
+    private final com.github.seecret1.cardservice.repository.CardActionRequestRepository cardActionRequests;
+
     @Override
     @Transactional(readOnly = true)
     @Cacheable(value = "${app.cache.cache-names.cardAll}", key = "#pageModel.toString()")
@@ -239,9 +241,15 @@ public class CardServiceImpl implements CardService {
     )
     @CachePut(value = "${app.cache.cache-names.cardById}", key = "#id")
     public CardResponse updateStatus(String id, CardStatus status) {
+        if (status == CardStatus.BLOCKED || status == CardStatus.FREEZE) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Use invoice-service to block or freeze the account");
+        }
         log.info("Update status for card: {}", id);
 
         var card = findCardByIdUseLock(id);
+        checkNoPendingAction(id);
 
         boolean check = CardValidateUtils.checkCardStatus(card, status);
 
@@ -274,6 +282,7 @@ public class CardServiceImpl implements CardService {
         log.info("Extend the validity period of the card: {}", id);
 
         var card = findCardByIdUseLock(id);
+        checkNoPendingAction(id);
         CardValidateUtils.checkCardValid(card, dateExpiry);
 
         log.debug("Extend card status: {}", card.getStatus());
@@ -309,6 +318,7 @@ public class CardServiceImpl implements CardService {
         log.info("Soft delete card by id: {}", cardId);
 
         var card = findCardByIdUseLock(cardId);
+        checkNoPendingAction(cardId);
         var user = userServiceClient.findUserById(userId);
         log.debug("Find user {} from the server", user.username());
 
@@ -332,9 +342,19 @@ public class CardServiceImpl implements CardService {
     )
     public void hardDelete(String id) {
         log.info("Hard delete card by id: {}", id);
-        var card = findCardByIdDeletedOrNot(id);
+        var card = cardRepository.findByIdIncludingDeletedForUpdate(id)
+                .orElseThrow(() -> new CardNotFoundException("Card not found by id: " + id));
+        checkNoPendingAction(id);
         cardRepository.delete(card);
         log.info("Hard delete card successful");
+    }
+
+    private void checkNoPendingAction(String cardId) {
+        if (cardActionRequests.existsByCardIdAndStatus(
+                cardId, com.github.seecret1.cardservice.entity.enums.CardActionStatus.PENDING)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT, "Card action is in progress");
+        }
     }
 
     private Card findCardById(String id) {

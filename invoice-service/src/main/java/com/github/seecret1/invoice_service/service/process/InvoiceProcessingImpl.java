@@ -76,6 +76,9 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
 
     @Override
     public void createInvoice(OrderInvoiceDto request) {
+        if (request.getAction() != null) {
+            throw new IllegalArgumentException("Card actions must use the invoice actions topic");
+        }
         BaseMessage message = new BaseMessage();
         try {
             request.validate();
@@ -104,7 +107,7 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
                 );
             }
             else {
-                InvoiceType invoiceType = InvoiceType.DEBIT;
+                InvoiceType invoiceType = request.getInvoiceType();
                 var invoice = cardInvoiceService.create(
                         new CardInvoiceCreateRequest( //TODO: вынести в маппер
                                 request.getProductId(),

@@ -5,6 +5,7 @@ import com.github.seecret1.order_service.config.kafka.properties.KafkaProperties
 import com.github.seecret1.order_service.config.kafka.properties.RetryProperties;
 import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.dto.card.OrderCardDto;
+import com.github.seecret1.order_service.dto.card.OrderUpdateCardDto;
 import com.github.seecret1.order_service.dto.credit.OrderCreditDto;
 import com.github.seecret1.order_service.dto.delivery.OrderCardDeliveryDto;
 import com.github.seecret1.order_service.dto.invoice.OrderInvoiceDto;
@@ -47,6 +48,27 @@ public class KafkaConfig {
     private final ObjectMapper objectMapper;
 
     @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, BaseMessage> actionMessageKafkaListenerContainerFactory() {
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, BaseMessage>();
+        var config = getBaseConsumerConfig(kafkaProperties.getGroupId());
+        config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        factory.setConsumerFactory(getDefaultKafkaConsumerFactory(config, BaseMessage.class));
+        factory.setCommonErrorHandler(new DefaultErrorHandler(new FixedBackOff(5000L, FixedBackOff.UNLIMITED_ATTEMPTS)));
+        return factory;
+    }
+
+    @Bean
+    public org.springframework.kafka.core.KafkaAdmin.NewTopics invoiceActionTopics(
+            @org.springframework.beans.factory.annotation.Value("${app.kafka.invoice-actions-topic:invoice-actions}") String requests,
+            @org.springframework.beans.factory.annotation.Value("${app.kafka.invoice-action-results:invoice-action-results}") String results,
+            @org.springframework.beans.factory.annotation.Value("${app.kafka.card-action-check-results:card-action-check-results}") String checks) {
+        return new org.springframework.kafka.core.KafkaAdmin.NewTopics(
+                TopicBuilder.name(requests).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build(),
+                TopicBuilder.name(results).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build(),
+                TopicBuilder.name(checks).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build());
+    }
+
+    @Bean
     public NewTopic translateTopic() {
         return TopicBuilder.name(kafkaProperties.getTranslateTopic())
                 .partitions(kafkaProperties.getPartitions())
@@ -73,6 +95,14 @@ public class KafkaConfig {
     @Bean
     public NewTopic responseTopic() {
         return TopicBuilder.name(kafkaProperties.getResponseTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic orderUpdateCardTopic() {
+        return TopicBuilder.name(kafkaProperties.getOrdersUpdateCard())
                 .partitions(kafkaProperties.getPartitions())
                 .replicas(kafkaProperties.getReplicas())
                 .build();
@@ -113,6 +143,15 @@ public class KafkaConfig {
 
     @Bean
     public ProducerFactory<String, OrderCreditDto> orderCreditDtoProducerFactory() {
+        return new DefaultKafkaProducerFactory<>(
+                getBaseProducerConfig(),
+                new StringSerializer(),
+                new JsonSerializer<>(objectMapper)
+        );
+    }
+
+    @Bean
+    public ProducerFactory<String, OrderUpdateCardDto> orderUpdateCardProducerFactory() {
         return new DefaultKafkaProducerFactory<>(
                 getBaseProducerConfig(),
                 new StringSerializer(),
@@ -189,6 +228,13 @@ public class KafkaConfig {
     }
 
     @Bean
+    public KafkaTemplate<String, OrderUpdateCardDto> orderUpdateCardKafkaTemplate(
+            ProducerFactory<String, OrderUpdateCardDto> producerFactory
+    ) {
+        return new KafkaTemplate<>(producerFactory);
+    }
+
+    @Bean
     public KafkaTemplate<String, OrderCardDto> orderCreateKafkaTemplate(
             ProducerFactory<String, OrderCardDto> producerFactory
     ) {
@@ -224,6 +270,16 @@ public class KafkaConfig {
         config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
 
         return getDefaultKafkaConsumerFactory(config, BaseMessage.class);
+    }
+
+    @Bean
+    public ConsumerFactory<String, OrderUpdateCardDto> consumerUpdateCardFactory() {
+        Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getGroupId());
+        config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, OrderUpdateCardDto.class.getName());
+        config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
+
+        return getDefaultKafkaConsumerFactory(config, OrderUpdateCardDto.class);
     }
 
     @Bean
@@ -269,6 +325,18 @@ public class KafkaConfig {
         config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, Object.class.getName());
 
         return getDefaultKafkaConsumerFactory(config, Object.class);
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, OrderUpdateCardDto> orderUpdateCardKafkaListenerContainerFactory(
+            ConsumerFactory<String, OrderUpdateCardDto> consumerFactory
+    ) {
+        ConcurrentKafkaListenerContainerFactory<String, OrderUpdateCardDto> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory);
+
+        factory.setCommonErrorHandler(new DefaultErrorHandler(new FixedBackOff(5000L, FixedBackOff.UNLIMITED_ATTEMPTS)));
+        return factory;
     }
 
     @Bean

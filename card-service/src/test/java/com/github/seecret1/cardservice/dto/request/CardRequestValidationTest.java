@@ -9,9 +9,13 @@ import jakarta.validation.Validator;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -36,6 +40,16 @@ class CardRequestValidationTest {
         CardRequest request = request(CardType.DEBIT, CardReceivingMethod.DIGITAL, null);
 
         assertThat(validator.validate(request)).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0} via {1}")
+    @MethodSource("cardAndReceivingMethods")
+    void shouldAcceptEverySupportedCardAndReceivingMethod(CardType type, CardReceivingMethod method) {
+        CardDeliveryRequest delivery = method == CardReceivingMethod.DELIVERY_COURIER
+                || type == CardType.DEBIT_PERSONAL
+                ? validDelivery() : null;
+
+        assertThat(validator.validate(request(type, method, delivery))).isEmpty();
     }
 
     @Test
@@ -91,5 +105,17 @@ class CardRequestValidationTest {
                 deliveryRequest,
                 null
         );
+    }
+
+    private static CardDeliveryRequest validDelivery() {
+        return new CardDeliveryRequest(
+                Instant.now().plusSeconds(3600),
+                new AddressRequest("Street 1", "123456", "Moscow", "RUS")
+        );
+    }
+
+    private static Stream<Arguments> cardAndReceivingMethods() {
+        return Stream.of(CardType.values()).flatMap(type ->
+                Stream.of(CardReceivingMethod.values()).map(method -> Arguments.of(type, method)));
     }
 }

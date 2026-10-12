@@ -17,6 +17,8 @@ public class KafkaProperties {
 
     private String translateTopic;
 
+    private String ordersUpdateCard;
+
     private String innerDebitTopic;
 
     private String innerCreditTopic;

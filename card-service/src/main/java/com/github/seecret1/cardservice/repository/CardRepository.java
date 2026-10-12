@@ -33,6 +33,10 @@ public interface CardRepository extends JpaRepository<Card, String>, JpaSpecific
     Optional<Card> findByIdDeletedOrNot(String id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Card c WHERE c.id = :id")
+    Optional<Card> findByIdIncludingDeletedForUpdate(String id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
     SELECT c FROM Card c WHERE c.id = :id AND c.deleted = false
     """)

@@ -6,6 +6,7 @@ public enum CardStatus {
 
     ACTIVE,
 
+    //TODO: удалить block и freeze
     BLOCKED,
 
     FREEZE,

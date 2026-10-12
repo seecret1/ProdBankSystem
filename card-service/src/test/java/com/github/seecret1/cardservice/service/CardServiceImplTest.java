@@ -8,6 +8,7 @@ import com.github.seecret1.cardservice.dto.response.CardResponse;
 import com.github.seecret1.cardservice.dto.user.UserResponse;
 import com.github.seecret1.cardservice.entity.Card;
 import com.github.seecret1.cardservice.entity.enums.CardStatus;
+import com.github.seecret1.cardservice.entity.enums.CardActionStatus;
 import com.github.seecret1.cardservice.entity.enums.CardType;
 import com.github.seecret1.cardservice.entity.enums.PaymentSystem;
 import com.github.seecret1.cardservice.exception.*;
@@ -50,6 +51,9 @@ class CardServiceImplTest {
 
     @Mock
     private CardRepository cardRepository;
+
+    @Mock
+    private com.github.seecret1.cardservice.repository.CardActionRequestRepository cardActionRequests;
 
     @Mock
     private CardMapper cardMapper;
@@ -339,19 +343,11 @@ class CardServiceImplTest {
     }
 
     @Test
-    @DisplayName("Should update status to BLOCKED successfully")
-    void shouldUpdateStatusToBlockedSuccessfully() {
-        card.setStatus(CardStatus.ACTIVE);
-        CardStatus newStatus = CardStatus.BLOCKED;
-        when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
-        when(cardRepository.save(any())).thenReturn(card);
-        when(cardMapper.toDtoResponse(card)).thenReturn(cardResponse);
-
-        CardResponse result = cardService.updateStatus(cardId, newStatus);
-
-        assertThat(result).isNotNull();
-        assertThat(card.getStatus()).isEqualTo(newStatus);
-        verify(cardRepository).save(card);
+    void cannotBlockOrFreezeCardDirectly() {
+        for (CardStatus status : java.util.List.of(CardStatus.BLOCKED, CardStatus.FREEZE)) {
+            assertThatThrownBy(() -> cardService.updateStatus(cardId, status)).hasMessageContaining("400");
+        }
+        verifyNoInteractions(cardRepository);
     }
 
     @Test
@@ -455,7 +451,7 @@ class CardServiceImplTest {
     @Test
     @DisplayName("Should hard delete card")
     void shouldHardDeleteCard() {
-        when(cardRepository.findByIdDeletedOrNot(cardId)).thenReturn(Optional.of(card));
+        when(cardRepository.findByIdIncludingDeletedForUpdate(cardId)).thenReturn(Optional.of(card));
 
         cardService.hardDelete(cardId);
 
@@ -463,9 +459,22 @@ class CardServiceImplTest {
     }
 
     @Test
+    void shouldNotDeleteOrUpdateCardDuringPendingAction() {
+        when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
+        when(cardRepository.findByIdIncludingDeletedForUpdate(cardId)).thenReturn(Optional.of(card));
+        when(cardActionRequests.existsByCardIdAndStatus(cardId, CardActionStatus.PENDING)).thenReturn(true);
+        assertThatThrownBy(() -> cardService.softDelete(userId, cardId)).hasMessageContaining("409");
+        assertThatThrownBy(() -> cardService.hardDelete(cardId)).hasMessageContaining("409");
+        assertThatThrownBy(() -> cardService.updateStatus(cardId, CardStatus.EXPIRED)).hasMessageContaining("409");
+        assertThatThrownBy(() -> cardService.extendCard(cardId, LocalDate.now().plusYears(3))).hasMessageContaining("409");
+        verify(cardRepository, never()).save(any());
+        verify(cardRepository, never()).delete(any(Card.class));
+    }
+
+    @Test
     @DisplayName("Should throw CardNotFoundException when hard deleting non-existing card")
     void shouldThrowExceptionWhenHardDeleteCardNotFound() {
-        when(cardRepository.findByIdDeletedOrNot(cardId)).thenReturn(Optional.empty());
+        when(cardRepository.findByIdIncludingDeletedForUpdate(cardId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> cardService.hardDelete(cardId))
                 .isInstanceOf(CardNotFoundException.class);

@@ -1,10 +1,13 @@
 package com.github.seecret1.invoice_service.kafka.consumer;
 
 import com.github.seecret1.invoice_service.dto.order.OrderInvoiceDto;
+import com.github.seecret1.invoice_service.kafka.producer.OrderMessageKafkaProducerService;
+import com.github.seecret1.invoice_service.service.InvoiceCardActionService;
 import com.github.seecret1.invoice_service.service.process.InvoiceProcessing;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +18,14 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class OrderRequestsConsumer {
 
+    @Value("${app.kafka.card-action-check-results:card-action-check-results}")
+    private String cardActionCheckResults;
+
     private final InvoiceProcessing invoiceProcessingImpl;
+
+    private final InvoiceCardActionService cardActions;
+
+    private final OrderMessageKafkaProducerService messages;
 
     @KafkaListener(
             topics = "${app.kafka.request-topic}",
@@ -24,6 +34,10 @@ public class OrderRequestsConsumer {
     )
     public void listen(ConsumerRecord<String, OrderInvoiceDto> record) {
         OrderInvoiceDto dto = record.value();
+        if (dto.getAction() != null) {
+            messages.sendWithWait(cardActionCheckResults, cardActions.check(dto));
+            return;
+        }
         log.info("Order received: traceId={}, userId={}, productId={}, orderId={}, orderType={}, cardType={}",
                 dto.getTraceId(), dto.getUserId(), dto.getProductId(), dto.getOrderId(),
                 dto.getOrderType(), dto.getProductType());

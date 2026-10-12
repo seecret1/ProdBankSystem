@@ -83,6 +83,12 @@ app:
 
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
+    orders-update-card: orders-update-card
+    invoice-actions-topic: invoice-actions
+    invoice-action-results: invoice-action-results
+    card-action-check-results: card-action-check-results
+    card-action-results: card-action-results
+    card-action-completed: card-action-completed
     orders-debit: orders-debit
     orders-credit: orders-credit
     inner-debit-topic: inner-debit-orders

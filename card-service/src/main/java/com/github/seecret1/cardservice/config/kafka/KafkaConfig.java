@@ -46,6 +46,35 @@ public class KafkaConfig {
     private final ObjectMapper objectMapper;
 
     @Bean
+    public KafkaTemplate<String, com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto> cardActionKafkaTemplate() {
+        return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(getBaseProducerConfig(),
+                new StringSerializer(), new JsonSerializer<>(objectMapper)));
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto>
+            cardActionKafkaListenerContainerFactory() {
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto>();
+        var config = getBaseConsumerConfig(kafkaProperties.getGroupId());
+        config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        factory.setConsumerFactory(getDefaultKafkaConsumerFactory(config,
+                com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto.class));
+        factory.setCommonErrorHandler(new DefaultErrorHandler(new FixedBackOff(5000L, FixedBackOff.UNLIMITED_ATTEMPTS)));
+        return factory;
+    }
+
+    @Bean
+    public org.springframework.kafka.core.KafkaAdmin.NewTopics cardActionTopics(
+            @org.springframework.beans.factory.annotation.Value("${app.kafka.orders-update-card:orders-update-card}") String requests,
+            @org.springframework.beans.factory.annotation.Value("${app.kafka.card-action-results:card-action-results}") String results,
+            @org.springframework.beans.factory.annotation.Value("${app.kafka.card-action-completed:card-action-completed}") String completed) {
+        return new org.springframework.kafka.core.KafkaAdmin.NewTopics(
+                TopicBuilder.name(requests).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build(),
+                TopicBuilder.name(results).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build(),
+                TopicBuilder.name(completed).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build());
+    }
+
+    @Bean
     public NewTopic cardsTopic() {
         return TopicBuilder.name(kafkaProperties.getOrderResponsesTopic())
                 .partitions(kafkaProperties.getPartitions())
