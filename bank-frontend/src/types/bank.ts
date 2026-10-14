@@ -1,5 +1,5 @@
 export type CardType = 'DEBIT' | 'DEBIT_PERSONAL' | 'CREDIT'
-export type CardStatus = 'PENDING' | 'ACTIVE' | 'BLOCKED' | 'EXPIRED' | 'EXTENDED'
+export type CardStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED' | 'FREEZE' | 'EXPIRED' | 'EXTENDED'
 export type InvoiceStatus = 'ACTIVE' | 'FROZEN' | 'CLOSED'
 export type CardReceivingMethod = 'DIGITAL' | 'OFFICE' | 'DELIVERY_COURIER'
 export type PaymentSystem = 'MIR'
