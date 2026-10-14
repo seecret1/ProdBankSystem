@@ -1117,3 +1117,41 @@ a:hover {
     animation: none;
   }
 }
+
+.cards-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.cards-overview > div {
+  border: 1px solid rgba(192, 133, 155, .25);
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+  background: linear-gradient(130deg, rgba(240, 191, 211, .12), transparent);
+}
+.cards-overview strong { display: block; font-size: 2rem; margin-top: .5rem; }
+.card-filters { display: flex; gap: .5rem; flex-wrap: wrap; }
+.card-filter {
+  background: transparent;
+  color: inherit;
+  border: 1px solid rgba(192, 133, 155, .3);
+  border-radius: 2rem;
+  padding: .6rem 1rem;
+  font: inherit;
+  font-size: .875rem;
+}
+.card-filter.is-selected { background: #f2d6e1; color: #452837; border-color: #f2d6e1; }
+.card-filter:focus-visible { outline: 2px solid #b75f83; outline-offset: 3px; }
+.card-status { display: inline-flex; gap: .45rem; align-items: center; padding: .4rem .7rem; border-radius: 2rem; font-size: .8rem; font-weight: 600; }
+.card-status--active { color: #18563c; background: #d9f1e4; }
+.card-status--pending { color: #704a0e; background: #fff0ce; }
+.card-status--rejected { color: #842f48; background: #ffe0e8; }
+.card-status--neutral { color: #414b61; background: #e7ebf2; }
+.card-status-detail { min-height: 7rem; }
+@media (max-width: 575px) {
+  .cards-heading { flex-direction: column; align-items: stretch !important; }
+  .cards-heading > .d-flex { justify-content: space-between; }
+  .cards-overview { gap: .5rem; }
+  .cards-overview > div { padding: .8rem; border-radius: 1rem; }
+  .cards-overview strong { font-size: 1.5rem; }
+}

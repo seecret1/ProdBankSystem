@@ -3,7 +3,7 @@ import type { CardStatus } from '../types/bank'
 const statuses: Record<CardStatus, { label: string; description: string; tone: string }> = {
   PENDING: { label: 'Оформляется', description: 'Заявка проверяется. Для карты с доставкой также нужно назначить курьера и открыть счёт.', tone: 'pending' },
   ACTIVE: { label: 'Активна', description: 'Карта активирована, счёт открыт. Статус карты не означает, что доставка уже завершена.', tone: 'active' },
-  REJECTED: { label: 'Заявка отклонена', description: 'Выпуск не одобрен. Возможны ограничения по счетам или отсутствие свободного курьера. Причина отказа в ответе API не передаётся.', tone: 'rejected' },
+  REJECTED: { label: 'Заявка отклонена', description: 'Выпуск не одобрен. Возможны ограничения по счетам или отсутствие свободного курьера. Точная причина пока недоступна.', tone: 'rejected' },
   BLOCKED: { label: 'Заблокирована', description: 'Операции по карте ограничены.', tone: 'rejected' },
   FREEZE: { label: 'Приостановлена', description: 'Операции по карте временно приостановлены.', tone: 'pending' },
   EXPIRED: { label: 'Срок истёк', description: 'Срок действия карты закончился.', tone: 'neutral' },
