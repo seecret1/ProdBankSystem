@@ -93,7 +93,7 @@ class OrderInvoiceRoutingTest {
     void cardResponseSavesInvoiceAndReturnsRealCardId() {
         properties.setCardsTopic("cards");
         var order = OrderCard.builder().id("order").traceId("trace").cardId("card").status(OrderStatus.PENDING).build();
-        when(orders.findCardById("order")).thenReturn(order);
+        when(cards.findByIdForUpdate("order")).thenReturn(java.util.Optional.of(order));
         var response = response(MessageAuthor.DEBIT);
         service.processingResponseInService(response);
         assertThat(order.getInvoiceId()).isEqualTo("invoice");
@@ -102,5 +102,39 @@ class OrderInvoiceRoutingTest {
         verify(cards).save(order);
         verify(responses).sendWithWait("cards", response);
         verifyNoInteractions(credits);
+    }
+
+    @Test
+    void cardDebtRejectsOrderBeforeDelivery() {
+        var invoice = new com.github.seecret1.order_service.dto.invoice.InvoiceResponse(
+                "invoice", null, null, "N1", "RUB", InvoiceStatus.ACTIVE, new BigDecimal("-1"), false);
+        assertCardCheckRejected(response(MessageAuthor.DEBIT), List.of(invoice));
+    }
+
+    @Test
+    void cardRejectedCheckWithEmptyInvoicesDoesNotContinue() {
+        var message = response(MessageAuthor.DEBIT);
+        message.setStatus(OrderStatus.REJECTED);
+        message.setMessage("Check rejected");
+        assertCardCheckRejected(message, List.of());
+    }
+
+    private void assertCardCheckRejected(BaseMessage message,
+            List<com.github.seecret1.order_service.dto.invoice.InvoiceResponse> checkedInvoices) {
+        properties.setCardsTopic("cards");
+        var order = OrderCard.builder().id("order").traceId("trace").cardId("card")
+                .status(OrderStatus.PENDING).build();
+        when(cards.findByIdForUpdate("order")).thenReturn(java.util.Optional.of(order));
+
+        service.processingInvoice(message, checkedInvoices);
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.REJECTED);
+        assertThat(order.getOrderDelivery()).isNull();
+        verify(cards).save(order);
+        var result = ArgumentCaptor.forClass(BaseMessage.class);
+        verify(responses).sendWithWait(eq("cards"), result.capture());
+        assertThat(result.getValue().getProductId()).isEqualTo("card");
+        assertThat(result.getValue().getStatus()).isEqualTo(OrderStatus.REJECTED);
+        verifyNoInteractions(cardInner, creditInner, invoices);
     }
 }

@@ -108,7 +108,7 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
             }
             else {
                 InvoiceType invoiceType = request.getInvoiceType();
-                var invoice = cardInvoiceService.create(
+                var invoice = cardInvoiceService.createForOrder(
                         new CardInvoiceCreateRequest( //TODO: вынести в маппер
                                 request.getProductId(),
                                 invoiceType,

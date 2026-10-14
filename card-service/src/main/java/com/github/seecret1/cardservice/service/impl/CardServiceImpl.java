@@ -206,6 +206,27 @@ public class CardServiceImpl implements CardService {
             },
             allEntries = true
     )
+    public CardResponse rejectCard(String id) {
+        var card = findCardByIdUseLock(id);
+        if (card.getStatus() == CardStatus.PENDING) {
+            card.setStatus(CardStatus.REJECTED);
+            cardRepository.save(card);
+        } else if (card.getStatus() != CardStatus.REJECTED) {
+            throw new CardException("Card cannot be rejected");
+        }
+        return cardMapper.toYourDtoResponse(card);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    @CacheEvict(value = {
+            "${app.cache.cache-names.cardAll}",
+            "${app.cache.cache-names.cardOnlyNotDeleted}",
+            "${app.cache.cache-names.cardYour}",
+            "${app.cache.cache-names.cardFilter}",
+            "${app.cache.cache-names.cardById}",
+            "${app.cache.cache-names.cardByNumber}"
+    }, allEntries = true)
     public CardResponse create(String userId, CardRequest request) {
         log.info("Creating a user card, userId: {}", userId);
 

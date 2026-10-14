@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -56,7 +57,7 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
     @Override
     public void processingInvoice(BaseMessage message, List<InvoiceResponse> invoiceResponses) {
 
-        if (invoiceResponses.isEmpty()) {
+        if (invoiceResponses.isEmpty() && message.getStatus() != OrderStatus.REJECTED) {
             pushToInnerTopic(message);
             log.debug("Invoice response is empty. Send message with inner topic");
             return;
@@ -65,7 +66,7 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
         String topic = getTopicNameByOrderType(message);
 
         for (var invoice : invoiceResponses) {
-            if (invoice.deleted().equals(Boolean.TRUE)) {
+            if (Boolean.TRUE.equals(invoice.deleted())) {
                 message.setStatus(OrderStatus.REJECTED);
                 message.setMessage("Invoice is deleted");
             }
@@ -80,6 +81,18 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
         }
 
         if (message.getStatus() == OrderStatus.REJECTED) {
+            if (!isCreditOrder(message)) {
+                var order = orderCardRepository.findByIdForUpdate(message.getOrderId())
+                        .orElseThrow(() -> new EntityNotFoundException("Card order not found"));
+                if (!Objects.equals(message.getTraceId(), order.getTraceId())) {
+                    throw new IllegalArgumentException("Card order traceId mismatch");
+                }
+                if (order.getStatus() == OrderStatus.SUCCESS) return;
+                order.setStatus(OrderStatus.REJECTED);
+                order.setComment(message.getMessage());
+                orderCardRepository.save(order);
+                message = orderCardMapper.toMessage(order);
+            }
             orderMessageKafkaProducerService.sendWithWait(topic, message);
             log.debug("Rejected create card. Send message with cards topic");
             return;
@@ -100,13 +113,20 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
         }
         else {
             log.info("Processing card invoice");
-            var order = orderService.findCardById(message.getOrderId());
+            var order = orderCardRepository.findByIdForUpdate(message.getOrderId())
+                    .orElseThrow(() -> new EntityNotFoundException("Card order not found"));
             processCard(message, order);
         }
     }
 
     private void processCard(BaseMessage message, OrderCard order) {
         if (message.getTraceId().equals(order.getTraceId())) {
+            if (order.getStatus() == OrderStatus.REJECTED || order.getStatus() == OrderStatus.ERROR) return;
+            if (order.requiresDelivery() && (order.getOrderDelivery() == null
+                    || !"ASSIGNED".equals(order.getOrderDelivery().getResultStatus()))) {
+                throw new IllegalStateException("Invoice response arrived before courier assignment");
+            }
+            order.setStatus(message.getStatus());
             order.setInvoiceId(message.getProductId());
             orderCardRepository.save(order);
             message.setData(orderCardMapper.toResponse(order));

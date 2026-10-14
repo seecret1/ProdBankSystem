@@ -70,10 +70,15 @@ class CardOrderCreationTest {
             case DEBIT_PERSONAL -> InvoiceType.DEBIT_PERSONAL;
             case CREDIT -> InvoiceType.CREDIT;
         };
+        if (method == CardReceivingMethod.DELIVERY_COURIER
+                || (method == CardReceivingMethod.OFFICE && type == CardType.DEBIT_PERSONAL)) {
+            verifyNoInteractions(invoices);
+        } else {
         verify(invoices).sendWithWaitToInvoiceTopic(argThat(dto -> dto.getProductId().equals("card")
                 && dto.getProductType().equals(type.name())
                 && dto.getInvoiceType() == expectedInvoiceType
                 && dto.getOrderId().equals("order")));
+        }
         verify(repository).save(order);
         if (method == CardReceivingMethod.DELIVERY_COURIER) {
             verify(delivery).processDeliveryCourierMethod(eq(order), any(OrderCardDto.class),

@@ -70,7 +70,7 @@ app:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
     topic: delivery
     retry-topic: delivery-retry
-    orders-topic: orders
+    orders-topic: delivery-results
     group-id: delivery-group-id
     retry-group-id: delivery-retry-group-id
     dlt-topic: delivery.DLT

@@ -39,6 +39,15 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class KafkaConfig {
 
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, BaseMessage> deliveryResultKafkaListenerContainerFactory(
+            ConsumerFactory<String, BaseMessage> consumerFactory) {
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, BaseMessage>();
+        factory.setConsumerFactory(consumerFactory);
+        factory.setCommonErrorHandler(new DefaultErrorHandler(new FixedBackOff(5000L, FixedBackOff.UNLIMITED_ATTEMPTS)));
+        return factory;
+    }
+
     private final KafkaProperties kafkaProperties;
 
     private final RetryProperties retryProperties;

@@ -3,6 +3,7 @@ package com.github.seecret1.delivery_service.service.impl;
 import com.github.seecret1.delivery_service.dto.CourierDto;
 import com.github.seecret1.delivery_service.entity.Courier;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
+import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
 import com.github.seecret1.delivery_service.mapper.CourierMapper;
 import com.github.seecret1.delivery_service.repository.CourierRepository;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
@@ -113,8 +114,8 @@ class CourierServiceImplTest {
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> courierService.findAvailable())
-                .isInstanceOf(DeliveryException.class)
-                .hasMessageContaining("No available couriers");
+                .isInstanceOf(NotActiveCouriers.class)
+                .hasMessageContaining("попробуйте позже");
     }
 
     @Test
@@ -132,12 +133,12 @@ class CourierServiceImplTest {
     }
 
     @Test
-    @DisplayName("Should return null when assigning with no available courier")
-    void shouldReturnNullWhenAssigningWithNoAvailableCourier() {
+    @DisplayName("Should reject assignment when no courier is available")
+    void shouldRejectAssignmentWhenNoCourierAvailable() {
         when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
                 .thenReturn(Optional.empty());
 
-        assertThat(courierService.assignFirstAvailable()).isNull();
+        assertThatThrownBy(() -> courierService.assignFirstAvailable()).isInstanceOf(NotActiveCouriers.class);
     }
 
     @Test

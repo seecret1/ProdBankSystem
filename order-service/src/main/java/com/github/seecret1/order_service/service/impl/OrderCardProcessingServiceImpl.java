@@ -5,6 +5,7 @@ import com.github.seecret1.order_service.dto.card.OrderCardDto;
 import com.github.seecret1.order_service.dto.office.OfficeResponse;
 import com.github.seecret1.order_service.dto.user.PersonInfo;
 import com.github.seecret1.order_service.entity.OrderCard;
+import com.github.seecret1.order_service.entity.enums.CardReceivingMethod;
 import com.github.seecret1.order_service.entity.enums.CardType;
 import com.github.seecret1.order_service.entity.enums.InvoiceType;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;

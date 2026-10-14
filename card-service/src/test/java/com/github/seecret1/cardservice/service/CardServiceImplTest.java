@@ -319,6 +319,35 @@ class CardServiceImplTest {
     }
 
     @Test
+    void shouldRejectPendingCardIdempotently() {
+        when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
+        cardService.rejectCard(cardId);
+        cardService.rejectCard(cardId);
+        assertThat(card.getStatus()).isEqualTo(CardStatus.REJECTED);
+        assertThat(card.getInvoiceId()).isNull();
+        verify(cardRepository, times(1)).save(card);
+    }
+
+    @Test
+    void shouldNotActivateRejectedCard() {
+        card.setStatus(CardStatus.REJECTED);
+        when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
+        assertThatThrownBy(() -> cardService.activateCard(cardId, "invoice"))
+                .isInstanceOf(CardException.class);
+        assertThat(card.getStatus()).isEqualTo(CardStatus.REJECTED);
+        verify(cardRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldNotRejectActiveCard() {
+        card.setStatus(CardStatus.ACTIVE);
+        when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
+        assertThatThrownBy(() -> cardService.rejectCard(cardId)).isInstanceOf(CardException.class);
+        assertThat(card.getStatus()).isEqualTo(CardStatus.ACTIVE);
+        verify(cardRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("Should return same card if already ACTIVE")
     void shouldReturnSameCardIfAlreadyActive() {
         card.setStatus(CardStatus.ACTIVE);

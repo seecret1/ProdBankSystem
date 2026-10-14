@@ -11,6 +11,10 @@ import java.util.Optional;
 public interface OrderCardRepository extends JpaRepository<OrderCard, String> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from OrderCard o where o.id = :id and o.deleted = false")
+    Optional<OrderCard> findByIdForUpdate(String id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from OrderCard o where o.cardId = :cardId and o.deleted = false")
     Optional<OrderCard> findByCardIdForUpdate(String cardId);
 

@@ -68,7 +68,7 @@ public class OrderCardDeliveryProcessingImpl implements OrderCardDeliveryService
         } else {
             orderCardMapper.updateOrderCardDelivery(order.getOrderDelivery(), orderDeliveryDto);
         }
-        order.setStatus(OrderStatus.SUCCESS);
+        order.setStatus(OrderStatus.PENDING);
         orderCardRepository.save(order);
 
         deliveryKafkaProducerService.sendRequestWithWait(orderDeliveryDto);

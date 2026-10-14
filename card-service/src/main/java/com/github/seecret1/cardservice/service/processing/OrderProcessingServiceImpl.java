@@ -45,6 +45,7 @@ public class OrderProcessingServiceImpl implements OrderProcessingService {
                 break;
 
             case REJECTED:
+                service.rejectCard(cardId);
                 sendNotification();
                 break;
 

@@ -15,6 +15,8 @@ public class DeliveryRetryConsumer {
 
     private final DeliveryService deliveryService;
 
+    private final com.github.seecret1.delivery_service.kafka.producer.DeliveryKafkaProducerService producer;
+
     @KafkaListener(
             topics = "${app.kafka.retry-topic}",
             groupId = "${app.kafka.retry-group-id}",
@@ -27,7 +29,7 @@ public class DeliveryRetryConsumer {
         log.info("Retry delivery received: traceId={}, topic={}, partition={}, offset={}",
                 dto.getTraceId(), event.topic(), event.partition(), event.offset());
         try {
-            deliveryService.create(dto);
+            producer.sendWithWait(deliveryService.create(dto));
             log.info("Retry processed successfully: traceId={}", dto.getTraceId());
         } catch (Exception ex) {
             log.error("Retry processing failed for traceId={}, will be sent to DLT", dto.getTraceId(), ex);

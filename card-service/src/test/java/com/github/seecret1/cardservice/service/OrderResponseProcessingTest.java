@@ -38,6 +38,14 @@ class OrderResponseProcessingTest {
     @Test
     void rejectionWithInvoiceListDoesNotTryToParseItAsCreatedInvoice() {
         service.orderProcessing(message(OrderStatus.REJECTED, List.of(Map.of("id", "old-invoice"))));
-        verifyNoInteractions(cards);
+        verify(cards).rejectCard("card");
+        verifyNoMoreInteractions(cards);
+    }
+
+    @Test
+    void noCourierRejectionRejectsCard() {
+        service.orderProcessing(message(OrderStatus.REJECTED, Map.of("status", "NOT_COURIER")));
+        verify(cards).rejectCard("card");
+        verifyNoMoreInteractions(cards);
     }
 }

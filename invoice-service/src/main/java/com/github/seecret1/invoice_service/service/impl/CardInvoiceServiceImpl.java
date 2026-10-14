@@ -117,6 +117,25 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public CardInvoiceResponse createForOrder(CardInvoiceCreateRequest request) {
+        var existing = cardInvoiceRepository.findByCardId(request.cardId());
+        if (existing.isPresent()) {
+            var invoice = existing.get();
+            if (!java.util.Objects.equals(invoice.getUserId(), request.userId())
+                    || invoice.getInvoiceType() != request.invoiceType()
+                    || !java.util.Objects.equals(invoice.getCurrency(), request.currency())
+                    || !Boolean.FALSE.equals(invoice.getDeleted())) {
+                throw new InvoiceAlreadyExistsException("Existing invoice does not match card order: " + request.cardId());
+            }
+            log.debug("Reuse invoice for repeated card order: cardId={}, invoiceId={}",
+                    request.cardId(), invoice.getId());
+            return cardInvoiceMapper.toResponse(invoice);
+        }
+        return cardInvoiceMapper.toResponse(generateCardInvoice(request));
+    }
+
+    @Override
     @Transactional
     public void hardDelete(String id) {
         log.info("Hard delete invoice by id: {}", id);

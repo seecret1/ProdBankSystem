@@ -34,7 +34,7 @@ import static org.mockito.Mockito.*;
 class DeliveryTransactionTest {
 
     @Test
-    void commitsCreatedDeliveryWhenNoCourierIsAvailable() {
+    void commitsNotCourierDeliveryAndRejectedResultWhenNoCourierIsAvailable() {
         try (var context = new AnnotationConfigApplicationContext(Config.class)) {
             var jdbc = context.getBean(JdbcTemplate.class);
             jdbc.execute("create table saved_delivery (status varchar(32))");
@@ -54,11 +54,12 @@ class DeliveryTransactionTest {
                 return saved;
             });
 
-            context.getBean(DeliveryService.class).create(event);
+            var result = context.getBean(DeliveryService.class).create(event);
+            assertThat(result.getStatus()).isEqualTo(com.github.seecret1.delivery_service.entity.enums.OrderStatus.REJECTED);
 
             assertThat(delivery.getCourier()).isNull();
             assertThat(jdbc.queryForObject("select status from saved_delivery", String.class))
-                    .isEqualTo(DeliveryStatus.CREATED.name());
+                    .isEqualTo(DeliveryStatus.NOT_COURIER.name());
         }
     }
 

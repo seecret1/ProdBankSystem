@@ -19,6 +19,11 @@ import java.math.BigDecimal;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class OrderCard extends BaseOrderEntity {
 
+    public boolean requiresDelivery() {
+        return cardReceivingMethod == CardReceivingMethod.DELIVERY_COURIER
+                || (cardReceivingMethod == CardReceivingMethod.OFFICE && cardType == CardType.DEBIT_PERSONAL);
+    }
+
     @Column(name = "card_id", nullable = false)
     String cardId;
 

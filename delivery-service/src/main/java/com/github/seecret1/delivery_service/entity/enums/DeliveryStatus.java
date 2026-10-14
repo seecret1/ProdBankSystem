@@ -14,5 +14,7 @@ public enum DeliveryStatus {
 
     FAILED,
 
-    CANCELLED
+    CANCELLED,
+
+    NOT_COURIER
 }

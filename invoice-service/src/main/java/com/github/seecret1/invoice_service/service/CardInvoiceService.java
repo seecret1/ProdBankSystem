@@ -23,6 +23,8 @@ public interface CardInvoiceService {
 
     CardInvoiceResponse create(CardInvoiceCreateRequest request);
 
+    CardInvoiceResponse createForOrder(CardInvoiceCreateRequest request);
+
     void softDelete(String id, String deletedBy);
 
     void hardDelete(String id);

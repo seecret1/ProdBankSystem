@@ -15,6 +15,8 @@ public class DeliveryOrderConsumer {
 
     private final DeliveryService deliveryService;
 
+    private final com.github.seecret1.delivery_service.kafka.producer.DeliveryKafkaProducerService producer;
+
     @KafkaListener(
             topics = "${app.kafka.topic}",
             groupId = "${app.kafka.group-id}",
@@ -29,7 +31,7 @@ public class DeliveryOrderConsumer {
         log.debug("Message details: partition={}, offset={}, timestamp={}", 
                 event.partition(), event.offset(), event.timestamp());
         try {
-            deliveryService.create(dto);
+            producer.sendWithWait(deliveryService.create(dto));
             log.info("Order delivery processed successfully: traceId={}", dto.getTraceId());
         } catch (Exception ex) {
             log.error("Order delivery processing failed: traceId={}, sending to retry topic", dto.getTraceId(), ex);

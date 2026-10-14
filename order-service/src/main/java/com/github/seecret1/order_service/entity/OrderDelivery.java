@@ -21,6 +21,9 @@ public class OrderDelivery {
     @GeneratedValue(strategy = GenerationType.UUID)
     String id;
 
+    @Column(name = "result_status")
+    String resultStatus;
+
     @Column(name = "planned_delivery_time", nullable = false)
     Instant plannedDeliveryTime;
 
