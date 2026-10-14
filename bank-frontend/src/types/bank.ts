@@ -1,0 +1,143 @@
+export type CardType = 'DEBIT' | 'DEBIT_PERSONAL' | 'CREDIT'
+export type CardStatus = 'PENDING' | 'ACTIVE' | 'BLOCKED' | 'EXPIRED' | 'EXTENDED'
+export type InvoiceStatus = 'ACTIVE' | 'FROZEN' | 'CLOSED'
+export type CardReceivingMethod = 'DIGITAL' | 'OFFICE' | 'DELIVERY_COURIER'
+export type PaymentSystem = 'MIR'
+export type CreditType = 'CASH'
+export type CreditStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'ERROR'
+export type PaymentType = 'TRANSFER' | 'CARD_PAYMENT' | 'CREDIT_PAYMENT'
+export type UserStatus = 'PENDING_PROFILE' | 'ACTIVE' | 'INACTIVE' | 'BLOCKED'
+
+export interface JwtAuthenticationDto {
+  token: string
+  refreshToken: string
+}
+
+export interface SignInByEmailRequest {
+  email: string
+  password: string
+}
+
+export interface SignInByUsernameRequest {
+  username: string
+  password: string
+}
+
+export interface SignUpRequest {
+  username: string
+  email: string
+  password: string
+  confirmPassword: string
+  firstName: string
+  lastName: string
+  middleName?: string
+  birthDate: string
+}
+
+export interface BankCard {
+  number: string
+  type: CardType
+  paymentSystem: PaymentSystem
+  dateActivation: string
+  dateExpiry: string
+  status: CardStatus
+  userId?: string
+  balance?: number
+  currency?: string
+  holder?: string
+}
+
+export interface CurrentUserResponse {
+  id: string
+  username: string
+  status: UserStatus
+  email: string
+  firstName: string
+  lastName: string
+  middleName?: string
+  birthDate: string
+  role: 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_MANAGER'
+}
+
+export interface AddressRequest {
+  address: string
+  zipCode: string
+  city: string
+  countryCode: string
+}
+
+export interface IndividualRequest {
+  passportNumber: string
+  phoneNumber: string
+  address: AddressRequest
+}
+
+export interface CardDeliveryRequest {
+  plannedDeliveryTime: string
+  address: AddressRequest
+}
+
+export interface PageResponse<T> {
+  totalElements: number
+  totalPages: number
+  data: T[]
+}
+
+export interface CardCreateRequest {
+  type: CardType
+  paymentSystem: PaymentSystem
+  currency: string
+  balance: number
+  receivingMethod: CardReceivingMethod
+  cardDeliveryRequest?: CardDeliveryRequest
+  comment?: string
+}
+
+export interface CreditCreateRequest {
+  creditType: CreditType
+  creditLimit: number
+  currency: string
+  comment?: string
+}
+
+export interface CreditResponse {
+  id: string
+  status: CreditStatus
+  creditType: CreditType
+  currency: string
+  creditLimit: number
+  availableCredit: number
+  usedAmount: number
+}
+
+export interface PaymentRequest {
+  sourceInvoiceId: string
+  destinationInvoiceId: string
+  amount: number
+  type: PaymentType
+  currency: string
+}
+
+export interface PaymentResponse extends PaymentRequest {
+  id: string
+}
+
+export interface BankAccount {
+  id: string
+  name: string
+  invoiceNumber: string
+  currency: string
+  status: InvoiceStatus
+  balance: number
+  cardId?: string
+}
+
+export interface Operation {
+  id: string
+  title: string
+  category: string
+  amount: number
+  currency: string
+  date: string
+  direction: 'in' | 'out'
+}

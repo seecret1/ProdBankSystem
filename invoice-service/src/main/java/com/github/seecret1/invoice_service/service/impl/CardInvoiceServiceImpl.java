@@ -2,12 +2,10 @@ package com.github.seecret1.invoice_service.service.impl;
 
 import com.github.seecret1.common.dto.PageResponse;
 import com.github.seecret1.common.model.PageModel;
-import com.github.seecret1.invoice_service.config.SpendingAndFreeLimitsConfig;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
 import com.github.seecret1.invoice_service.dto.response.OperationResponse;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
-import com.github.seecret1.invoice_service.entity.enums.CardType;
 import com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException;
 import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
 import com.github.seecret1.invoice_service.mapper.CardInvoiceMapper;
@@ -29,8 +27,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class CardInvoiceServiceImpl implements CardInvoiceService {
-
-    private final SpendingAndFreeLimitsConfig spendingAndFreeLimitsConfig;
 
     private final InvoiceEntityService invoiceEntityService;
 
@@ -118,6 +114,25 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
         invoice.softDelete(author);
         cardInvoiceRepository.save(invoice);
         log.info("Soft delete successful for id: {} by {}", id, author);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public CardInvoiceResponse createForOrder(CardInvoiceCreateRequest request) {
+        var existing = cardInvoiceRepository.findByCardId(request.cardId());
+        if (existing.isPresent()) {
+            var invoice = existing.get();
+            if (!java.util.Objects.equals(invoice.getUserId(), request.userId())
+                    || invoice.getInvoiceType() != request.invoiceType()
+                    || !java.util.Objects.equals(invoice.getCurrency(), request.currency())
+                    || !Boolean.FALSE.equals(invoice.getDeleted())) {
+                throw new InvoiceAlreadyExistsException("Existing invoice does not match card order: " + request.cardId());
+            }
+            log.debug("Reuse invoice for repeated card order: cardId={}, invoiceId={}",
+                    request.cardId(), invoice.getId());
+            return cardInvoiceMapper.toResponse(invoice);
+        }
+        return cardInvoiceMapper.toResponse(generateCardInvoice(request));
     }
 
     @Override

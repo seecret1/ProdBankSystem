@@ -1,38 +1,48 @@
 package com.github.seecret1.cardservice.dto.request;
 
 import com.github.seecret1.cardservice.dto.order.CardReceivingMethod;
-import com.github.seecret1.cardservice.entity.enums.CardType;
-import jakarta.validation.constraints.*;
+import com.github.seecret1.cardservice.entity.enums.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 
 public record CardRequest (
-
-    @NotBlank(message = "Card number must be set!")
-    @Size(min = 16, max = 16, message = "The card number must contain 16 characters")
-    String number,
 
     @NotNull(message = "Card type must be set!")
     CardType type,
 
-    @NotNull(message = "Date activation must be set!")
-    LocalDate dateActivation,
+    @NotNull(message = "Payment system must be set!")
+    PaymentSystem paymentSystem,
 
-    @NotNull(message = "Date expiry must be set!")
-    LocalDate dateExpiry,
-
+    @NotBlank(message = "Currency must be set!")
+    @Pattern(regexp = "[A-Z]{3}", message = "Currency must be a three-letter ISO code")
     String currency,
 
+    @NotNull(message = "Balance must be set!")
     @PositiveOrZero(message = "Balance can't be negative value!")
     BigDecimal balance,
 
     @NotNull(message = "Receiving method must be set!")
     CardReceivingMethod receivingMethod,
 
+    @Valid
     CardDeliveryRequest cardDeliveryRequest,
 
     @Size(max = 255, message = "Max size message in {max} symbols")
     String comment
 
-) { }
+) {
+
+    @AssertTrue(message = "Delivery request must be set for courier delivery and personal cards")
+    public boolean isDeliveryRequestValid() {
+        boolean deliveryRequired = receivingMethod == CardReceivingMethod.DELIVERY_COURIER
+                || type == CardType.DEBIT_PERSONAL;
+        return !deliveryRequired || cardDeliveryRequest != null;
+    }
+}

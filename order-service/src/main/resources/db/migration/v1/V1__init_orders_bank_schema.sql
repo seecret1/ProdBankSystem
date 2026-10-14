@@ -49,7 +49,7 @@ CREATE TABLE order_bank.orders_card
     updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT (now() AT TIME ZONE 'utc'),
     deleted_at TIMESTAMP WITHOUT TIME ZONE,
     deleted_by VARCHAR(128),
-    comment VARCHAR(255) NOT NULL,
+    comment VARCHAR(255),
     card_id VARCHAR NOT NULL,
     card_type VARCHAR(20) NOT NULL,
     invoice_id VARCHAR UNIQUE,
@@ -58,3 +58,28 @@ CREATE TABLE order_bank.orders_card
     currency VARCHAR,
     balance NUMERIC(18, 4)
 );
+
+CREATE INDEX orders_card_trace_id_idx ON order_bank.orders_card(trace_id);
+
+CREATE TABLE order_bank.orders_credit
+(
+    id VARCHAR PRIMARY KEY DEFAULT uuid_generate_v4(),
+    trace_id VARCHAR(255) NOT NULL,
+    user_id VARCHAR(255) NOT NULL,
+    status VARCHAR(15) NOT NULL,
+    deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    request_timestamp TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE,
+    deleted_at TIMESTAMP WITH TIME ZONE,
+    deleted_by VARCHAR(255),
+    comment VARCHAR(255),
+    credit_id VARCHAR(255) NOT NULL,
+    credit_type VARCHAR(20) NOT NULL,
+    credit_limit NUMERIC(18, 4) NOT NULL,
+    invoice_id VARCHAR(255) UNIQUE,
+    currency VARCHAR(255),
+    balance NUMERIC(18, 4)
+);
+
+CREATE INDEX orders_credit_trace_id_idx ON order_bank.orders_credit(trace_id);

@@ -22,13 +22,19 @@ public class OrderProcessingServiceImpl implements OrderProcessingService {
     public void orderProcessing(BaseMessage order) {
         String cardId = order.getProductId();
         OrderStatus status = order.getStatus();
-        OrderCardResponse orderCardResponse = objectMapper.convertValue(order.getData(), OrderCardResponse.class);
-        log.info("Order Card Response: {}", orderCardResponse);
 
         log.info("Processing order with status: {} for card: {}", status, cardId);
 
         switch (status) {
             case SUCCESS:
+                OrderCardResponse orderCardResponse = objectMapper.convertValue(
+                        order.getData(),
+                        OrderCardResponse.class
+                );
+                if (orderCardResponse.getInvoiceId() == null || orderCardResponse.getInvoiceId().isBlank()) {
+                    throw new IllegalArgumentException("Successful card order must contain invoiceId");
+                }
+                log.info("Order Card Response: {}", orderCardResponse);
                 service.activateCard(cardId, orderCardResponse.getInvoiceId());
                 sendNotification();
                 break;
@@ -39,6 +45,7 @@ public class OrderProcessingServiceImpl implements OrderProcessingService {
                 break;
 
             case REJECTED:
+                service.rejectCard(cardId);
                 sendNotification();
                 break;
 

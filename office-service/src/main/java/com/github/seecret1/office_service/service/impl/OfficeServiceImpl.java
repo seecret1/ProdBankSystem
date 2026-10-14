@@ -100,9 +100,9 @@ public class OfficeServiceImpl implements OfficeService {
 
         var office = officeMapper.toEntity(request);
         office.setOwnerId(userId);
-        officeRepository.save(office);
-        log.debug("Office successfully created");
-        return officeMapper.toFullDto(office);
+        var savedOffice = officeRepository.saveAndFlush(office);
+        log.debug("Office successfully created: ID={}", savedOffice.getId());
+        return officeMapper.toFullDto(savedOffice);
     }
 
     // TODO: заменить на работу с Kafka и работой с order-service

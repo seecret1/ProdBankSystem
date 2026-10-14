@@ -3,6 +3,7 @@ package com.github.seecret1.delivery_service.service.impl;
 import com.github.seecret1.delivery_service.dto.CourierDto;
 import com.github.seecret1.delivery_service.entity.Courier;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
+import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
 import com.github.seecret1.delivery_service.mapper.CourierMapper;
 import com.github.seecret1.delivery_service.repository.CourierRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
@@ -49,18 +50,18 @@ public class CourierServiceImpl implements CourierService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public CourierDto findAvailable() {
         return courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc()
                 .map(courierMapper::toDto)
-                .orElseThrow(() -> new DeliveryException("No available couriers"));
+                .orElseThrow(NotActiveCouriers::new);
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = NotActiveCouriers.class)
     public Courier assignFirstAvailable() {
         var courier = courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc()
-                .orElseThrow(() -> new DeliveryException("No available couriers"));
+                .orElseThrow(NotActiveCouriers::new);
         courier.setBusy(true);
         return courier;
     }

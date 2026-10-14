@@ -15,6 +15,7 @@ CREATE TABLE card_bank_history.cards_history
     deleted_at TIMESTAMP WITHOUT TIME ZONE DEFAULT (now() AT TIME ZONE 'utc'),
     number VARCHAR(19) UNIQUE NOT NULL,
     number_hash VARCHAR(128) NOT NULL,
+    payment_system VARCHAR(20) NOT NULL,
     type VARCHAR(20) NOT NULL,
     date_activation DATE NOT NULL,
     date_expiry DATE NOT NULL,
@@ -24,3 +25,5 @@ CREATE TABLE card_bank_history.cards_history
 
     CONSTRAINT fk_cards_history_rev FOREIGN KEY (rev) REFERENCES card_bank_history.revinfo (rev)
 );
+
+ALTER TABLE card_bank_history.cards_history ADD CONSTRAINT chk_cards_history_payment_system CHECK (payment_system = 'MIR');

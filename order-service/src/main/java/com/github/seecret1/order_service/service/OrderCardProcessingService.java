@@ -1,8 +1,8 @@
 package com.github.seecret1.order_service.service;
 
-import com.github.seecret1.order_service.dto.card.OrderCardDto;
+import com.github.seecret1.order_service.dto.OrderDto;
 
-public interface OrderCardProcessingService {
+public interface OrderCardProcessingService<T extends OrderDto> {
 
-    void createOrder(OrderCardDto event);
+    void createOrder(T event);
 }

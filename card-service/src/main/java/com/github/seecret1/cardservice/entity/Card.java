@@ -3,6 +3,7 @@ package com.github.seecret1.cardservice.entity;
 import com.github.seecret1.cardservice.converter.CardNumberConverter;
 import com.github.seecret1.cardservice.entity.enums.CardStatus;
 import com.github.seecret1.cardservice.entity.enums.CardType;
+import com.github.seecret1.cardservice.entity.enums.PaymentSystem;
 import com.github.seecret1.common.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -12,7 +13,6 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
 import java.io.Serializable;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -33,6 +33,10 @@ public class Card extends BaseEntity implements Serializable {
 
     @Enumerated(EnumType.STRING)
     private CardType type;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private PaymentSystem paymentSystem;
 
     private LocalDate dateActivation;
 

@@ -62,7 +62,7 @@ dependencies {
 	testCompileOnly("org.projectlombok:lombok")
 	testAnnotationProcessor("org.projectlombok:lombok")
 
-	compileOnly("org.mapstruct:mapstruct:${versions["mapstructVersion"]}")
+	implementation("org.mapstruct:mapstruct:${versions["mapstructVersion"]}")
 	annotationProcessor("org.mapstruct:mapstruct-processor:${versions["mapstructVersion"]}")
 
 	implementation("org.postgresql:postgresql")

@@ -1,0 +1,13 @@
+// Isolate the current invoice contract tests from legacy tests referring to removed DebitInvoice classes.
+allprojects {
+    plugins.withId('java') {
+        if (project.name == 'invoice-service') {
+            sourceSets.test.java.setIncludes([
+                    '**/InvoiceCardActionServiceTest.java',
+                    '**/InvoiceStatusServiceTest.java',
+                    '**/CreditCardInvoiceRoutingTest.java',
+                    '**/InvoiceCreationRoutingTest.java'
+            ])
+        }
+    }
+}

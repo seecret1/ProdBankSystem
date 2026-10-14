@@ -17,12 +17,16 @@ public class AddressManualMapper {
 
     public Address toAddress(AddressRequest request) {
         var address = new Address();
+        updateAddress(address, request);
+        address.setDeleted(false);
+        return address;
+    }
+
+    public void updateAddress(Address address, AddressRequest request) {
         address.setAddress(request.address());
         address.setZipCode(request.zipCode());
         address.setCity(request.city());
         address.setCountry(toCountry(request.countryCode()));
-        address.setDeleted(false);
-        return address;
     }
 
     public Country toCountry(String countryCode) {

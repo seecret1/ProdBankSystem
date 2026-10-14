@@ -1,0 +1,7 @@
+CREATE SEQUENCE card_bank.card_number_seq
+    START WITH 1
+    INCREMENT BY 1
+    MINVALUE 1
+    MAXVALUE 99999999999
+    NO CYCLE
+    CACHE 50;

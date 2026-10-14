@@ -1,6 +1,6 @@
 package com.github.seecret1.invoice_service.dto.request;
 
-import com.github.seecret1.invoice_service.entity.enums.CardType;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -11,8 +11,8 @@ public record CardInvoiceCreateRequest(
         @Size(max = 120, message = "cardId max size is 120")
         String cardId,
 
-        @NotNull(message = "cardType must be set")
-        CardType cardType,
+        @NotNull(message = "invoiceType must be set")
+        InvoiceType invoiceType,
 
         @NotBlank(message = "userId must be set")
         @Size(max = 120, message = "userId max size is 120")

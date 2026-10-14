@@ -40,9 +40,6 @@ public class OrderCardDeliveryProcessingImpl implements OrderCardDeliveryService
     ) {
         var mainOffice = officeServiceFeignClient.findMainOfficeNearestByCity(); //TODO: исправить (это лишний запрос)
 
-        order.setStatus(OrderStatus.SUCCESS);
-        orderCardRepository.save(order);
-
         log.info("Order: {}", order);
         log.info("Request in Delivery: {} and ReceivingMethod: {}", event.getDeliveryRequest(), event.getCardReceivingMethod());
 
@@ -62,14 +59,17 @@ public class OrderCardDeliveryProcessingImpl implements OrderCardDeliveryService
                 .plannedDeliveryTime(event.getDeliveryRequest().plannedDeliveryTime())
                 .build();
 
-        var orderCardDelivery = orderCardMapper.toOrderCardDelivery(
-                orderDeliveryDto
-        );
-        order.setOrderDelivery(orderCardDelivery);
-
         if (office) {
             orderDeliveryDto.setOfficeId(mainOffice.id());
         }
+
+        if (order.getOrderDelivery() == null) {
+            order.setOrderDelivery(orderCardMapper.toOrderCardDelivery(orderDeliveryDto));
+        } else {
+            orderCardMapper.updateOrderCardDelivery(order.getOrderDelivery(), orderDeliveryDto);
+        }
+        order.setStatus(OrderStatus.PENDING);
+        orderCardRepository.save(order);
 
         deliveryKafkaProducerService.sendRequestWithWait(orderDeliveryDto);
         return order;

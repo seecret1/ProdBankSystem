@@ -62,6 +62,8 @@ class DeliveryServiceImplTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(courierService.assignFirstAvailable())
+                .thenReturn(DeliveryTestDataFactory.defaultCourier());
         orderDto = DeliveryTestDataFactory.validOrderCardDeliveryDto();
         recipient = DeliveryTestDataFactory.defaultRecipient();
         cardDelivery = DeliveryTestDataFactory.defaultCardDelivery(recipient);
@@ -275,24 +277,33 @@ class DeliveryServiceImplTest {
     }
 
     @Test
-    @DisplayName("Should keep delivery CREATED when no courier is available")
-    void shouldKeepDeliveryCreatedWhenNoCourierAvailable() {
+    @DisplayName("Should save NOT_COURIER delivery and reject order when no courier is available")
+    void shouldSaveDeliveryAndRejectOrderWhenNoCourierAvailable() {
         var addressPair = DeliveryTestDataFactory.defaultAddressPair();
 
         when(addressProcessed.processOriginalAndDestinationAddresses(any(), any())).thenReturn(addressPair);
         when(recipientProcessed.processDelivery(orderDto)).thenReturn(recipient);
         when(deliveryMapper.toEntity(any(), any(), any(), any())).thenReturn(cardDelivery);
         when(courierService.assignFirstAvailable())
-                .thenThrow(new DeliveryException("No available couriers"));
-        when(deliveryRepository.save(cardDelivery)).thenReturn(cardDelivery);
+                .thenThrow(new com.github.seecret1.delivery_service.exception.NotActiveCouriers());
         when(deliveryMapper.toMessage(cardDelivery, TRACE_ID)).thenReturn(baseMessage);
 
-        BaseMessage result = deliveryService.create(orderDto);
-
-        assertThat(result.getStatus()).isEqualTo(OrderStatus.SUCCESS);
+        var result = deliveryService.create(orderDto);
+        assertThat(result.getStatus()).isEqualTo(OrderStatus.REJECTED);
         assertThat(cardDelivery.getCourier()).isNull();
-        assertThat(cardDelivery.getStatus()).isEqualTo(DeliveryStatus.CREATED);
+        assertThat(cardDelivery.getStatus()).isEqualTo(DeliveryStatus.NOT_COURIER);
         verify(deliveryRepository).save(cardDelivery);
+    }
+
+    @Test
+    void duplicateRejectedRequestReturnsSameDeliveryWithoutAssigningAnotherCourier() {
+        cardDelivery.setStatus(DeliveryStatus.NOT_COURIER);
+        when(deliveryRepository.findByTraceId(TRACE_ID)).thenReturn(java.util.Optional.of(cardDelivery));
+        when(deliveryMapper.toMessage(cardDelivery, TRACE_ID)).thenReturn(baseMessage);
+        var result = deliveryService.create(orderDto);
+        assertThat(result.getStatus()).isEqualTo(OrderStatus.REJECTED);
+        verify(courierService, never()).assignFirstAvailable();
+        verify(deliveryRepository, never()).save(any());
     }
 
     @Test

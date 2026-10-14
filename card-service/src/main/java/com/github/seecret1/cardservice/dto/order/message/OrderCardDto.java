@@ -34,8 +34,11 @@ public class OrderCardDto extends OrderDto {
         if (userId.isBlank() || cardId.isBlank() || traceId.isBlank()) {
             throw new ValidationException("Ids must not be blank");
         }
-        if (cardType == null || orderType == null) {
+        if (cardType == null || orderType == null || cardReceivingMethod == null) {
             throw new ValidationException("Must not be null fields");
+        }
+        if (currency == null || currency.isBlank() || balance == null || balance.signum() < 0) {
+            throw new ValidationException("Currency and non-negative balance must be set");
         }
         if ((cardReceivingMethod == CardReceivingMethod.DELIVERY_COURIER || cardType == CardType.DEBIT_PERSONAL)
                 && (deliveryRequest == null || deliveryRequest.address() == null)) {

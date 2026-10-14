@@ -30,6 +30,7 @@ public class DeliveryMapper {
             Address destinationAddress
     ) {
         return CardDelivery.builder()
+                .traceId(dto.getTraceId())
                 .orderId(dto.getOrderId())
                 .recipient(recipient)
                 .originAddress(originalAddress)
@@ -44,6 +45,7 @@ public class DeliveryMapper {
     public DeliveryResponse toResponse(CardDelivery cardDelivery, RecipientDto recipient) {
         Courier courier = cardDelivery.getCourier();
         return DeliveryResponse.builder()
+                .status(cardDelivery.getStatus())
                 .courierId(courier != null ? courier.getId() : null)
                 .recipient(recipient)
                 .courierContactPhone(courier != null ? courier.getContactPhone() : null)

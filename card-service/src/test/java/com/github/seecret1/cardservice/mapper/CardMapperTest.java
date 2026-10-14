@@ -1,13 +1,15 @@
 package com.github.seecret1.cardservice.mapper;
 
+import com.github.seecret1.cardservice.config.custom.DateExpiryProperties;
 import com.github.seecret1.cardservice.dto.order.CardReceivingMethod;
+import com.github.seecret1.cardservice.dto.order.message.OrderCardDto;
+import com.github.seecret1.cardservice.dto.order.message.OrderDto;
 import com.github.seecret1.cardservice.dto.request.CardRequest;
 import com.github.seecret1.cardservice.dto.response.CardResponse;
 import com.github.seecret1.cardservice.entity.Card;
 import com.github.seecret1.cardservice.entity.enums.CardStatus;
 import com.github.seecret1.cardservice.entity.enums.CardType;
-import com.github.seecret1.cardservice.dto.order.message.OrderCardDto;
-import com.github.seecret1.cardservice.dto.order.message.OrderDto;
+import com.github.seecret1.cardservice.entity.enums.PaymentSystem;
 import com.github.seecret1.cardservice.utils.CardHashUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,209 +20,132 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @DisplayName("CardMapper Unit Tests")
 class CardMapperTest {
 
+    private static final String USER_ID = "user-id";
+    private static final String CARD_NUMBER = "2200000000000018";
+
     private CardMapper cardMapper;
     private Card card;
     private CardRequest cardRequest;
-    private final String userId = "user-id";
-    private final String cardNumber = "1234567890123456";
-    private final String maskedNumber = "**** **** **** 3456";
 
     @BeforeEach
     void setUp() {
-        cardMapper = new CardMapper();
+        DateExpiryProperties dateExpiryProperties = mock(DateExpiryProperties.class);
+        when(dateExpiryProperties.getExpiryLimit(CardType.DEBIT)).thenReturn(5);
+        cardMapper = new CardMapper(dateExpiryProperties);
 
         card = new Card();
         card.setId("test-id");
-        card.setNumber(cardNumber);
-        card.setNumberHash(CardHashUtils.hash(cardNumber));
+        card.setNumber(CARD_NUMBER);
+        card.setNumberHash(CardHashUtils.hash(CARD_NUMBER));
         card.setType(CardType.DEBIT);
+        card.setPaymentSystem(PaymentSystem.MIR);
         card.setStatus(CardStatus.PENDING);
-        card.setBalance(BigDecimal.valueOf(1000));
-        card.setSpendingLimit(BigDecimal.valueOf(100000));
         card.setDateActivation(LocalDate.now());
-        card.setDateExpiry(LocalDate.now().plusYears(1));
-        card.setUserId(userId);
+        card.setDateExpiry(LocalDate.now().plusYears(5));
+        card.setUserId(USER_ID);
         card.setDeleted(false);
 
-        cardRequest = new CardRequest(
-                cardNumber,
-                CardType.DEBIT,
-                LocalDate.now(),
-                LocalDate.now().plusYears(1),
-                BigDecimal.valueOf(1000),
-                BigDecimal.valueOf(100000),
-                CardReceivingMethod.OFFICE,
-                "empty comment"
-        );
+        cardRequest = request(new BigDecimal("1000.00"), "Test comment");
     }
 
     @Test
-    @DisplayName("Should convert Card to CardResponse with masked number")
-    void shouldConvertToDtoResponse() {
+    void shouldConvertCardToMaskedResponse() {
         CardResponse response = cardMapper.toDtoResponse(card);
 
-        assertThat(response).isNotNull();
-        assertThat(response.number()).isEqualTo(maskedNumber);
+        assertThat(response.number()).isEqualTo("**** **** **** 0018");
         assertThat(response.type()).isEqualTo(CardType.DEBIT);
+        assertThat(response.paymentSystem()).isEqualTo(PaymentSystem.MIR);
         assertThat(response.status()).isEqualTo(CardStatus.PENDING);
-        assertThat(response.balance()).isEqualTo(BigDecimal.valueOf(1000));
-        assertThat(response.spendingLimit()).isEqualTo(BigDecimal.valueOf(100000));
-        assertThat(response.dateActivation()).isEqualTo(card.getDateActivation());
-        assertThat(response.dateExpiry()).isEqualTo(card.getDateExpiry());
-        assertThat(response.userId()).isEqualTo(userId);
+        assertThat(response.userId()).isEqualTo(USER_ID);
     }
 
     @Test
-    @DisplayName("Should convert Card to CardResponse with masked number when number is null")
-    void shouldConvertToDtoResponseWithNullNumber() {
-        card.setNumber(null);
-        CardResponse response = cardMapper.toDtoResponse(card);
-
-        assertThat(response.number()).isNull();
-    }
-
-    @Test
-    @DisplayName("Should convert Card to CardResponse with unmasked number")
-    void shouldConvertToYourDtoResponse() {
+    void shouldConvertCardToUnmaskedOwnCardResponse() {
         CardResponse response = cardMapper.toYourDtoResponse(card);
 
-        assertThat(response).isNotNull();
-        assertThat(response.number()).isEqualTo(cardNumber);
-        assertThat(response.type()).isEqualTo(CardType.DEBIT);
-        assertThat(response.status()).isEqualTo(CardStatus.PENDING);
-        assertThat(response.balance()).isEqualTo(BigDecimal.valueOf(1000));
-        assertThat(response.spendingLimit()).isEqualTo(BigDecimal.valueOf(100000));
-        assertThat(response.dateActivation()).isEqualTo(card.getDateActivation());
-        assertThat(response.dateExpiry()).isEqualTo(card.getDateExpiry());
-        assertThat(response.userId()).isEqualTo(userId);
+        assertThat(response.number()).isEqualTo(CARD_NUMBER);
+        assertThat(response.paymentSystem()).isEqualTo(PaymentSystem.MIR);
     }
 
     @Test
-    @DisplayName("Should convert list of Cards to list of CardResponses with masked numbers")
-    void shouldConvertToDtoResponseList() {
-        Card card2 = new Card();
-        card2.setNumber("9876543210123456");
-        card2.setType(CardType.CREDIT);
-        card2.setStatus(CardStatus.ACTIVE);
-        card2.setBalance(BigDecimal.valueOf(2000));
-        card2.setSpendingLimit(BigDecimal.valueOf(500000));
-        card2.setDateActivation(LocalDate.now());
-        card2.setDateExpiry(LocalDate.now().plusYears(2));
-        card2.setUserId(userId);
+    void shouldHandleNullCardNumber() {
+        card.setNumber(null);
 
-        List<Card> cards = List.of(card, card2);
-        List<CardResponse> responses = cardMapper.toDtoResponseList(cards);
-
-        assertThat(responses).hasSize(2);
-        assertThat(responses.get(0).number()).isEqualTo("**** **** **** 3456");
-        assertThat(responses.get(1).number()).isEqualTo("**** **** **** 3456");
+        assertThat(cardMapper.toDtoResponse(card).number()).isNull();
     }
 
     @Test
-    @DisplayName("Should return empty list when converting empty card list")
-    void shouldConvertEmptyList() {
-        List<CardResponse> responses = cardMapper.toDtoResponseList(List.of());
+    void shouldConvertCardLists() {
+        Card secondCard = new Card();
+        secondCard.setNumber("2200000000000026");
+        secondCard.setType(CardType.CREDIT);
+        secondCard.setPaymentSystem(PaymentSystem.MIR);
 
-        assertThat(responses).isEmpty();
+        assertThat(cardMapper.toDtoResponseList(List.of(card, secondCard)))
+                .extracting(CardResponse::number)
+                .containsExactly("**** **** **** 0018", "**** **** **** 0026");
+        assertThat(cardMapper.toYourDtoResponseList(List.of(card, secondCard)))
+                .extracting(CardResponse::number)
+                .containsExactly(CARD_NUMBER, "2200000000000026");
+        assertThat(cardMapper.toDtoResponseList(List.of())).isEmpty();
     }
 
     @Test
-    @DisplayName("Should convert list of Cards to list of CardResponses with unmasked numbers")
-    void shouldConvertToYourDtoResponseList() {
-        Card card2 = new Card();
-        card2.setNumber("9876543210123456");
-        card2.setType(CardType.CREDIT);
-        card2.setStatus(CardStatus.ACTIVE);
-        card2.setBalance(BigDecimal.valueOf(2000));
-        card2.setSpendingLimit(BigDecimal.valueOf(500000));
-        card2.setDateActivation(LocalDate.now());
-        card2.setDateExpiry(LocalDate.now().plusYears(2));
-        card2.setUserId(userId);
+    void shouldConvertRequestToEntity() {
+        LocalDate today = LocalDate.now();
 
-        List<Card> cards = List.of(card, card2);
-        List<CardResponse> responses = cardMapper.toYourDtoResponseList(cards);
+        Card result = cardMapper.toEntity(cardRequest, CARD_NUMBER, USER_ID);
 
-        assertThat(responses).hasSize(2);
-        assertThat(responses.get(0).number()).isEqualTo("1234567890123456");
-        assertThat(responses.get(1).number()).isEqualTo("9876543210123456");
-    }
-
-    @Test
-    @DisplayName("Should convert CardRequest to Card entity")
-    void shouldConvertToEntity() {
-        Card result = cardMapper.toEntity(cardRequest, userId);
-
-        assertThat(result).isNotNull();
-        assertThat(result.getNumber()).isEqualTo(cardNumber);
-        assertThat(result.getNumberHash()).isEqualTo(CardHashUtils.hash(cardNumber));
+        assertThat(result.getNumber()).isEqualTo(CARD_NUMBER);
+        assertThat(result.getNumberHash()).isEqualTo(CardHashUtils.hash(CARD_NUMBER));
         assertThat(result.getType()).isEqualTo(CardType.DEBIT);
+        assertThat(result.getPaymentSystem()).isEqualTo(PaymentSystem.MIR);
         assertThat(result.getStatus()).isEqualTo(CardStatus.PENDING);
-        assertThat(result.getBalance()).isEqualTo(BigDecimal.valueOf(1000));
-        assertThat(result.getSpendingLimit()).isEqualTo(BigDecimal.valueOf(100000));
-        assertThat(result.getDateActivation()).isEqualTo(cardRequest.dateActivation());
-        assertThat(result.getDateExpiry()).isEqualTo(cardRequest.dateExpiry());
-        assertThat(result.getUserId()).isEqualTo(userId);
+        assertThat(result.getDateActivation()).isEqualTo(today);
+        assertThat(result.getDateExpiry()).isEqualTo(today.plusYears(5));
+        assertThat(result.getUserId()).isEqualTo(USER_ID);
         assertThat(result.getDeleted()).isFalse();
     }
 
     @Test
-    @DisplayName("Should convert CardRequest with different card type to Card entity")
-    void shouldConvertToEntityWithDifferentType() {
-        CardRequest creditRequest = new CardRequest(
-                "9876543210123456",
-                CardType.CREDIT,
-                LocalDate.now(),
-                LocalDate.now().plusYears(2),
-                BigDecimal.valueOf(0),
-                BigDecimal.valueOf(500000),
-                "Credit card comment"
-        );
+    void shouldConvertCardToOrderDto() {
+        OrderCardDto dto = cardMapper.toOrderCardDto(card, cardRequest, USER_ID);
 
-        Card result = cardMapper.toEntity(creditRequest, "other-user");
-
-        assertThat(result.getType()).isEqualTo(CardType.CREDIT);
-        assertThat(result.getUserId()).isEqualTo("other-user");
-        assertThat(result.getSpendingLimit()).isEqualTo(BigDecimal.valueOf(500000));
-        assertThat(result.getBalance()).isEqualTo(BigDecimal.valueOf(0));
-    }
-
-    @Test
-    @DisplayName("Should convert Card to OrderCardDto")
-    void shouldConvertToOrderCardDto() {
-        String comment = "Test comment";
-        OrderCardDto dto = cardMapper.toOrderCardDto(card, CardReceivingMethod.OFFICE, comment, userId);
-
-        assertThat(dto).isNotNull();
-        assertThat(dto.getTraceId()).isNotNull();
-        assertThat(dto.getUserData()).isEqualTo(userId);
+        assertThat(dto.getTraceId()).isNotBlank();
+        assertThat(dto.getUserId()).isEqualTo(USER_ID);
         assertThat(dto.getOrderType()).isEqualTo(OrderDto.OrderType.CARD);
         assertThat(dto.getCardId()).isEqualTo(card.getId());
         assertThat(dto.getCardType()).isEqualTo(CardType.DEBIT);
-        assertThat(dto.getSpendingLimit()).isEqualTo(BigDecimal.valueOf(100000));
-        assertThat(dto.getComment()).isEqualTo(comment);
+        assertThat(dto.getCardReceivingMethod()).isEqualTo(CardReceivingMethod.OFFICE);
+        assertThat(dto.getCurrency()).isEqualTo("RUB");
+        assertThat(dto.getBalance()).isEqualByComparingTo("1000.00");
+        assertThat(dto.getComment()).isEqualTo("Test comment");
         assertThat(dto.getCreatedAt()).isNotNull();
     }
 
     @Test
-    @DisplayName("Should convert Card to OrderCardDto with empty comment")
-    void shouldConvertToOrderCardDtoWithEmptyComment() {
-        OrderCardDto dto = cardMapper.toOrderCardDto(card, "", userId);
+    void shouldGenerateUniqueTraceId() {
+        OrderCardDto first = cardMapper.toOrderCardDto(card, cardRequest, USER_ID);
+        OrderCardDto second = cardMapper.toOrderCardDto(card, cardRequest, USER_ID);
 
-        assertThat(dto).isNotNull();
-        assertThat(dto.getComment()).isEqualTo("");
-        assertThat(dto.getTraceId()).isNotNull();
+        assertThat(first.getTraceId()).isNotEqualTo(second.getTraceId());
     }
 
-    @Test
-    @DisplayName("Should generate unique traceId for each conversion")
-    void shouldGenerateUniqueTraceId() {
-        OrderCardDto dto1 = cardMapper.toOrderCardDto(card, "comment1", userId);
-        OrderCardDto dto2 = cardMapper.toOrderCardDto(card, "comment2", userId);
-
-        assertThat(dto1.getTraceId()).isNotEqualTo(dto2.getTraceId());
+    private CardRequest request(BigDecimal balance, String comment) {
+        return new CardRequest(
+                CardType.DEBIT,
+                PaymentSystem.MIR,
+                "RUB",
+                balance,
+                CardReceivingMethod.OFFICE,
+                null,
+                comment
+        );
     }
 }

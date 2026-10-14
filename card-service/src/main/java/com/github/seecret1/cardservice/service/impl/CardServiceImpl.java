@@ -13,6 +13,7 @@ import com.github.seecret1.cardservice.model.CardFilterModel;
 import com.github.seecret1.cardservice.repository.CardRepository;
 import com.github.seecret1.cardservice.repository.specification.CardSpecification;
 import com.github.seecret1.cardservice.service.CardService;
+import com.github.seecret1.cardservice.service.CardNumberGenerator;
 import com.github.seecret1.cardservice.utils.AuthUtils;
 import com.github.seecret1.cardservice.utils.CardHashUtils;
 import com.github.seecret1.cardservice.utils.CardMaskUtils;
@@ -45,7 +46,11 @@ public class CardServiceImpl implements CardService {
 
     private final CardMapper cardMapper;
 
+    private final CardNumberGenerator cardNumberGenerator;
+
     private final AuthUtils authUtils;
+
+    private final com.github.seecret1.cardservice.repository.CardActionRequestRepository cardActionRequests;
 
     @Override
     @Transactional(readOnly = true)
@@ -145,11 +150,6 @@ public class CardServiceImpl implements CardService {
         Pageable pageable = pageModel.toPageRequest();
         var page = cardRepository.findAllByUserId(userId, pageable);
 
-        if (page.isEmpty()) {
-            throw new EntityNotFoundException(
-                    "User not found by criterial: " + userId + " or not cards from this users"
-            );
-        }
         log.debug("Found {} cards for user {}, total pages: {}",
                 page.getContent().size(), userId, page.getTotalPages());
 
@@ -206,6 +206,27 @@ public class CardServiceImpl implements CardService {
             },
             allEntries = true
     )
+    public CardResponse rejectCard(String id) {
+        var card = findCardByIdUseLock(id);
+        if (card.getStatus() == CardStatus.PENDING) {
+            card.setStatus(CardStatus.REJECTED);
+            cardRepository.save(card);
+        } else if (card.getStatus() != CardStatus.REJECTED) {
+            throw new CardException("Card cannot be rejected");
+        }
+        return cardMapper.toYourDtoResponse(card);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    @CacheEvict(value = {
+            "${app.cache.cache-names.cardAll}",
+            "${app.cache.cache-names.cardOnlyNotDeleted}",
+            "${app.cache.cache-names.cardYour}",
+            "${app.cache.cache-names.cardFilter}",
+            "${app.cache.cache-names.cardById}",
+            "${app.cache.cache-names.cardByNumber}"
+    }, allEntries = true)
     public CardResponse create(String userId, CardRequest request) {
         log.info("Creating a user card, userId: {}", userId);
 
@@ -213,17 +234,15 @@ public class CardServiceImpl implements CardService {
 
         if (user == null) throw new EntityNotFoundException("User not found by id " + userId);
 
-        var card = cardRepository.findByNumberHash(CardHashUtils.hash(request.number()));
-        CardValidateUtils.checkValidateOnCreated(card, request);
+        String cardNumber = cardNumberGenerator.generate(request.paymentSystem());
 
         log.info("Init order created card");
-        var orderCard = cardMapper.toEntity(request, user.id());
+        var orderCard = cardMapper.toEntity(request, cardNumber, user.id());
 
-        var savedCard = cardRepository.save(orderCard);
+        var savedCard = cardRepository.saveAndFlush(orderCard);
 
-        orderKafkaProducerService.sendNoWait(
-                cardMapper.toOrderCardDto(savedCard, request, userId)
-        );
+        var order = cardMapper.toOrderCardDto(savedCard, request, user.id());
+        orderKafkaProducerService.sendWithWait(order);
 
         log.info("Save card with status PENDING");
         return cardMapper.toDtoResponse(savedCard);
@@ -243,9 +262,15 @@ public class CardServiceImpl implements CardService {
     )
     @CachePut(value = "${app.cache.cache-names.cardById}", key = "#id")
     public CardResponse updateStatus(String id, CardStatus status) {
+        if (status == CardStatus.BLOCKED || status == CardStatus.FREEZE) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Use invoice-service to block or freeze the account");
+        }
         log.info("Update status for card: {}", id);
 
         var card = findCardByIdUseLock(id);
+        checkNoPendingAction(id);
 
         boolean check = CardValidateUtils.checkCardStatus(card, status);
 
@@ -278,6 +303,7 @@ public class CardServiceImpl implements CardService {
         log.info("Extend the validity period of the card: {}", id);
 
         var card = findCardByIdUseLock(id);
+        checkNoPendingAction(id);
         CardValidateUtils.checkCardValid(card, dateExpiry);
 
         log.debug("Extend card status: {}", card.getStatus());
@@ -313,6 +339,7 @@ public class CardServiceImpl implements CardService {
         log.info("Soft delete card by id: {}", cardId);
 
         var card = findCardByIdUseLock(cardId);
+        checkNoPendingAction(cardId);
         var user = userServiceClient.findUserById(userId);
         log.debug("Find user {} from the server", user.username());
 
@@ -336,9 +363,19 @@ public class CardServiceImpl implements CardService {
     )
     public void hardDelete(String id) {
         log.info("Hard delete card by id: {}", id);
-        var card = findCardByIdDeletedOrNot(id);
+        var card = cardRepository.findByIdIncludingDeletedForUpdate(id)
+                .orElseThrow(() -> new CardNotFoundException("Card not found by id: " + id));
+        checkNoPendingAction(id);
         cardRepository.delete(card);
         log.info("Hard delete card successful");
+    }
+
+    private void checkNoPendingAction(String cardId) {
+        if (cardActionRequests.existsByCardIdAndStatus(
+                cardId, com.github.seecret1.cardservice.entity.enums.CardActionStatus.PENDING)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT, "Card action is in progress");
+        }
     }
 
     private Card findCardById(String id) {

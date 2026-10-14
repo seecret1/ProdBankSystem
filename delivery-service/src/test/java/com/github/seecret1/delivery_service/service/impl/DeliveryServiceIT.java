@@ -6,6 +6,7 @@ import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
 import com.github.seecret1.delivery_service.entity.Country;
 import com.github.seecret1.delivery_service.entity.enums.OrderStatus;
 import com.github.seecret1.delivery_service.repository.CountryRepository;
+import com.github.seecret1.delivery_service.repository.CourierRepository;
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.service.DeliveryService;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
@@ -29,6 +30,9 @@ class DeliveryServiceIT extends SpringBootApplicationTest {
     @Autowired
     private CountryRepository countryRepository;
 
+    @Autowired
+    private CourierRepository courierRepository;
+
     private Country testCountry;
 
     @BeforeEach
@@ -38,6 +42,13 @@ class DeliveryServiceIT extends SpringBootApplicationTest {
         testCountry.setName("Russia");
         testCountry.setDeleted(false);
         testCountry = countryRepository.save(testCountry);
+        for (int i = 0; i < 2; i++) {
+            var courier = DeliveryTestDataFactory.defaultCourier();
+            courier.setId(null);
+            courier.setUserId("delivery-test-courier-" + i);
+            courier.setContactPhone("+7999888776" + i);
+            courierRepository.save(courier);
+        }
     }
 
     @Test

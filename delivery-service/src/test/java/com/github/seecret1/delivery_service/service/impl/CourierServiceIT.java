@@ -4,6 +4,7 @@ import com.github.seecret1.delivery_service.SpringBootApplicationTest;
 import com.github.seecret1.delivery_service.dto.CourierDto;
 import com.github.seecret1.delivery_service.entity.Courier;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
+import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
 import com.github.seecret1.delivery_service.repository.CourierRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
@@ -71,9 +72,7 @@ class CourierServiceIT extends SpringBootApplicationTest {
         assertThat(assigned.getUserId()).isEqualTo(DeliveryTestDataFactory.COURIER_USER_ID);
         assertThat(assigned.getBusy()).isTrue();
 
-        assertThatThrownBy(() -> courierService.assignFirstAvailable())
-                .isInstanceOf(DeliveryException.class)
-                .hasMessageContaining("No available couriers");
+        assertThatThrownBy(() -> courierService.assignFirstAvailable()).isInstanceOf(NotActiveCouriers.class);
     }
 
     @Test
@@ -100,8 +99,8 @@ class CourierServiceIT extends SpringBootApplicationTest {
 
         assertThat(updated.busy()).isTrue();
         assertThatThrownBy(() -> courierService.findAvailable())
-                .isInstanceOf(DeliveryException.class)
-                .hasMessageContaining("No available couriers");
+                .isInstanceOf(NotActiveCouriers.class)
+                .hasMessageContaining("попробуйте позже");
     }
 
     @Test
@@ -114,7 +113,7 @@ class CourierServiceIT extends SpringBootApplicationTest {
 
         assertThat(courierRepository.findByIdAndDeletedFalse(stored.getId())).isEmpty();
         assertThatThrownBy(() -> courierService.findAvailable())
-                .isInstanceOf(DeliveryException.class)
-                .hasMessageContaining("No available couriers");
+                .isInstanceOf(NotActiveCouriers.class)
+                .hasMessageContaining("попробуйте позже");
     }
 }

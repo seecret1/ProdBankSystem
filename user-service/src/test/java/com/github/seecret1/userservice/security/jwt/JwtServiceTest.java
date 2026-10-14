@@ -79,6 +79,17 @@ class JwtServiceTest {
     }
 
     @Test
+    void generateAuthToken_ShouldCreateUniqueRefreshTokensWithinSameSecond() {
+        when(userRepository.findByEmail(anyString())).thenReturn(Optional.of(user));
+        when(refreshTokenRepository.save(any(RefreshToken.class))).thenReturn(new RefreshToken());
+
+        JwtAuthenticationDto first = jwtService.generateAuthToken("test@example.com");
+        JwtAuthenticationDto second = jwtService.generateAuthToken("test@example.com");
+
+        assertThat(first.refreshToken()).isNotEqualTo(second.refreshToken());
+    }
+
+    @Test
     void generateAuthToken_ShouldThrowAuthException_WhenUserNotFound() {
         when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
 
