@@ -32,7 +32,7 @@ public class CardSchedulerServiceImpl implements CardSchedulerService {
     @Value("${app.scheduler.deleted.retention-years}")
     private long maximumYearDeleted;
 
-    @Value("${app.scheduler.pageSize}")
+    @Value("${app.scheduler.page-size}")
     private int pageSize;
 
     private final CardService cardService;

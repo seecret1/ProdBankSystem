@@ -1,0 +1,98 @@
+server:
+  port: 8100
+
+spring:
+  application:
+    name: credit-service
+
+  datasource:
+    url: ${CREDIT_DB_URL:jdbc:postgresql://${HOST:localhost}:${CREDIT_DB_PORT:5442}/${CREDIT_DB_NAME:credit_db}}
+    username: ${CREDIT_DB_USERNAME:postgres}
+    password: ${CREDIT_DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 30000
+
+  jpa:
+    generate-ddl: false
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+      org.hibernate.envers.audit_table_suffix: _history
+      org.hibernate.envers.audit_table_prefix:
+      org.hibernate.envers.default_schema: credit_bank_history
+
+  flyway:
+    enabled: true
+
+  kafka:
+    bootstrap-servers: ${HOST:localhost}:${KAFKA1_PORT:9092}, ${HOST:localhost}:${KAFKA2_PORT:9093}, ${HOST:localhost}:${KAFKA3_PORT:9094}
+    ssl:
+      enabled: ${KAFKA_SSL_ENABLED:false}
+      trust-store-location: ${KAFKA_TRUSTSTORE_LOCATION:file:./kafka.truststore.jks}
+      trust-store-password: ${KAFKA_TRUSTSTORE_PASSWORD:changeit}
+      key-store-location: ${KAFKA_KEYSTORE_LOCATION:file:./kafka.keystore.jks}
+      key-store-password: ${KAFKA_KEYSTORE_PASSWORD:changeit}
+      key-password: ${KAFKA_KEY_PASSWORD:changeit}
+      protocol: ${KAFKA_SSL_PROTOCOL:SSL}
+      enabled-protocols: TLSv1.2,TLSv1.3
+
+    # Security properties
+    properties:
+      security:
+        protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+      ssl:
+        endpoint:
+          identification:
+            algorithm: ${KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM:https}
+
+user-service:
+  client:
+    api-key: ${INTERNAL_API_KEY:your-internal-api-key}
+    x-internal-key: ${INTERNAL_KEY:X-Internal-Api-Key}
+
+springdoc:
+  api-docs:
+    path: /api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    operationsSorter: method
+    tagsSorter: alpha
+    try-it-out-enabled: true
+    filter: true
+  show-actuator: true
+  packages-to-scan: com.github.seecret1.credit_service.controller
+  paths-to-match: /api/v1/**
+
+app:
+  kafka:
+    bootstrap-servers: ${spring.kafka.bootstrap-servers}
+    topic: credits
+    orders-topic: orders-credit
+    request-topic: request-credits
+    response-topic: response-credits
+    retry-topic: retry-credits
+    group-id: credits-group-id
+    retry-group-id: credits-retry-group-id
+    dlt-topic: credits.DLT
+    dlt-group-id: credits-group-id.dlt
+    max-pull-records: 300
+    fetch-max-wait-ms: 1500
+    fetch-min-bytes: 300000
+    partitions: 3
+    replicas: 3
+    timeout-seconds: 3
+
+  retry:
+    max-attempts: 3
+    delay: 1500
+    multiplier: 2
+    max-interval: 10000
+    timeout: 5

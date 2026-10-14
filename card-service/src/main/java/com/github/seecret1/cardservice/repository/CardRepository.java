@@ -15,6 +15,9 @@ import java.util.Optional;
 @Repository
 public interface CardRepository extends JpaRepository<Card, String>, JpaSpecificationExecutor<Card> {
 
+    @Query(value = "SELECT nextval('card_bank.card_number_seq')", nativeQuery = true)
+    long nextCardNumberSequenceValue();
+
     @Override
     Page<Card> findAll(Pageable pageable);
 
@@ -28,6 +31,10 @@ public interface CardRepository extends JpaRepository<Card, String>, JpaSpecific
     SELECT c FROM Card c WHERE c.id = :id
     """)
     Optional<Card> findByIdDeletedOrNot(String id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Card c WHERE c.id = :id")
+    Optional<Card> findByIdIncludingDeletedForUpdate(String id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""

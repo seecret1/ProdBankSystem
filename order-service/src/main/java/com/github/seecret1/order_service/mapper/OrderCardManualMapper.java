@@ -3,16 +3,20 @@ package com.github.seecret1.order_service.mapper;
 import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.dto.card.CardDeliveryRequest;
 import com.github.seecret1.order_service.dto.card.OrderCardDto;
-import com.github.seecret1.order_service.dto.card.OrderCardResponse;
+import com.github.seecret1.order_service.dto.card.OrderUpdateCardDto;
+import com.github.seecret1.order_service.dto.invoice.OrderInvoiceResponse;
 import com.github.seecret1.order_service.dto.delivery.OrderCardDeliveryDto;
 import com.github.seecret1.order_service.dto.invoice.OrderInvoiceDto;
 import com.github.seecret1.order_service.dto.user.FullNameDto;
 import com.github.seecret1.order_service.entity.FullName;
 import com.github.seecret1.order_service.entity.OrderCard;
+import com.github.seecret1.order_service.entity.OrderCardAction;
 import com.github.seecret1.order_service.entity.OrderDelivery;
+import com.github.seecret1.order_service.entity.enums.InvoiceType;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;
 import com.github.seecret1.order_service.entity.enums.OrderType;
 import com.github.seecret1.order_service.entity.enums.PersonType;
+import com.github.seecret1.order_service.service.AddressService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +27,8 @@ import java.time.Instant;
 public class OrderCardManualMapper {
 
     private final AddressManualMapper addressMapper;
+
+    private final AddressService addressService;
 
     public OrderCard toEntity(OrderCardDto event, OrderStatus status) {
         return OrderCard.builder()
@@ -44,27 +50,36 @@ public class OrderCardManualMapper {
     public OrderDelivery toOrderCardDelivery(
             OrderCardDeliveryDto dto
     ) {
-        return OrderDelivery.builder()
-                .plannedDeliveryTime(dto.getPlannedDeliveryTime())
-                .originalAddress(addressMapper.toAddress(dto.getOriginAddress()))
-                .destinationAddress(addressMapper.toAddress(dto.getDestinationAddress()))
-                .fullName(toFullName(dto.getFullName()))
-                .contactPhone(dto.getContactPhone())
-                .personType(dto.getPersonType())
-                .officeId(dto.getOfficeId())
-                .build();
+        var delivery = new OrderDelivery();
+        updateOrderCardDelivery(delivery, dto);
+        return delivery;
+    }
+
+    public void updateOrderCardDelivery(OrderDelivery delivery, OrderCardDeliveryDto dto) {
+        delivery.setPlannedDeliveryTime(dto.getPlannedDeliveryTime());
+        delivery.setOriginalAddress(addressService.findOrCreate(dto.getOriginAddress()));
+        delivery.setDestinationAddress(addressService.findOrCreate(dto.getDestinationAddress()));
+        delivery.setFullName(toFullName(dto.getFullName()));
+        delivery.setContactPhone(dto.getContactPhone());
+        delivery.setPersonType(dto.getPersonType());
+        delivery.setOfficeId(dto.getOfficeId());
     }
 
     private FullName toFullName(FullNameDto dto) {
         return new FullName(dto.getFirstName(), dto.getLastName(), dto.getMiddleName());
     }
 
-    public OrderInvoiceDto toInvoiceDto(OrderCardDto event, String orderId) {
+    public OrderInvoiceDto toInvoiceDto(
+            OrderCardDto event,
+            InvoiceType invoiceType,
+            String orderId
+    ) {
         return OrderInvoiceDto.builder()
+                .invoiceType(invoiceType)
                 .traceId(event.getTraceId())
                 .userId(event.getUserId())
-                .cardId(event.getCardId())
-                .cardType(event.getCardType())
+                .productId(event.getCardId())
+                .productType(event.getCardType().toString())
                 .orderId(orderId)
                 .orderType(event.getOrderType())
                 .currency(event.getCurrency())
@@ -95,7 +110,7 @@ public class OrderCardManualMapper {
     private OrderDelivery toCardDelivery(CardDeliveryRequest delivery) {
         return OrderDelivery.builder()
                 .plannedDeliveryTime(delivery.plannedDeliveryTime())
-                .destinationAddress(addressMapper.toAddress(delivery.address()))
+                .destinationAddress(addressService.findOrCreate(delivery.address()))
                 .personType(PersonType.PHYSICAL)
                 .build();
     }
@@ -107,8 +122,8 @@ public class OrderCardManualMapper {
         );
     }
 
-    public OrderCardResponse toResponse(OrderCard order) {
-        return OrderCardResponse.builder()
+    public OrderInvoiceResponse toResponse(OrderCard order) {
+        return OrderInvoiceResponse.builder()
                 .invoiceId(order.getInvoiceId())
                 .createdAt(Instant.now())
                 .build();

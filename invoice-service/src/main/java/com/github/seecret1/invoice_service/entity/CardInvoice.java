@@ -1,6 +1,6 @@
 package com.github.seecret1.invoice_service.entity;
 
-import com.github.seecret1.invoice_service.entity.enums.CardType;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -26,8 +26,8 @@ public class CardInvoice extends BaseInvoiceEntity implements Serializable {
     private String cardId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "card_type", nullable = false, length = 20)
-    private CardType cardType;
+    @Column(name = "invoice_type", nullable = false, length = 20)
+    private InvoiceType invoiceType;
 
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
     @JoinColumn(name = "operation_id", referencedColumnName = "id")

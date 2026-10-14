@@ -3,7 +3,6 @@ val versions = mapOf(
 	"commonVersion" to "1.0.0-SNAPSHOT",
 	"springdocOpenapiStarterWebmvcUiVersion" to "2.5.0",
 	"logbackClassicVersion" to "1.5.18",
-	"hibernateVersion" to "7.2.0.Final",
 	"feignMicrometerVersion" to "13.6"
 )
 
@@ -67,14 +66,13 @@ dependencies {
 
 	implementation("org.postgresql:postgresql")
 	implementation("org.flywaydb:flyway-database-postgresql")
-	implementation("org.hibernate.orm:hibernate-core:${versions["hibernateVersion"]}")
-	implementation("org.hibernate.orm:hibernate-envers:${versions["hibernateVersion"]}")
+	implementation("org.hibernate.orm:hibernate-envers")
 
-	implementation("jakarta.persistence:jakarta.persistence-api:3.2.0")
 	implementation("com.fasterxml.jackson.core:jackson-databind")
 	implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
 
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
+	testRuntimeOnly("com.h2database:h2")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
 	testImplementation("org.springframework.cloud:spring-cloud-starter-openfeign")

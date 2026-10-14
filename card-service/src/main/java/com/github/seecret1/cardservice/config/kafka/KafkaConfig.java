@@ -11,6 +11,7 @@ import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
@@ -22,6 +23,7 @@ import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.kafka.support.serializer.JsonSerializer;
+import org.springframework.kafka.support.serializer.DelegatingByTypeSerializer;
 import org.springframework.retry.backoff.ExponentialBackOffPolicy;
 import org.springframework.retry.policy.SimpleRetryPolicy;
 import org.springframework.retry.support.RetryTemplate;
@@ -44,8 +46,37 @@ public class KafkaConfig {
     private final ObjectMapper objectMapper;
 
     @Bean
+    public KafkaTemplate<String, com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto> cardActionKafkaTemplate() {
+        return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(getBaseProducerConfig(),
+                new StringSerializer(), new JsonSerializer<>(objectMapper)));
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto>
+            cardActionKafkaListenerContainerFactory() {
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto>();
+        var config = getBaseConsumerConfig(kafkaProperties.getGroupId());
+        config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        factory.setConsumerFactory(getDefaultKafkaConsumerFactory(config,
+                com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto.class));
+        factory.setCommonErrorHandler(new DefaultErrorHandler(new FixedBackOff(5000L, FixedBackOff.UNLIMITED_ATTEMPTS)));
+        return factory;
+    }
+
+    @Bean
+    public org.springframework.kafka.core.KafkaAdmin.NewTopics cardActionTopics(
+            @org.springframework.beans.factory.annotation.Value("${app.kafka.orders-update-card:orders-update-card}") String requests,
+            @org.springframework.beans.factory.annotation.Value("${app.kafka.card-action-results:card-action-results}") String results,
+            @org.springframework.beans.factory.annotation.Value("${app.kafka.card-action-completed:card-action-completed}") String completed) {
+        return new org.springframework.kafka.core.KafkaAdmin.NewTopics(
+                TopicBuilder.name(requests).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build(),
+                TopicBuilder.name(results).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build(),
+                TopicBuilder.name(completed).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build());
+    }
+
+    @Bean
     public NewTopic cardsTopic() {
-        return TopicBuilder.name(kafkaProperties.getTopic())
+        return TopicBuilder.name(kafkaProperties.getOrderResponsesTopic())
                 .partitions(kafkaProperties.getPartitions())
                 .replicas(kafkaProperties.getReplicas())
                 .build();
@@ -68,11 +99,14 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ProducerFactory<String, BaseMessage> orderProducerFactory() {
+    public ProducerFactory<String, Object> orderProducerFactory() {
         return new DefaultKafkaProducerFactory<>(
                 getBaseProducerConfig(),
                 new StringSerializer(),
-                new JsonSerializer<>(objectMapper)
+                new DelegatingByTypeSerializer(Map.of(
+                        byte[].class, new ByteArraySerializer(),
+                        BaseMessage.class, new JsonSerializer<>(objectMapper)
+                ))
         );
     }
 
@@ -104,8 +138,8 @@ public class KafkaConfig {
     }
 
     @Bean
-    public KafkaTemplate<String, BaseMessage> orderCardKafkaTemplate(
-            ProducerFactory<String, BaseMessage> producerFactory
+    public KafkaTemplate<String, Object> orderCardKafkaTemplate(
+            ProducerFactory<String, Object> producerFactory
     ) {
         return new KafkaTemplate<>(producerFactory);
     }
@@ -147,7 +181,7 @@ public class KafkaConfig {
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, BaseMessage> cardKafkaListenerContainerFactory(
             ConsumerFactory<String, BaseMessage> consumerFactory,
-            KafkaTemplate<String, BaseMessage> orderCardKafkaTemplate
+            KafkaTemplate<String, Object> orderCardKafkaTemplate
     ) {
         ConcurrentKafkaListenerContainerFactory<String, BaseMessage> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
@@ -173,7 +207,7 @@ public class KafkaConfig {
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, BaseMessage> retryCardKafkaListenerContainerFactory(
             ConsumerFactory<String, BaseMessage> consumerFactory,
-            KafkaTemplate<String, BaseMessage> orderCardKafkaTemplate
+            KafkaTemplate<String, Object> orderCardKafkaTemplate
     ) {
         ConcurrentKafkaListenerContainerFactory<String, BaseMessage> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
@@ -224,7 +258,7 @@ public class KafkaConfig {
         Map<String, Object> config = new HashMap<>();
         config.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getBootstrapServers());
         config.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);
-        config.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, kafkaProperties.getMaxPullRecords());
+        config.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, kafkaProperties.getMaxPollRecords());
 
         config.putAll(kafkaSslConfig.getSslConfigs());
 

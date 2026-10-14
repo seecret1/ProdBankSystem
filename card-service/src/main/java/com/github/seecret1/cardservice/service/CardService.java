@@ -28,6 +28,8 @@ public interface CardService {
 
     CardResponse activateCard(String cardId, String invoiceId);
 
+    CardResponse rejectCard(String id);
+
     CardResponse create(String userId, CardRequest request);
 
     CardResponse updateStatus(String id, CardStatus status);

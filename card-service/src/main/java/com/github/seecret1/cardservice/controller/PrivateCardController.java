@@ -1,7 +1,10 @@
 package com.github.seecret1.cardservice.controller;
 
+import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
 import com.github.seecret1.cardservice.dto.response.CardResponse;
+import com.github.seecret1.cardservice.entity.enums.CardAction;
 import com.github.seecret1.cardservice.entity.enums.CardStatus;
+import com.github.seecret1.cardservice.kafka.CardActionMessaging;
 import com.github.seecret1.cardservice.model.CardFilterModel;
 import com.github.seecret1.cardservice.service.CardService;
 import com.github.seecret1.common.dto.PageResponse;
@@ -16,6 +19,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -31,6 +35,8 @@ import java.time.LocalDate;
 public class PrivateCardController {
 
     private final CardService cardService;
+
+    private final CardActionMessaging cardActions;
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_MANAGER')")
@@ -118,19 +124,24 @@ public class PrivateCardController {
     }
 
     @PatchMapping("/extend/{id}")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
     @Operation(summary = "Extend card", description = "Extend the validity period of the card")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Success extend card"),
+            @ApiResponse(responseCode = "202", description = "Extension action accepted"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
             @ApiResponse(responseCode = "402", description = "Payment Required"),
             @ApiResponse(responseCode = "403", description = "Forbidden")
     })
-    public ResponseEntity<CardResponse> extendCard(
+    public ResponseEntity<OrderUpdateCardDto> extendCard(
             @PathVariable String id,
-            @RequestParam LocalDate dateExpiry
+            @AuthenticationPrincipal UserPrincipal principal,
+            Authentication authentication,
+            @RequestHeader(value = "Idempotency-Key", required = false) String requestId
     ) {
-        return ResponseEntity.ok(cardService.extendCard(id, dateExpiry));
+        return ResponseEntity
+                .accepted()
+                .body(cardActions.request(id, CardAction.EXTENDING, principal.getUserId(),
+                        isAdmin(authentication), requestId));
     }
 
     @DeleteMapping("/{cardId}")
@@ -164,5 +175,10 @@ public class PrivateCardController {
     ) {
         cardService.hardDelete(cardId);
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
     }
 }

@@ -78,12 +78,26 @@ logging:
     com.github.seecret1.order_service.service.processed: DEBUG
 
 app:
+  credits:
+    max-limit: ${MAX_CREDIT_LIMIT:500000}
+
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
-    topic: orders
-    inner-topic: inner-orders
+    orders-update-card: orders-update-card
+    invoice-actions-topic: invoice-actions
+    invoice-action-results: invoice-action-results
+    card-action-check-results: card-action-check-results
+    card-action-results: card-action-results
+    card-action-completed: card-action-completed
+    orders-debit: orders-debit
+    orders-credit: orders-credit
+    inner-debit-topic: inner-debit-orders
+    inner-credit-topic: inner-credit-orders
     translate-topic: translate-orders
     response-topic: response-orders
+    # Keep the singular key for compatibility with already deployed order-service versions.
+    credit-topic: credits
+    credits-topic: credits
     request-invoice-topic: request-invoices
     invoice-topic: invoices
     cards-topic: cards

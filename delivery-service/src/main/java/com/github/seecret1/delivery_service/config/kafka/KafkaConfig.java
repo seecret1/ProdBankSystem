@@ -35,6 +35,12 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class KafkaConfig {
 
+    @Bean
+    public NewTopic deliveryResultTopic() {
+        return TopicBuilder.name(kafkaProperties.getOrdersTopic())
+                .partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build();
+    }
+
     private final KafkaProperties kafkaProperties;
 
     private final RetryProperties retryProperties;

@@ -20,6 +20,9 @@ import java.io.Serializable;
 @NoArgsConstructor
 public class CardDelivery extends DeliveryBaseEntity implements Serializable {
 
+    @Column(name = "trace_id", unique = true)
+    private String traceId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "card_type", nullable = false)
     private CardType cardType;

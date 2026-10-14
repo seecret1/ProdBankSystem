@@ -37,7 +37,7 @@ public class OrderCardDto extends OrderDto {
         if (cardType == null || orderType == null) {
             throw new OrderValidException("Must not be null fields");
         }
-        if ((cardReceivingMethod == CardReceivingMethod.DELIVERY_COURIER || cardType == CardType.DEBIT_PERSONAL)
+        if ((cardReceivingMethod == CardReceivingMethod.DELIVERY_COURIER)
         && (deliveryRequest == null || deliveryRequest.address() == null)) {
             throw new OrderValidException("Must be set valid delivery request if selected the delivery method");
         }

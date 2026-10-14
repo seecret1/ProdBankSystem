@@ -45,6 +45,16 @@ public class KafkaConfig {
     private final ObjectMapper objectMapper;
 
     @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> invoiceActionKafkaListenerContainerFactory() {
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto>();
+        var config = getBaseConsumerConfig(kafkaProperties.getGroupId());
+        config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        factory.setConsumerFactory(getDefaultKafkaConsumerFactory(config, OrderInvoiceDto.class));
+        factory.setCommonErrorHandler(new DefaultErrorHandler(new FixedBackOff(5000L, FixedBackOff.UNLIMITED_ATTEMPTS)));
+        return factory;
+    }
+
+    @Bean
     public NewTopic invoiceTopic() {
         return TopicBuilder.name(kafkaProperties.getTopic())
                 .partitions(kafkaProperties.getPartitions())

@@ -1,13 +1,16 @@
 package com.github.seecret1.cardservice.service;
 
 import com.github.seecret1.cardservice.client.UserServiceClient;
-import com.github.seecret1.cardservice.config.CardSpendingLimitsConfig;
+import com.github.seecret1.cardservice.dto.order.CardReceivingMethod;
+import com.github.seecret1.cardservice.dto.order.message.OrderCardDto;
 import com.github.seecret1.cardservice.dto.request.CardRequest;
 import com.github.seecret1.cardservice.dto.response.CardResponse;
 import com.github.seecret1.cardservice.dto.user.UserResponse;
 import com.github.seecret1.cardservice.entity.Card;
 import com.github.seecret1.cardservice.entity.enums.CardStatus;
+import com.github.seecret1.cardservice.entity.enums.CardActionStatus;
 import com.github.seecret1.cardservice.entity.enums.CardType;
+import com.github.seecret1.cardservice.entity.enums.PaymentSystem;
 import com.github.seecret1.cardservice.exception.*;
 import com.github.seecret1.cardservice.kafka.producer.OrderKafkaProducerService;
 import com.github.seecret1.cardservice.mapper.CardMapper;
@@ -50,6 +53,9 @@ class CardServiceImplTest {
     private CardRepository cardRepository;
 
     @Mock
+    private com.github.seecret1.cardservice.repository.CardActionRequestRepository cardActionRequests;
+
+    @Mock
     private CardMapper cardMapper;
 
     @Mock
@@ -62,7 +68,7 @@ class CardServiceImplTest {
     private OrderKafkaProducerService orderKafkaProducerService;
 
     @Mock
-    private CardSpendingLimitsConfig spendingLimitsConfig;
+    private CardNumberGenerator cardNumberGenerator;
 
     @InjectMocks
     private CardServiceImpl cardService;
@@ -83,20 +89,21 @@ class CardServiceImplTest {
         card.setNumber(cardNumber);
         cardNumberHash = CardHashUtils.hash(cardNumber);
         card.setNumberHash(cardNumberHash);
+        card.setType(CardType.DEBIT);
+        card.setPaymentSystem(PaymentSystem.MIR);
         card.setStatus(CardStatus.PENDING);
-        card.setBalance(BigDecimal.valueOf(1000));
         card.setDateExpiry(LocalDate.now().plusYears(1));
         card.setDateActivation(LocalDate.now());
         card.setUserId(userId);
         card.setDeleted(false);
 
         cardRequest = new CardRequest(
-                cardNumber,
                 CardType.DEBIT,
-                LocalDate.now(),
-                LocalDate.now().plusYears(1),
+                PaymentSystem.MIR,
+                "RUB",
                 BigDecimal.valueOf(1000),
-                BigDecimal.valueOf(100000),
+                CardReceivingMethod.OFFICE,
+                null,
                 "empty comment"
         );
 
@@ -120,11 +127,10 @@ class CardServiceImplTest {
         cardResponse = new CardResponse(
                 "**** **** **** 3456",
                 CardType.DEBIT,
+                PaymentSystem.MIR,
                 LocalDate.now(),
                 LocalDate.now().plusYears(1),
                 CardStatus.PENDING,
-                BigDecimal.valueOf(1000),
-                BigDecimal.valueOf(100000),
                 userId
         );
     }
@@ -257,31 +263,34 @@ class CardServiceImplTest {
     }
 
     @Test
-    @DisplayName("Should throw EntityNotFoundException when no cards found for user")
-    void shouldThrowExceptionWhenNoCardsFoundForUser() {
+    @DisplayName("Should return empty page when no cards found for user")
+    void shouldReturnEmptyPageWhenNoCardsFoundForUser() {
         Page<Card> emptyPage = new PageImpl<>(List.of());
         when(cardRepository.findAllByUserId(eq(userId), any(Pageable.class))).thenReturn(emptyPage);
+        when(cardMapper.toYourDtoResponseList(anyList())).thenReturn(List.of());
 
-        assertThatThrownBy(() -> cardService.findYourCards(userId, new PageModel(0, 10)))
-                .isInstanceOf(EntityNotFoundException.class)
-                .hasMessageContaining("User not found");
+        PageResponse<CardResponse> result = cardService.findYourCards(userId, new PageModel(0, 10));
+
+        assertThat(result.getTotalElements()).isZero();
+        assertThat(result.getData()).isEmpty();
     }
 
     @Test
     @DisplayName("Should create card successfully")
     void shouldCreateCardSuccessfully() {
         when(userServiceClient.findUserById(userId)).thenReturn(userResponse);
-        when(cardRepository.findByNumberHash(cardNumberHash)).thenReturn(Optional.empty());
-        when(cardMapper.toEntity(any(CardRequest.class), anyString())).thenReturn(card);
-        when(cardRepository.save(any(Card.class))).thenReturn(card);
+        when(cardNumberGenerator.generate(PaymentSystem.MIR)).thenReturn(cardNumber);
+        when(cardMapper.toEntity(any(CardRequest.class), eq(cardNumber), eq(userId))).thenReturn(card);
+        when(cardRepository.saveAndFlush(any(Card.class))).thenReturn(card);
+        when(cardMapper.toOrderCardDto(card, cardRequest, userId)).thenReturn(mock(OrderCardDto.class));
         when(cardMapper.toDtoResponse(any(Card.class))).thenReturn(cardResponse);
 
         CardResponse result = cardService.create(userId, cardRequest);
 
         assertThat(result).isNotNull();
         assertThat(result.status()).isEqualTo(CardStatus.PENDING);
-        verify(cardRepository, times(1)).save(any(Card.class));
-        verify(orderKafkaProducerService, times(1)).sendNoWait(any());
+        verify(cardRepository, times(1)).saveAndFlush(any(Card.class));
+        verify(orderKafkaProducerService, times(1)).sendWithWait(any());
     }
 
     @Test
@@ -295,48 +304,47 @@ class CardServiceImplTest {
     }
 
     @Test
-    @DisplayName("Should throw exception when card already exists")
-    void shouldThrowExceptionWhenCardExists() {
-        when(userServiceClient.findUserById(userId)).thenReturn(userResponse);
-        when(cardRepository.findByNumberHash(cardNumberHash)).thenReturn(Optional.of(card));
-
-        assertThatThrownBy(() -> cardService.create(userId, cardRequest))
-                .isInstanceOf(CardExistsException.class)
-                .hasMessageContaining("already exists");
-    }
-
-    @Test
-    @DisplayName("Should throw exception when date expiry is before now")
-    void shouldThrowExceptionWhenDateExpiryBeforeNow() {
-        CardRequest invalidRequest = new CardRequest(
-                cardNumber,
-                CardType.DEBIT,
-                LocalDate.now(),
-                LocalDate.now().minusDays(1),
-                BigDecimal.valueOf(1000),
-                BigDecimal.valueOf(100000),
-                "comment"
-        );
-        when(userServiceClient.findUserById(userId)).thenReturn(userResponse);
-        when(cardRepository.findByNumberHash(cardNumberHash)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> cardService.create(userId, invalidRequest))
-                .isInstanceOf(CardExpiryDateException.class)
-                .hasMessageContaining("Date expiry is before now");
-    }
-
-    @Test
     @DisplayName("Should activate PENDING card")
     void shouldActivatePendingCard() {
         card.setStatus(CardStatus.PENDING);
         when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
         when(cardMapper.toYourDtoResponse(card)).thenReturn(cardResponse);
 
-        CardResponse result = cardService.activateCard(cardId);
+        CardResponse result = cardService.activateCard(cardId, "invoice-id");
 
         assertThat(result).isNotNull();
         assertThat(card.getStatus()).isEqualTo(CardStatus.ACTIVE);
-        verify(cardRepository, never()).save(any(Card.class));
+        assertThat(card.getInvoiceId()).isEqualTo("invoice-id");
+        verify(cardRepository).save(card);
+    }
+
+    @Test
+    void shouldRejectPendingCardIdempotently() {
+        when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
+        cardService.rejectCard(cardId);
+        cardService.rejectCard(cardId);
+        assertThat(card.getStatus()).isEqualTo(CardStatus.REJECTED);
+        assertThat(card.getInvoiceId()).isNull();
+        verify(cardRepository, times(1)).save(card);
+    }
+
+    @Test
+    void shouldNotActivateRejectedCard() {
+        card.setStatus(CardStatus.REJECTED);
+        when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
+        assertThatThrownBy(() -> cardService.activateCard(cardId, "invoice"))
+                .isInstanceOf(CardException.class);
+        assertThat(card.getStatus()).isEqualTo(CardStatus.REJECTED);
+        verify(cardRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldNotRejectActiveCard() {
+        card.setStatus(CardStatus.ACTIVE);
+        when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
+        assertThatThrownBy(() -> cardService.rejectCard(cardId)).isInstanceOf(CardException.class);
+        assertThat(card.getStatus()).isEqualTo(CardStatus.ACTIVE);
+        verify(cardRepository, never()).save(any());
     }
 
     @Test
@@ -346,7 +354,7 @@ class CardServiceImplTest {
         when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
         when(cardMapper.toYourDtoResponse(card)).thenReturn(cardResponse);
 
-        CardResponse result = cardService.activateCard(cardId);
+        CardResponse result = cardService.activateCard(cardId, "invoice-id");
 
         assertThat(result).isEqualTo(cardResponse);
         verify(cardRepository, never()).save(any());
@@ -358,25 +366,17 @@ class CardServiceImplTest {
         card.setStatus(CardStatus.BLOCKED);
         when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
 
-        assertThatThrownBy(() -> cardService.activateCard(cardId))
+        assertThatThrownBy(() -> cardService.activateCard(cardId, "invoice-id"))
                 .isInstanceOf(CardException.class)
                 .hasMessageContaining("Card cannot be activated");
     }
 
     @Test
-    @DisplayName("Should update status to BLOCKED successfully")
-    void shouldUpdateStatusToBlockedSuccessfully() {
-        card.setStatus(CardStatus.ACTIVE);
-        CardStatus newStatus = CardStatus.BLOCKED;
-        when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
-        when(cardRepository.save(any())).thenReturn(card);
-        when(cardMapper.toDtoResponse(card)).thenReturn(cardResponse);
-
-        CardResponse result = cardService.updateStatus(cardId, newStatus);
-
-        assertThat(result).isNotNull();
-        assertThat(card.getStatus()).isEqualTo(newStatus);
-        verify(cardRepository).save(card);
+    void cannotBlockOrFreezeCardDirectly() {
+        for (CardStatus status : java.util.List.of(CardStatus.BLOCKED, CardStatus.FREEZE)) {
+            assertThatThrownBy(() -> cardService.updateStatus(cardId, status)).hasMessageContaining("400");
+        }
+        verifyNoInteractions(cardRepository);
     }
 
     @Test
@@ -422,7 +422,6 @@ class CardServiceImplTest {
     @DisplayName("Should throw CardStatusUpdateException when extending card with invalid status")
     void shouldThrowExceptionWhenExtendingInvalidStatus() {
         card.setStatus(CardStatus.BLOCKED);
-        card.setBalance(BigDecimal.valueOf(100));
         when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
 
         assertThatThrownBy(() -> cardService.extendCard(cardId, LocalDate.now().plusYears(1)))
@@ -445,16 +444,13 @@ class CardServiceImplTest {
     @Test
     @DisplayName("Should refresh spending limit for card")
     void shouldRefreshSpendingLimit() {
-        BigDecimal newLimit = BigDecimal.valueOf(50000);
         when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
-        when(spendingLimitsConfig.getMaxLimitForType(card.getType())).thenReturn(newLimit);
         when(cardRepository.save(card)).thenReturn(card);
         when(cardMapper.toDtoResponse(card)).thenReturn(cardResponse);
 
         CardResponse result = cardService.refreshSpendingLimit(cardId, card.getType());
 
         assertThat(result).isNotNull();
-        assertThat(card.getSpendingLimit()).isEqualTo(newLimit);
         verify(cardRepository).save(card);
     }
 
@@ -484,7 +480,7 @@ class CardServiceImplTest {
     @Test
     @DisplayName("Should hard delete card")
     void shouldHardDeleteCard() {
-        when(cardRepository.findByIdDeletedOrNot(cardId)).thenReturn(Optional.of(card));
+        when(cardRepository.findByIdIncludingDeletedForUpdate(cardId)).thenReturn(Optional.of(card));
 
         cardService.hardDelete(cardId);
 
@@ -492,9 +488,22 @@ class CardServiceImplTest {
     }
 
     @Test
+    void shouldNotDeleteOrUpdateCardDuringPendingAction() {
+        when(cardRepository.findByIdUseLock(cardId)).thenReturn(Optional.of(card));
+        when(cardRepository.findByIdIncludingDeletedForUpdate(cardId)).thenReturn(Optional.of(card));
+        when(cardActionRequests.existsByCardIdAndStatus(cardId, CardActionStatus.PENDING)).thenReturn(true);
+        assertThatThrownBy(() -> cardService.softDelete(userId, cardId)).hasMessageContaining("409");
+        assertThatThrownBy(() -> cardService.hardDelete(cardId)).hasMessageContaining("409");
+        assertThatThrownBy(() -> cardService.updateStatus(cardId, CardStatus.EXPIRED)).hasMessageContaining("409");
+        assertThatThrownBy(() -> cardService.extendCard(cardId, LocalDate.now().plusYears(3))).hasMessageContaining("409");
+        verify(cardRepository, never()).save(any());
+        verify(cardRepository, never()).delete(any(Card.class));
+    }
+
+    @Test
     @DisplayName("Should throw CardNotFoundException when hard deleting non-existing card")
     void shouldThrowExceptionWhenHardDeleteCardNotFound() {
-        when(cardRepository.findByIdDeletedOrNot(cardId)).thenReturn(Optional.empty());
+        when(cardRepository.findByIdIncludingDeletedForUpdate(cardId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> cardService.hardDelete(cardId))
                 .isInstanceOf(CardNotFoundException.class);

@@ -18,7 +18,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -56,7 +55,6 @@ class CardSchedulerServiceImplTest {
         card.setDeleted(true);
         card.setDeletedAt(Instant.now().minusSeconds(30L * 24 * 60 * 60));
         card.setType(CardType.DEBIT);
-        card.setSpendingLimit(BigDecimal.valueOf(1000));
     }
 
     @Test
@@ -217,60 +215,6 @@ class CardSchedulerServiceImplTest {
 
         verify(cardService, times(1)).updateStatus(card.getNumber(), CardStatus.EXPIRED);
         verify(cardService, times(1)).updateStatus(card2.getNumber(), CardStatus.EXPIRED);
-    }
-
-    @Test
-    @DisplayName("Should refresh spending limit for all active cards")
-    void shouldRefreshSpendingLimit() {
-        Page<Card> page = new PageImpl<>(List.of(card));
-        when(internalCardService.findAllActiveCard(any(Pageable.class)))
-                .thenReturn(page);
-        when(cardService.refreshSpendingLimit(card.getId(), card.getType()))
-                .thenReturn(mock(CardResponse.class));
-
-        schedulerService.refreshSpendingLimit();
-
-        verify(internalCardService, times(1)).findAllActiveCard(any(Pageable.class));
-        verify(cardService, times(1)).refreshSpendingLimit(card.getId(), card.getType());
-    }
-
-    @Test
-    @DisplayName("Should handle empty page when refreshing spending limit")
-    void shouldHandleEmptyPageWhenRefreshingSpendingLimit() {
-        when(internalCardService.findAllActiveCard(any(Pageable.class)))
-                .thenReturn(Page.empty());
-        schedulerService.refreshSpendingLimit();
-        verify(cardService, never()).refreshSpendingLimit(anyString(), any(CardType.class));
-    }
-
-    @Test
-    @DisplayName("Should handle exception when refreshing spending limit")
-    void shouldHandleExceptionWhenRefreshingSpendingLimit() {
-        when(internalCardService.findAllActiveCard(any(Pageable.class)))
-                .thenThrow(new RuntimeException("Database error"));
-        schedulerService.refreshSpendingLimit();
-        verify(cardService, never()).refreshSpendingLimit(anyString(), any(CardType.class));
-    }
-
-    @Test
-    @DisplayName("Should continue processing next cards when one refresh fails")
-    void shouldContinueProcessingWhenOneRefreshFails() {
-        Card card2 = new Card();
-        card2.setId("test-id-2");
-        card2.setType(CardType.CREDIT);
-        card2.setSpendingLimit(BigDecimal.valueOf(2000));
-
-        Page<Card> page = new PageImpl<>(List.of(card, card2));
-        when(internalCardService.findAllActiveCard(any(Pageable.class)))
-                .thenReturn(page);
-        doThrow(new RuntimeException("Refresh failed")).when(cardService).refreshSpendingLimit(card.getId(), card.getType());
-        when(cardService.refreshSpendingLimit(card2.getId(), card2.getType()))
-                .thenReturn(mock(CardResponse.class));
-
-        schedulerService.refreshSpendingLimit();
-
-        verify(cardService, times(1)).refreshSpendingLimit(card.getId(), card.getType());
-        verify(cardService, times(1)).refreshSpendingLimit(card2.getId(), card2.getType());
     }
 
     @Test

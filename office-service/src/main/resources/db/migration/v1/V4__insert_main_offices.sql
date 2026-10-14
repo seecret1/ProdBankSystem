@@ -1,6 +1,3 @@
--- V3__fill_offices_and_addresses.sql
-
--- Вставляем адреса (пропускаем если уже есть)
 INSERT INTO office_bank.addresses (id, address, zip_code, city, country_id, created_at, updated_at)
 SELECT
     gen_random_uuid()::VARCHAR,
@@ -21,7 +18,6 @@ WHERE NOT EXISTS (
     WHERE a.address = v.address AND a.city = v.city
 );
 
--- Вставляем офисы (пропускаем если уже есть)
 INSERT INTO office_bank.offices (id, name, main, contact_phone, schedule_json, active, address_id, owner_id, created_at, updated_at)
 SELECT
     gen_random_uuid()::VARCHAR,

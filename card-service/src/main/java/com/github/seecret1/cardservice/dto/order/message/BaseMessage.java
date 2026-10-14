@@ -16,6 +16,10 @@ public class BaseMessage {
 
     private String traceId;
 
+    private String author;
+
+    private String orderType;
+
     private String orderId;
 
     private String userId;

@@ -1,17 +1,23 @@
 package com.github.seecret1.invoice_service.service.process;
 
-import com.github.seecret1.invoice_service.config.SpendingAndFreeLimitsConfig;
+import com.github.seecret1.invoice_service.config.CardLimitsConfig;
 import com.github.seecret1.invoice_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.invoice_service.dto.message.BaseMessage;
 import com.github.seecret1.invoice_service.dto.order.OrderInvoiceDto;
+import com.github.seecret1.invoice_service.dto.request.CreditInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
-import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
-import com.github.seecret1.invoice_service.entity.enums.CardType;
+import com.github.seecret1.invoice_service.dto.response.InvoiceResponse;
+import com.github.seecret1.invoice_service.entity.enums.CreditType;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
+import com.github.seecret1.invoice_service.entity.enums.MessageAuthor;
 import com.github.seecret1.invoice_service.entity.enums.OrderStatus;
+import com.github.seecret1.invoice_service.entity.enums.OrderType;
 import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
 import com.github.seecret1.invoice_service.kafka.producer.OrderMessageKafkaProducerService;
 import com.github.seecret1.invoice_service.mapper.CardInvoiceMapper;
+import com.github.seecret1.invoice_service.mapper.InvoiceMapper;
 import com.github.seecret1.invoice_service.service.CardInvoiceService;
+import com.github.seecret1.invoice_service.service.CreditInvoiceService;
 import com.github.seecret1.invoice_service.utils.DocumentType;
 import com.github.seecret1.invoice_service.utils.InvoiceNumberGenerator;
 import lombok.RequiredArgsConstructor;
@@ -25,28 +31,39 @@ import java.util.List;
 @RequiredArgsConstructor
 public class InvoiceProcessingImpl implements InvoiceProcessing {
 
-    private final SpendingAndFreeLimitsConfig spendingAndFreeLimitsConfig;
+    private final OrderMessageKafkaProducerService orderMessageKafkaProducerService;
+
+    private final CardLimitsConfig cardLimitsConfig;
 
     private final CardInvoiceService cardInvoiceService;
 
-    private final OrderMessageKafkaProducerService orderMessageKafkaProducerService;
+    private final CreditInvoiceService creditInvoiceService;
 
     private final KafkaProperties kafkaProperties;
 
     private final CardInvoiceMapper cardInvoiceMapper;
 
+    private final InvoiceMapper invoiceMapper;
+
     @Override
     public void processOrder(OrderInvoiceDto request) {
-        List<CardInvoiceResponse> invoice;
+        MessageAuthor author;
+        List<InvoiceResponse> invoice;
         BaseMessage message = new BaseMessage();
         try {
             request.validate();
-            invoice = cardInvoiceService.findByUserId(request.getUserId());
+            if (request.getInvoiceType() == InvoiceType.CREDIT) {
+                invoice = invoiceMapper.toCreditInvoiceResponseList(creditInvoiceService.findByUserId(request.getUserId()));
+                author = MessageAuthor.CREDIT;
+            } else {
+                invoice = invoiceMapper.toDebitInvoiceResponseList(cardInvoiceService.findByUserId(request.getUserId()));
+                author = MessageAuthor.DEBIT;
+            }
 
             if (invoice == null) {
-                throw new InvoiceNotFoundException("Invoice not found by card ID: " + request.getCardId());
+                throw new InvoiceNotFoundException("Invoice not found by card ID: " + request.getProductId());
             }
-            message = cardInvoiceMapper.toMessageList(request, invoice, OrderStatus.SUCCESS, "Successfully founded invoice");
+            message = cardInvoiceMapper.toMessageList(request, author, invoice, OrderStatus.SUCCESS, "Successfully founded invoice");
         } catch (InvoiceNotFoundException ex) {
             log.error("Invoice not found", ex);
             message.setMessage("Invoice not found" + ex.getMessage());
@@ -59,22 +76,57 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
 
     @Override
     public void createInvoice(OrderInvoiceDto request) {
+        if (request.getAction() != null) {
+            throw new IllegalArgumentException("Card actions must use the invoice actions topic");
+        }
         BaseMessage message = new BaseMessage();
         try {
             request.validate();
-            var invoice = cardInvoiceService.create(
-                    new CardInvoiceCreateRequest( //TODO: вынести в маппер
-                            request.getCardId(),
-                            request.getCardType(),
-                            request.getUserId(),
-                            InvoiceNumberGenerator.generateWithPrefix(getDocumentTypeWithCardType(request.getCardType()).name()),
-                            request.getCurrency() != null ? request.getCurrency() : "RUB", //TODO: вынести в утилиту на время (пока не задана сущность валюты)
-                            request.getBalance(),
-                            spendingAndFreeLimitsConfig.getMaxLimitForType(request.getCardType()),
-                            spendingAndFreeLimitsConfig.getCommissionLimitForType(request.getCardType())
-                    )
-            );
-            message = cardInvoiceMapper.toMessage(request, invoice, OrderStatus.SUCCESS, "Successfully created invoice");
+
+            if (request.getInvoiceType() == InvoiceType.CREDIT) {
+                InvoiceType invoiceType = InvoiceType.CREDIT;
+                var invoice = creditInvoiceService.create(
+                        new CreditInvoiceCreateRequest( //TODO: вынести в маппер
+                                request.getProductId(),
+                                request.getOrderType() == OrderType.CARD
+                                        ? CreditType.CARD
+                                        : CreditType.valueOf(request.getProductType()),
+                                request.getUserId(),
+                                InvoiceNumberGenerator.generateWithPrefix(getDocumentTypeWithCardType(invoiceType).name()),
+                                request.getCurrency() != null ? request.getCurrency() : "RUB", //TODO: вынести в утилиту на время (пока не задана сущность валюты)
+                                request.getOrderType() == OrderType.CREDIT
+                                        ? request.getCreditLimit()
+                                        : cardLimitsConfig.getMaxLimitForType(invoiceType)
+                        )
+                );
+                message = cardInvoiceMapper.toMessage(
+                        request,
+                        invoiceMapper.toCreditInvoiceResponse(invoice),
+                        OrderStatus.SUCCESS,
+                        "Successfully created invoice"
+                );
+            }
+            else {
+                InvoiceType invoiceType = request.getInvoiceType();
+                var invoice = cardInvoiceService.createForOrder(
+                        new CardInvoiceCreateRequest( //TODO: вынести в маппер
+                                request.getProductId(),
+                                invoiceType,
+                                request.getUserId(),
+                                InvoiceNumberGenerator.generateWithPrefix(getDocumentTypeWithCardType(invoiceType).name()),
+                                request.getCurrency() != null ? request.getCurrency() : "RUB", //TODO: вынести в утилиту на время (пока не задана сущность валюты)
+                                request.getBalance(),
+                                cardLimitsConfig.getMaxLimitForType(invoiceType),
+                                cardLimitsConfig.getCommissionLimitForType(invoiceType)
+                        )
+                );
+                message = cardInvoiceMapper.toMessage(
+                        request,
+                        invoiceMapper.toDebitInvoiceResponse(invoice),
+                        OrderStatus.SUCCESS,
+                        "Successfully created invoice"
+                );
+            }
         } catch (Exception ex) {
             message.setMessage("Error processing request" + ex.getMessage());
             throw ex;
@@ -82,8 +134,8 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
         orderMessageKafkaProducerService.sendWithWait(kafkaProperties.getTranslateTopic(), message);
     }
 
-    private DocumentType getDocumentTypeWithCardType(CardType cardType) {
-        switch(cardType) {
+    private DocumentType getDocumentTypeWithCardType(InvoiceType invoiceType) {
+        switch (invoiceType) {
             case CREDIT:
                 return DocumentType.CRC;
             case DEBIT_PERSONAL:

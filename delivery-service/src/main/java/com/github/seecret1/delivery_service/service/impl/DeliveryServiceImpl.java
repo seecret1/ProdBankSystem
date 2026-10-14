@@ -7,6 +7,9 @@ import com.github.seecret1.delivery_service.entity.CardDelivery;
 import com.github.seecret1.delivery_service.entity.Courier;
 import com.github.seecret1.delivery_service.entity.enums.OrderStatus;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
+import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
+import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
+import java.util.Objects;
 import com.github.seecret1.delivery_service.mapper.DeliveryMapper;
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
@@ -41,6 +44,16 @@ public class DeliveryServiceImpl implements DeliveryService {
             event.validate();
             checkPhone(event.getContactPhone());
 
+            var existing = deliveryRepository.findByTraceId(event.getTraceId());
+            if (existing.isPresent()) {
+                var delivery = existing.get();
+                if (!Objects.equals(delivery.getOrderId(), event.getOrderId())
+                        || !Objects.equals(delivery.getRecipient().getUserId(), event.getUserId())) {
+                    throw new DeliveryException("Trace ID belongs to another delivery request");
+                }
+                return result(delivery, event.getTraceId());
+            }
+
             AddressPair addressPair = addressProcessed.processOriginalAndDestinationAddresses(
                     event.getOriginAddress(), event.getDestinationAddress()
             );
@@ -56,10 +69,8 @@ public class DeliveryServiceImpl implements DeliveryService {
             assignCourier(delivery);
 
             deliveryRepository.save(delivery);
-            var message = deliveryMapper.toMessage(delivery, event.getTraceId());
-            message.setStatus(OrderStatus.SUCCESS); // TODO: временная обработка
-            log.info("Successfully processed message and send response");
-            return message;
+            log.debug("Delivery prepared for commit: orderId={}", event.getOrderId());
+            return result(delivery, event.getTraceId());
         } catch (Exception e) {
             log.error("Error create delivery: {}", e.getMessage());
             throw e;
@@ -69,13 +80,19 @@ public class DeliveryServiceImpl implements DeliveryService {
     private void assignCourier(CardDelivery delivery) {
         try {
             Courier courier = courierService.assignFirstAvailable();
-            if (courier != null) {
-                delivery.assignCourier(courier);
-                log.info("Assigned courier {} to delivery {}", courier.getId(), delivery.getId());
-            }
-        } catch (DeliveryException e) {
-            log.warn("No available couriers, delivery {} stays CREATED: {}", delivery.getId(), e.getMessage());
+            delivery.assignCourier(courier);
+            log.info("Assigned courier {} to delivery {}", courier.getId(), delivery.getId());
+        } catch (NotActiveCouriers ex) {
+            delivery.setStatus(DeliveryStatus.NOT_COURIER);
         }
+    }
+
+    private BaseMessage result(CardDelivery delivery, String traceId) {
+        var message = deliveryMapper.toMessage(delivery, traceId);
+        boolean assigned = delivery.getStatus() == DeliveryStatus.ASSIGNED;
+        message.setStatus(assigned ? OrderStatus.SUCCESS : OrderStatus.REJECTED);
+        message.setMessage(assigned ? "Courier assigned" : new NotActiveCouriers().getMessage());
+        return message;
     }
 
     private void checkPhone(String phone) {

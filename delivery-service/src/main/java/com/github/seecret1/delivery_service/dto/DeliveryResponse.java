@@ -15,6 +15,8 @@ import java.time.Instant;
 @NoArgsConstructor
 public class DeliveryResponse {
 
+    private com.github.seecret1.delivery_service.entity.enums.DeliveryStatus status;
+
     private String courierId;
 
     private RecipientDto recipient;

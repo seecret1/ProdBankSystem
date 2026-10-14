@@ -92,3 +92,31 @@ CREATE TABLE order_bank_history.orders_card_history
 );
 
 CREATE INDEX IF NOT EXISTS idx_orders_card_history_revision ON order_bank_history.orders_card_history (rev);
+
+CREATE TABLE order_bank_history.orders_credit_history
+(
+    id VARCHAR NOT NULL,
+    rev BIGINT NOT NULL,
+    revtype SMALLINT NOT NULL,
+    trace_id VARCHAR(255) NOT NULL,
+    user_id VARCHAR(255) NOT NULL,
+    status VARCHAR(15) NOT NULL,
+    deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    request_timestamp TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE,
+    deleted_at TIMESTAMP WITH TIME ZONE,
+    deleted_by VARCHAR(255),
+    comment VARCHAR(255),
+    credit_id VARCHAR(255) NOT NULL,
+    credit_type VARCHAR(20) NOT NULL,
+    credit_limit NUMERIC(18, 4) NOT NULL,
+    invoice_id VARCHAR(255) UNIQUE,
+    currency VARCHAR(255),
+    balance NUMERIC(18, 4),
+
+    CONSTRAINT pk_orders_credit_history PRIMARY KEY (id, rev),
+    CONSTRAINT fk_orders_credit_history_rev FOREIGN KEY (rev) REFERENCES order_bank_history.revinfo (rev)
+);
+
+CREATE INDEX IF NOT EXISTS idx_orders_credit_history_revision ON order_bank_history.orders_credit_history (rev);

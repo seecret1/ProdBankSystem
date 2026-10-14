@@ -36,6 +36,9 @@ public abstract class OfficeMapper {
     protected DateTimeUtil dateTimeUtil;
 
     @Mapping(target = "active", constant = "true")
+    @Mapping(target = "main", constant = "false")
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "ownerId", ignore = true)
     @Mapping(target = "deleted", constant = "false")
     @Mapping(target = "deletedAt", ignore = true)
     @Mapping(target = "deletedBy", ignore = true)

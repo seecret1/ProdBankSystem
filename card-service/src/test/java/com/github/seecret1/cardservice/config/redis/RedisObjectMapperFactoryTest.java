@@ -5,11 +5,11 @@ import com.github.seecret1.cardservice.config.JacksonConfig;
 import com.github.seecret1.cardservice.dto.response.CardResponse;
 import com.github.seecret1.cardservice.entity.enums.CardStatus;
 import com.github.seecret1.cardservice.entity.enums.CardType;
+import com.github.seecret1.cardservice.entity.enums.PaymentSystem;
 import com.github.seecret1.common.dto.PageResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -30,11 +30,10 @@ class RedisObjectMapperFactoryTest {
                 List.of(new CardResponse(
                         "1111222233334444",
                         CardType.DEBIT,
+                        PaymentSystem.MIR,
                         LocalDate.of(2026, 7, 1),
                         LocalDate.of(2028, 7, 1),
                         CardStatus.ACTIVE,
-                        new BigDecimal("125.50"),
-                        new BigDecimal("5000.00"),
                         "user-1"
                 ))
         );
