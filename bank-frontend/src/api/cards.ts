@@ -7,7 +7,7 @@ export async function fetchYourCards(): Promise<BankCard[]> {
   let totalPages = 1
   do {
     const { data } = await api.get<PageResponse<BankCard>>('/public/cards/your', {
-      params: { page, size: 20 },
+      params: { number: page, size: 20 },
     })
     cards.push(...(data.data ?? []))
     totalPages = data.totalPages

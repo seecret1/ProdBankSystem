@@ -37,6 +37,7 @@ const initialForm: CardCreateRequest = {
 export default function CardsPage() {
   const [cards, setCards] = useState<BankCard[]>([])
   const [loading, setLoading] = useState(true)
+  const [hasLoaded, setHasLoaded] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -53,6 +54,7 @@ export default function CardsPage() {
     setSuccess('')
     try {
       setCards(await fetchYourCards())
+      setHasLoaded(true)
     } catch (requestError) {
       setError(getApiErrorMessage(requestError, 'Не удалось загрузить карты.'))
     } finally {
@@ -64,7 +66,7 @@ export default function CardsPage() {
     let mounted = true
     void fetchYourCards()
       .then((data) => {
-        if (mounted) setCards(data)
+        if (mounted) { setCards(data); setHasLoaded(true) }
       })
       .catch((requestError: unknown) => {
         if (mounted) setError(getApiErrorMessage(requestError, 'Не удалось загрузить карты.'))
@@ -98,6 +100,7 @@ export default function CardsPage() {
           : undefined,
       })
       setCards((current) => [card, ...current])
+      setHasLoaded(true)
       setForm(initialForm)
       setDelivery({ ...initialDelivery, plannedDeliveryTime: deliveryDateOffset(2) })
       setFilter('ALL')
@@ -129,9 +132,9 @@ export default function CardsPage() {
       </div>
 
       <div className="cards-overview mb-4">
-        <div><span className="muted small">Всего карт и заявок</span><strong>{loading ? '—' : cards.length}</strong></div>
-        <div><span className="muted small">Активных карт</span><strong>{loading ? '—' : cards.filter((card) => card.status === 'ACTIVE' || card.status === 'EXTENDED').length}</strong></div>
-        <div><span className="muted small">Ожидают решения</span><strong>{loading ? '—' : cards.filter((card) => card.status === 'PENDING').length}</strong></div>
+        <div><span className="muted small">Всего карт и заявок</span><strong>{loading || !hasLoaded ? '—' : cards.length}</strong></div>
+        <div><span className="muted small">Активных карт</span><strong>{loading || !hasLoaded ? '—' : cards.filter((card) => card.status === 'ACTIVE' || card.status === 'EXTENDED').length}</strong></div>
+        <div><span className="muted small">Ожидают решения</span><strong>{loading || !hasLoaded ? '—' : cards.filter((card) => card.status === 'PENDING').length}</strong></div>
       </div>
       {error && <div className="alert alert-soft" role="alert">{error}</div>}
       {success && <div className="alert alert-success-soft" role="status">{success}</div>}
@@ -220,7 +223,7 @@ export default function CardsPage() {
       {cards.some((card) => card.status === 'PENDING') && <p className="muted small">Есть заявки в обработке. Нажмите «Обновить список карт», чтобы проверить решение.</p>}
       {loading ? (
         <div className="panel muted">Загружаем карты…</div>
-      ) : cards.length === 0 ? (
+      ) : !hasLoaded ? (<div className="panel muted" role="status">Не удалось получить список карт. Попробуйте обновить страницу позже.</div>) : cards.length === 0 ? (
         <div className="panel empty-state"><CreditCardPlaceholder /><h4 className="h5 mt-3">Карт пока нет</h4><p className="muted mb-0">Выпустите первую цифровую или пластиковую карту.</p></div>
       ) : visibleCards.length === 0 ? (
         <div className="panel empty-state"><h4 className="h5">В этой категории пока нет карт</h4><button className="btn btn-ghost mt-2" type="button" onClick={() => setFilter('ALL')}>Показать все карты</button></div>
