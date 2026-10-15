@@ -142,7 +142,7 @@ public class CardServiceImpl implements CardService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(value = "${app.cache.cache-names.cardYour}", key = "#userId")
+    @Cacheable(value = "${app.cache.cache-names.cardYour}", key = "{#userId, #pageModel.number, #pageModel.size}")
     public PageResponse<CardResponse> findYourCards(String userId, PageModel pageModel) {
         log.info("Find cards by user criterial: {}, page: {}, size: {}",
                 userId, pageModel.getNumber(), pageModel.getSize());
