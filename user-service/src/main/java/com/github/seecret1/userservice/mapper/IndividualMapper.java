@@ -58,8 +58,8 @@ public abstract class IndividualMapper {
     @Mapping(target = "middleName", source = "user.middleName")
     @Mapping(target = "email", source = "user.email")
     @Mapping(target = "address", source = "address", qualifiedByName = "fromAddress")
-    @Mapping(target = "phoneNumber", source = "phoneNumber", qualifiedByName = "decrypt")
-    @Mapping(target = "passportNumber", source = "passportNumber", qualifiedByName = "decrypt")
+    @Mapping(target = "phoneNumber", source = "phoneNumber", qualifiedByName = "decryptAndMaskPhone")
+    @Mapping(target = "passportNumber", source = "passportNumber", qualifiedByName = "decryptAndMaskPassport")
     public abstract IndividualResponse toResponseYourDto(Individual individual);
 
     @Mapping(target = "firstName", source = "user.firstName")
