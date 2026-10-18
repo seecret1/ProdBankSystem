@@ -1,7 +1,6 @@
 import { BadgeRussianRuble, CreditCard, Landmark, LayoutGrid, LogOut, Send, UserRoundCheck } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import SakuraBackground from './SakuraBackground'
 
 const links = [
   { to: '/app', label: 'Главная', icon: LayoutGrid, end: true },
@@ -17,7 +16,6 @@ export default function AppLayout() {
 
   return (
     <div className="dashboard-shell">
-      <SakuraBackground variant="silver" density={22} />
       <div className="container-fluid">
         <div className="row">
           <aside className="col-lg-auto p-0">

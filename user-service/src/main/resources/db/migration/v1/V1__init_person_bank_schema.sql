@@ -52,7 +52,7 @@ CREATE TABLE person_bank.individuals
     deleted_by VARCHAR(255),
     passport_number VARCHAR(64) NOT NULL,
     phone_number VARCHAR(64) NOT NULL,
-    user_id VARCHAR NOT NULL REFERENCES person_bank.users (id),
+    user_id VARCHAR UNIQUE NOT NULL REFERENCES person_bank.users (id),
     address_id VARCHAR NOT NULL REFERENCES person_bank.addresses (id)
 );
 

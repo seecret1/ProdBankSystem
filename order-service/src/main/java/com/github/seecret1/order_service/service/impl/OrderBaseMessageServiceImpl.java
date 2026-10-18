@@ -66,17 +66,25 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
         String topic = getTopicNameByOrderType(message);
 
         for (var invoice : invoiceResponses) {
+            String rejectionReason = null;
+
             if (Boolean.TRUE.equals(invoice.deleted())) {
-                message.setStatus(OrderStatus.REJECTED);
-                message.setMessage("Invoice is deleted");
+                rejectionReason = "Invoice is deleted";
             }
-            if (invoice.status() != InvoiceStatus.ACTIVE) {
-                message.setStatus(OrderStatus.REJECTED);
-                message.setMessage("Invoice is not active");
+            //TODO: добавить проверку на то, что пользователю заблокировали карту, а не он сам
+//            else if (invoice.status() != InvoiceStatus.ACTIVE) {
+//                rejectionReason = "Invoice is not active";
+//            }
+            else if (invoice.balance() == null) {
+                rejectionReason = "Invoice balance is missing";
+            } else if (invoice.balance().compareTo(BigDecimal.ZERO) < 0) {
+                rejectionReason = "Invoice has negative balance";
             }
-            if (invoice.balance() != null && invoice.balance().compareTo(BigDecimal.ZERO) < 0) {
+
+            if (rejectionReason != null) {
                 message.setStatus(OrderStatus.REJECTED);
-                message.setMessage("Invoice has negative balance");
+                message.setMessage(rejectionReason);
+                break;
             }
         }
 

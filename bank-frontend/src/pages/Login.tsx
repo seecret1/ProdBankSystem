@@ -1,3 +1,4 @@
+import SakuraArtwork from '../components/SakuraArtwork'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import SakuraBackground from '../components/SakuraBackground'
@@ -35,13 +36,8 @@ export default function Login() {
 
   return (
     <div className="auth-shell auth-shell-login">
-      <SakuraBackground variant="silver" density={28} />
-      <img
-        className="auth-sakura-art"
-        src="/aster-finance-sakura.png"
-        alt=""
-        aria-hidden="true"
-      />
+      <SakuraBackground variant="silver" density={28} source="top" />
+      <SakuraArtwork className="auth-sakura-art" alwaysColor />
       <Link className="auth-home-link" to="/" aria-label="Вернуться на главную страницу">
         <span aria-hidden="true">←</span> На главную
       </Link>

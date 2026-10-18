@@ -31,6 +31,19 @@ public class PublicCardController {
 
     private final CardService cardService;
 
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
+    @Operation(summary = "Get card by ID", description = "Get a card available to the current user by ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Success get card by ID"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "403", description = "Forbidden"),
+            @ApiResponse(responseCode = "404", description = "Card not found")
+    })
+    public ResponseEntity<CardResponse> findById(@PathVariable String id) {
+        return ResponseEntity.ok(cardService.findById(id));
+    }
+
     @GetMapping("/card-number/{number}")
     @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
     @Operation(summary = "Get card by number", description = "Get card by number")

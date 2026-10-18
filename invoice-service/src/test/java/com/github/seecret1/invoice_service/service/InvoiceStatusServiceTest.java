@@ -14,7 +14,8 @@ import static org.mockito.Mockito.*;
 class InvoiceStatusServiceTest {
     private final CardInvoiceRepository cards = mock(CardInvoiceRepository.class);
     private final CreditInvoiceRepository credits = mock(CreditInvoiceRepository.class);
-    private final InvoiceStatusService service = new InvoiceStatusService(cards, credits, new InvoiceMapper());
+    private final InvoiceActionRepository actions = mock(InvoiceActionRepository.class);
+    private final InvoiceStatusService service = new InvoiceStatusService(cards, credits, new InvoiceMapper(), actions);
 
     @ParameterizedTest
     @CsvSource({"DEBIT,BLOCKED", "DEBIT,FREEZE", "DEBIT_PERSONAL,BLOCKED", "DEBIT_PERSONAL,FREEZE",
@@ -24,6 +25,9 @@ class InvoiceStatusServiceTest {
         assertThat(service.restrict("invoice", type, status, "owner", false).status()).isEqualTo(status);
         assertThat(service.restrict("invoice", type, status, "owner", false).status()).isEqualTo(status);
         assertThat(invoice.getStatus()).isEqualTo(status);
+        verify(actions, times(1)).save(argThat(action -> action.getInvoiceId().equals("invoice")
+                && action.getUserId().equals("owner") && action.getAction().equals(status.name())
+                && action.getPreviousStatus().equals("ACTIVE") && action.getCreatedAt() != null));
     }
 
     @Test void rejectsForeignOwnerAndAllowsAdmin() {
@@ -31,6 +35,7 @@ class InvoiceStatusServiceTest {
         assertThatThrownBy(() -> service.restrict("invoice", InvoiceType.DEBIT, InvoiceStatus.BLOCKED, "other", false))
                 .hasMessageContaining("403");
         assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.ACTIVE);
+        verifyNoInteractions(actions);
         service.restrict("invoice", InvoiceType.DEBIT, InvoiceStatus.BLOCKED, "admin", true);
         assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.BLOCKED);
     }
@@ -50,6 +55,34 @@ class InvoiceStatusServiceTest {
                 .hasMessageContaining("404");
         assertThatThrownBy(() -> service.restrict("invoice", InvoiceType.DEBIT, InvoiceStatus.ACTIVE, "owner", false))
                 .hasMessageContaining("400");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"DEBIT,BLOCKED", "DEBIT,FREEZE", "DEBIT_PERSONAL,BLOCKED", "DEBIT_PERSONAL,FREEZE",
+            "CREDIT,BLOCKED", "CREDIT,FREEZE"})
+    void restoresEveryAccountTypeAndAcceptsRepeatedRequests(InvoiceType type, InvoiceStatus restrictedStatus) {
+        var invoice = account(type);
+        invoice.setStatus(restrictedStatus);
+
+        assertThat(service.restore("invoice", type, restrictedStatus, "owner", false).status())
+                .isEqualTo(InvoiceStatus.ACTIVE);
+        assertThat(service.restore("invoice", type, restrictedStatus, "owner", false).status())
+                .isEqualTo(InvoiceStatus.ACTIVE);
+
+        String expectedAction = restrictedStatus == InvoiceStatus.BLOCKED ? "UNBLOCK" : "UNFREEZE";
+        verify(actions, times(1)).save(argThat(action -> action.getInvoiceId().equals("invoice")
+                && action.getAction().equals(expectedAction)
+                && action.getPreviousStatus().equals(restrictedStatus.name())));
+    }
+
+    @Test void requiresMatchingStatusForRestore() {
+        var blocked = account(InvoiceType.CREDIT);
+        blocked.setStatus(InvoiceStatus.BLOCKED);
+        assertThatThrownBy(() -> service.restore(
+                "invoice", InvoiceType.CREDIT, InvoiceStatus.FREEZE, "owner", false))
+                .hasMessageContaining("409");
+        assertThat(blocked.getStatus()).isEqualTo(InvoiceStatus.BLOCKED);
+        verifyNoInteractions(actions);
     }
 
     private BaseInvoiceEntity account(InvoiceType type) {

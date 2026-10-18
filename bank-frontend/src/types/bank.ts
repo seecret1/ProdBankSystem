@@ -1,5 +1,5 @@
 export type CardType = 'DEBIT' | 'DEBIT_PERSONAL' | 'CREDIT'
-export type CardStatus = 'PENDING' | 'ACTIVE' | 'BLOCKED' | 'EXPIRED' | 'EXTENDED'
+export type CardStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED' | 'FREEZE' | 'EXPIRED' | 'EXTENDED'
 export type InvoiceStatus = 'ACTIVE' | 'FROZEN' | 'CLOSED'
 export type CardReceivingMethod = 'DIGITAL' | 'OFFICE' | 'DELIVERY_COURIER'
 export type PaymentSystem = 'MIR'
@@ -35,6 +35,8 @@ export interface SignUpRequest {
 }
 
 export interface BankCard {
+  id?: string
+  invoiceId?: string | null
   number: string
   type: CardType
   paymentSystem: PaymentSystem
@@ -70,6 +72,14 @@ export interface IndividualRequest {
   passportNumber: string
   phoneNumber: string
   address: AddressRequest
+}
+
+export interface IndividualProfileResponse extends IndividualRequest {
+  id: string
+  firstName: string
+  lastName: string
+  middleName?: string
+  email: string
 }
 
 export interface CardDeliveryRequest {

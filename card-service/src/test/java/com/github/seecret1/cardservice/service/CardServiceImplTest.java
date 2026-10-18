@@ -278,17 +278,21 @@ class CardServiceImplTest {
     @Test
     @DisplayName("Should create card successfully")
     void shouldCreateCardSuccessfully() {
+        cardResponse = new CardResponse(cardNumber, cardResponse.type(), cardResponse.paymentSystem(),
+                cardResponse.dateActivation(), cardResponse.dateExpiry(), cardResponse.status(), userId);
         when(userServiceClient.findUserById(userId)).thenReturn(userResponse);
         when(cardNumberGenerator.generate(PaymentSystem.MIR)).thenReturn(cardNumber);
         when(cardMapper.toEntity(any(CardRequest.class), eq(cardNumber), eq(userId))).thenReturn(card);
         when(cardRepository.saveAndFlush(any(Card.class))).thenReturn(card);
         when(cardMapper.toOrderCardDto(card, cardRequest, userId)).thenReturn(mock(OrderCardDto.class));
-        when(cardMapper.toDtoResponse(any(Card.class))).thenReturn(cardResponse);
+        when(cardMapper.toYourDtoResponse(any(Card.class))).thenReturn(cardResponse);
 
         CardResponse result = cardService.create(userId, cardRequest);
 
         assertThat(result).isNotNull();
         assertThat(result.status()).isEqualTo(CardStatus.PENDING);
+        assertThat(result.number()).isEqualTo(cardNumber);
+        verify(cardMapper).toYourDtoResponse(card);
         verify(cardRepository, times(1)).saveAndFlush(any(Card.class));
         verify(orderKafkaProducerService, times(1)).sendWithWait(any());
     }
