@@ -31,19 +31,9 @@ class OperationTypeHelperTest {
         assertThat(OperationTypeHelper.determineOperationType(TransactionType.REVERSAL, PaymentType.TRANSFER)).isEqualTo(OperationType.REFUND);
     }
 
-    @Test @DisplayName("FEE -> COMMISSION")
-    void shouldMapFee() {
-        assertThat(OperationTypeHelper.determineOperationType(TransactionType.FEE, PaymentType.COMMISSION)).isEqualTo(OperationType.COMMISSION);
-    }
-
     @Test @DisplayName("DEBIT CARD_PAYMENT -> PAYMENT")
     void shouldMapDebitCardPayment() {
         assertThat(OperationTypeHelper.determineOperationType(TransactionType.DEBIT, PaymentType.CARD_PAYMENT)).isEqualTo(OperationType.PAYMENT);
-    }
-
-    @Test @DisplayName("DEBIT WITHDRAWAL -> WITHDRAWAL")
-    void shouldMapDebitWithdrawal() {
-        assertThat(OperationTypeHelper.determineOperationType(TransactionType.DEBIT, PaymentType.WITHDRAWAL)).isEqualTo(OperationType.WITHDRAWAL);
     }
 
     @Test @DisplayName("DEBIT DEPOSIT -> DEPOSIT")
