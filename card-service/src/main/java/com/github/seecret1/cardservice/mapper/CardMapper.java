@@ -52,7 +52,9 @@ public final class CardMapper {
                 card.getDateActivation(),
                 card.getDateExpiry(),
                 card.getStatus(),
-                card.getUserId()
+                card.getUserId(),
+                card.getId(),
+                card.getInvoiceId()
         );
     }
 
@@ -64,7 +66,9 @@ public final class CardMapper {
                 card.getDateActivation(),
                 card.getDateExpiry(),
                 card.getStatus(),
-                card.getUserId()
+                card.getUserId(),
+                card.getId(),
+                card.getInvoiceId()
         );
     }
 

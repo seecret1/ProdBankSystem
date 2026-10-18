@@ -10,10 +10,10 @@ const statuses: Record<CardStatus, { label: string; description: string; tone: s
   EXTENDED: { label: 'Срок продлён', description: 'Срок действия карты продлён.', tone: 'active' },
 }
 
-export default function CardStatusView({ status }: { status: CardStatus }) {
+export default function CardStatusView({ status, compact = false }: { status: CardStatus; compact?: boolean }) {
   const details = statuses[status] ?? { label: 'Статус уточняется', description: 'Обновите список карт позже.', tone: 'neutral' }
-  return <div className="card-status-detail">
+  return <div className={compact ? 'card-status-compact' : 'card-status-detail'}>
     <span className={`card-status card-status--${details.tone}`}><span aria-hidden="true">●</span> {details.label}</span>
-    <p className="muted small mt-2 mb-0">{details.description}</p>
+    {!compact && <p className="muted small mt-2 mb-0">{details.description}</p>}
   </div>
 }

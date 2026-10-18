@@ -1,6 +1,11 @@
 import type { BankCard, CardCreateRequest, PageResponse } from '../types/bank'
 import { api } from './client'
 
+export async function fetchCard(id: string): Promise<BankCard> {
+  const { data } = await api.get<BankCard>(`/public/cards/${encodeURIComponent(id)}`)
+  return data
+}
+
 export async function fetchYourCards(): Promise<BankCard[]> {
   const cards: BankCard[] = []
   let page = 0

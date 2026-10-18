@@ -11,6 +11,7 @@ import org.springframework.cache.annotation.AnnotationCacheOperationSource;
 import org.springframework.cache.interceptor.CacheInterceptor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 
@@ -33,10 +34,10 @@ class CardPaginationCacheTest {
         service.findYourCards("user", new PageModel(0, 10));
         service.findYourCards("other", new PageModel(0, 20));
         service.findYourCards("user", new PageModel(0, 20));
-        verify(repository, times(1)).findAllByUserId("user", PageRequest.of(0, 20));
-        verify(repository).findAllByUserId("user", PageRequest.of(1, 20));
-        verify(repository).findAllByUserId("user", PageRequest.of(0, 10));
-        verify(repository).findAllByUserId("other", PageRequest.of(0, 20));
+        verify(repository, times(1)).findAllByUserId("user", PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+        verify(repository).findAllByUserId("user", PageRequest.of(1, 20, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+        verify(repository).findAllByUserId("user", PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+        verify(repository).findAllByUserId("other", PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
         verifyNoMoreInteractions(repository);
     }
 }

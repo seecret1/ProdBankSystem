@@ -35,6 +35,8 @@ export interface SignUpRequest {
 }
 
 export interface BankCard {
+  id?: string
+  invoiceId?: string | null
   number: string
   type: CardType
   paymentSystem: PaymentSystem
@@ -70,6 +72,14 @@ export interface IndividualRequest {
   passportNumber: string
   phoneNumber: string
   address: AddressRequest
+}
+
+export interface IndividualProfileResponse extends IndividualRequest {
+  id: string
+  firstName: string
+  lastName: string
+  middleName?: string
+  email: string
 }
 
 export interface CardDeliveryRequest {

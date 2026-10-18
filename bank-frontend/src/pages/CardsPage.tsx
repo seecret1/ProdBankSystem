@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { createCard, fetchYourCards } from '../api/cards'
 import { getApiErrorMessage } from '../api/client'
 import BankCardView from '../components/BankCardView'
-import CardStatusView from '../components/CardStatusView'
+
 import type { AddressRequest, BankCard, CardCreateRequest } from '../types/bank'
 
 function deliveryDateOffset(days: number) {
@@ -229,7 +229,7 @@ export default function CardsPage() {
         <div className="panel empty-state"><h4 className="h5">В этой категории пока нет карт</h4><button className="btn btn-ghost mt-2" type="button" onClick={() => setFilter('ALL')}>Показать все карты</button></div>
       ) : (
         <div className="row g-3">
-          {visibleCards.map((card, index) => <div className="col-md-6 col-xl-4" key={`${card.number}-${index}`}><BankCardView card={card} /><div className="panel mt-2"><CardStatusView status={card.status} />{(card.status === 'ACTIVE' || card.status === 'EXTENDED') && card.dateActivation && <div className="d-flex justify-content-between mt-3 small"><span className="muted">Активация</span><span>{card.dateActivation}</span></div>}</div></div>)}
+          {visibleCards.map((card) => <div className="col-md-6 col-xl-4" key={card.number}><BankCardView card={card} /></div>)}
         </div>
       )}
     </div>
