@@ -15,29 +15,46 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
 public class InvoiceStatusController {
+
     private final InvoiceStatusService service;
 
     @PatchMapping("/{id}/block")
-    public InvoiceResponse block(@PathVariable String id, @RequestParam InvoiceType type,
-                                 @AuthenticationPrincipal UserPrincipal principal, Authentication authentication) {
+    public InvoiceResponse block(
+            @PathVariable String id,
+            @RequestParam InvoiceType type,
+            @AuthenticationPrincipal UserPrincipal principal,
+            Authentication authentication
+    ) {
         return service.restrict(id, type, InvoiceStatus.BLOCKED, principal.getUserId(), isAdmin(authentication));
     }
 
     @PatchMapping("/{id}/freeze")
-    public InvoiceResponse freeze(@PathVariable String id, @RequestParam InvoiceType type,
-                                  @AuthenticationPrincipal UserPrincipal principal, Authentication authentication) {
+    public InvoiceResponse freeze(
+            @PathVariable String id,
+            @RequestParam InvoiceType type,
+            @AuthenticationPrincipal UserPrincipal principal,
+            Authentication authentication
+    ) {
         return service.restrict(id, type, InvoiceStatus.FREEZE, principal.getUserId(), isAdmin(authentication));
     }
 
     @PatchMapping("/{id}/unblock")
-    public InvoiceResponse unblock(@PathVariable String id, @RequestParam InvoiceType type,
-                                   @AuthenticationPrincipal UserPrincipal principal, Authentication authentication) {
+    public InvoiceResponse unblock(
+            @PathVariable String id,
+            @RequestParam InvoiceType type,
+            @AuthenticationPrincipal UserPrincipal principal,
+            Authentication authentication
+    ) {
         return service.restore(id, type, InvoiceStatus.BLOCKED, principal.getUserId(), isAdmin(authentication));
     }
 
     @PatchMapping("/{id}/unfreeze")
-    public InvoiceResponse unfreeze(@PathVariable String id, @RequestParam InvoiceType type,
-                                    @AuthenticationPrincipal UserPrincipal principal, Authentication authentication) {
+    public InvoiceResponse unfreeze(
+            @PathVariable String id,
+            @RequestParam InvoiceType type,
+            @AuthenticationPrincipal UserPrincipal principal,
+            Authentication authentication
+    ) {
         return service.restore(id, type, InvoiceStatus.FREEZE, principal.getUserId(), isAdmin(authentication));
     }
 

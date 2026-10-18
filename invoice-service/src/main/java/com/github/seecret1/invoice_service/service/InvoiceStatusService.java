@@ -14,19 +14,24 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class InvoiceStatusService {
-    private final CardInvoiceRepository cards;
-    private final CreditInvoiceRepository credits;
+
+    private final CardInvoiceRepository cardRepository;
+
+    private final CreditInvoiceRepository creditRepository;
+
     private final InvoiceMapper mapper;
-    private final InvoiceActionRepository actions;
+
+    private final InvoiceActionRepository actionRepository;
 
     @Transactional
     public InvoiceResponse restrict(String id, InvoiceType type, InvoiceStatus status, String actorId, boolean admin) {
         log.info("Invoice restriction requested: invoiceId={}, type={}, targetStatus={}, actorId={}, admin={}",
                 id, type, status, actorId, admin);
+
         if (status != InvoiceStatus.BLOCKED && status != InvoiceStatus.FREEZE) {
             log.warn("Unsupported invoice restriction status: invoiceId={}, targetStatus={}", id, status);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only BLOCKED and FREEZE are supported");
@@ -39,7 +44,7 @@ public class InvoiceStatusService {
         }
         if (invoice.getStatus() != status) {
             InvoiceStatus previousStatus = invoice.getStatus();
-            actions.save(InvoiceAction.builder().invoiceId(id).userId(invoice.getUserId())
+            actionRepository.save(InvoiceAction.builder().invoiceId(id).userId(invoice.getUserId())
                     .action(status.name()).previousStatus(previousStatus.name())
                     .createdAt(java.time.Instant.now()).build());
             invoice.setStatus(status);
@@ -51,17 +56,25 @@ public class InvoiceStatusService {
     }
 
     @Transactional
-    public InvoiceResponse restore(String id, InvoiceType type, InvoiceStatus restrictedStatus,
-                                   String actorId, boolean admin) {
+    public InvoiceResponse restore(
+            String id,
+            InvoiceType type,
+            InvoiceStatus restrictedStatus,
+            String actorId,
+            boolean admin
+    ) {
         String action = restrictedStatus == InvoiceStatus.BLOCKED ? "UNBLOCK" : "UNFREEZE";
         log.info("Invoice restoration requested: invoiceId={}, type={}, action={}, actorId={}, admin={}",
                 id, type, action, actorId, admin);
+
         if (restrictedStatus != InvoiceStatus.BLOCKED && restrictedStatus != InvoiceStatus.FREEZE) {
             log.warn("Unsupported invoice restoration source status: invoiceId={}, sourceStatus={}",
                     id, restrictedStatus);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only BLOCKED and FREEZE can be restored");
         }
+
         BaseInvoiceEntity invoice = findAccessibleInvoice(id, type, actorId, admin);
+
         if (invoice.getStatus() == InvoiceStatus.ACTIVE) {
             log.info("Invoice is already active: invoiceId={}, action={}", id, action);
             return toResponse(invoice);
@@ -74,7 +87,7 @@ public class InvoiceStatusService {
         }
 
         InvoiceStatus previousStatus = invoice.getStatus();
-        actions.save(InvoiceAction.builder().invoiceId(id).userId(invoice.getUserId())
+        actionRepository.save(InvoiceAction.builder().invoiceId(id).userId(invoice.getUserId())
                 .action(action).previousStatus(previousStatus.name())
                 .createdAt(java.time.Instant.now()).build());
         invoice.setStatus(InvoiceStatus.ACTIVE);
@@ -84,8 +97,9 @@ public class InvoiceStatusService {
 
     private BaseInvoiceEntity findAccessibleInvoice(String id, InvoiceType type, String actorId, boolean admin) {
         BaseInvoiceEntity invoice = type == InvoiceType.CREDIT
-                ? credits.findByIdWithLock(id).orElseThrow(() -> notFound(id, type))
-                : cards.findByIdWithLock(id).orElseThrow(() -> notFound(id, type));
+                ? creditRepository.findByIdWithLock(id).orElseThrow(() -> notFound(id, type))
+                : cardRepository.findByIdWithLock(id).orElseThrow(() -> notFound(id, type));
+
         if (!admin && !java.util.Objects.equals(invoice.getUserId(), actorId)) {
             log.warn("Invoice status access denied: invoiceId={}, type={}, actorId={}", id, type, actorId);
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
@@ -103,11 +117,17 @@ public class InvoiceStatusService {
                 ? mapper.toInvoiceResponse(card) : mapper.toInvoiceResponse((CreditInvoice) invoice);
     }
 
-    private void logAfterCommit(String id, InvoiceType type, InvoiceStatus previousStatus,
-                                InvoiceStatus currentStatus, String action) {
+    private void logAfterCommit(
+            String id,
+            InvoiceType type,
+            InvoiceStatus previousStatus,
+            InvoiceStatus currentStatus,
+            String action
+    ) {
         Runnable message = () -> log.info(
                 "Invoice status changed: invoiceId={}, type={}, action={}, previousStatus={}, currentStatus={}",
                 id, type, action, previousStatus, currentStatus);
+
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
