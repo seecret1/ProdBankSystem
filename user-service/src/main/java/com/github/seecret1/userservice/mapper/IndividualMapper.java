@@ -2,6 +2,7 @@ package com.github.seecret1.userservice.mapper;
 
 import com.github.seecret1.userservice.dto.request.IndividualRequest;
 import com.github.seecret1.userservice.dto.response.IndividualResponse;
+import com.github.seecret1.userservice.dto.response.IndividualProfileResponse;
 import com.github.seecret1.userservice.entity.Individual;
 import com.github.seecret1.userservice.utils.DateTimeUtil;
 import com.github.seecret1.userservice.utils.EncryptionUtils;
@@ -57,7 +58,27 @@ public abstract class IndividualMapper {
     @Mapping(target = "middleName", source = "user.middleName")
     @Mapping(target = "email", source = "user.email")
     @Mapping(target = "address", source = "address", qualifiedByName = "fromAddress")
+    @Mapping(target = "phoneNumber", source = "phoneNumber", qualifiedByName = "decryptAndMaskPhone")
+    @Mapping(target = "passportNumber", source = "passportNumber", qualifiedByName = "decryptAndMaskPassport")
     public abstract IndividualResponse toResponseYourDto(Individual individual);
+
+    @Mapping(target = "firstName", source = "user.firstName")
+    @Mapping(target = "lastName", source = "user.lastName")
+    @Mapping(target = "middleName", source = "user.middleName")
+    @Mapping(target = "email", source = "user.email")
+    @Mapping(target = "address", source = "address", qualifiedByName = "fromBaseAddress")
+    @Mapping(target = "phoneNumber", source = "phoneNumber", qualifiedByName = "decryptAndMaskPhone")
+    @Mapping(target = "passportNumber", source = "passportNumber", qualifiedByName = "decryptAndMaskPassport")
+    public abstract IndividualProfileResponse toProfileResponse(Individual individual);
+
+    @Mapping(target = "firstName", source = "user.firstName")
+    @Mapping(target = "lastName", source = "user.lastName")
+    @Mapping(target = "middleName", source = "user.middleName")
+    @Mapping(target = "email", source = "user.email")
+    @Mapping(target = "address", source = "address", qualifiedByName = "fromBaseAddress")
+    @Mapping(target = "phoneNumber", source = "phoneNumber", qualifiedByName = "decrypt")
+    @Mapping(target = "passportNumber", source = "passportNumber", qualifiedByName = "decrypt")
+    public abstract IndividualProfileResponse toUnmaskedProfileResponse(Individual individual);
 
     public List<IndividualResponse> toResponseDto(List<Individual> individuals) {
         return isEmpty(individuals)

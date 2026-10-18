@@ -5,6 +5,8 @@ allprojects {
             sourceSets.test.java.setIncludes([
                     '**/InvoiceCardActionServiceTest.java',
                     '**/InvoiceStatusServiceTest.java',
+                    '**/InvoiceViewServiceTest.java',
+                    '**/InvoiceHistoryQueryTest.java',
                     '**/CreditCardInvoiceRoutingTest.java',
                     '**/InvoiceCreationRoutingTest.java'
             ])

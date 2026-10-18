@@ -15,6 +15,8 @@ public interface IndividualRepository extends JpaRepository<Individual, String>,
 
     boolean existsByUserId(String userId);
 
+    Optional<Individual> findByUserIdAndDeletedFalse(String userId);
+
     @Override
     Page<Individual> findAll(Pageable pageable);
 

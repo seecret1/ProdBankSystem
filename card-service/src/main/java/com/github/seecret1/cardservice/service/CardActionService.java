@@ -104,6 +104,12 @@ public class CardActionService {
     }
 
     private void validateCard(Card card, CardAction action) {
+        if (action == CardAction.EXTENDING && (card.getDateExpiry() == null
+                || card.getDateExpiry().isBefore(LocalDate.now())
+                || card.getDateExpiry().isAfter(LocalDate.now().plusYears(1)))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Продление доступно только для карт, срок действия которых истекает в течение года");
+        }
         if (action == null || card.getInvoiceId() == null || card.getStatus() == CardStatus.PENDING
                 || Boolean.TRUE.equals(card.getDeleted())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Card is not ready for an action");

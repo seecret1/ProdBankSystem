@@ -3,6 +3,7 @@ package com.github.seecret1.userservice.controller.publics;
 import com.github.seecret1.userservice.aop.RequireUserStatus;
 import com.github.seecret1.userservice.dto.request.IndividualRequest;
 import com.github.seecret1.userservice.dto.response.IndividualResponse;
+import com.github.seecret1.userservice.dto.response.IndividualProfileResponse;
 import com.github.seecret1.userservice.entity.enums.UserStatus;
 import com.github.seecret1.userservice.service.IndividualService;
 import com.github.seecret1.userservice.utils.AuthUtil;
@@ -14,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,6 +31,32 @@ import org.springframework.web.bind.annotation.*;
 public class IndividualPublicController {
 
     private final IndividualService individualService;
+
+    @GetMapping("/me")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
+    @RequireUserStatus(allowed = {UserStatus.ACTIVE, UserStatus.INACTIVE})
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get your personal data profile")
+    public ResponseEntity<IndividualProfileResponse> findYour(
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(individualService.findYour(AuthUtil.getCurrentUserId(userDetails)));
+    }
+
+    @GetMapping("/me/unmasked")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
+    @RequireUserStatus(allowed = {UserStatus.ACTIVE, UserStatus.INACTIVE})
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Reveal your personal data for viewing or editing")
+    public ResponseEntity<IndividualProfileResponse> findYourUnmasked(
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(individualService.findYourUnmasked(AuthUtil.getCurrentUserId(userDetails)));
+    }
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")

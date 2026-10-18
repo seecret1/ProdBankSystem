@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { createCard, fetchYourCards } from '../api/cards'
 import { getApiErrorMessage } from '../api/client'
 import BankCardView from '../components/BankCardView'
+
 import type { AddressRequest, BankCard, CardCreateRequest } from '../types/bank'
 
 function deliveryDateOffset(days: number) {
@@ -36,12 +37,15 @@ const initialForm: CardCreateRequest = {
 export default function CardsPage() {
   const [cards, setCards] = useState<BankCard[]>([])
   const [loading, setLoading] = useState(true)
+  const [hasLoaded, setHasLoaded] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState<CardCreateRequest>(initialForm)
   const [delivery, setDelivery] = useState<DeliveryForm>(initialDelivery)
+  const [filter, setFilter] = useState('ALL')
+  const visibleCards = cards.filter((card) => filter === 'ALL' || card.status === filter || (filter === 'ACTIVE' && card.status === 'EXTENDED'))
   const requiresDelivery = form.receivingMethod === 'DELIVERY_COURIER' || form.type === 'DEBIT_PERSONAL'
 
   const loadCards = useCallback(async () => {
@@ -50,6 +54,7 @@ export default function CardsPage() {
     setSuccess('')
     try {
       setCards(await fetchYourCards())
+      setHasLoaded(true)
     } catch (requestError) {
       setError(getApiErrorMessage(requestError, 'Не удалось загрузить карты.'))
     } finally {
@@ -61,7 +66,7 @@ export default function CardsPage() {
     let mounted = true
     void fetchYourCards()
       .then((data) => {
-        if (mounted) setCards(data)
+        if (mounted) { setCards(data); setHasLoaded(true) }
       })
       .catch((requestError: unknown) => {
         if (mounted) setError(getApiErrorMessage(requestError, 'Не удалось загрузить карты.'))
@@ -94,9 +99,11 @@ export default function CardsPage() {
             }
           : undefined,
       })
-      setCards((current) => [card, ...current.filter((item) => item.number !== card.number)])
+      setCards((current) => [card, ...current])
+      setHasLoaded(true)
       setForm(initialForm)
-      setDelivery(initialDelivery)
+      setDelivery({ ...initialDelivery, plannedDeliveryTime: deliveryDateOffset(2) })
+      setFilter('ALL')
       setShowForm(false)
       setSuccess('Заявка на выпуск карты создана. Статус обновится после обработки заказа.')
     } catch (requestError) {
@@ -107,30 +114,37 @@ export default function CardsPage() {
   }
 
   return (
-    <div className="py-3">
-      <div className="d-flex justify-content-between align-items-center gap-3 mb-3">
+    <div className="py-3 cards-workspace">
+      <div className="cards-heading d-flex justify-content-between align-items-center gap-3 mb-3">
         <div>
           <h3 className="section-title mb-1">Мои карты</h3>
-          <div className="muted small">Карты загружаются из card-service</div>
+          <div className="muted small">Ваши карты и заявки на выпуск — в одном месте</div>
         </div>
         <div className="d-flex gap-2">
-          <button className="btn btn-ghost" type="button" onClick={() => void loadCards()} disabled={loading}>
+          <button className="btn btn-ghost" type="button" aria-label="Обновить список карт" title="Обновить список карт" onClick={() => void loadCards()} disabled={loading || submitting}>
             <RefreshCw size={16} />
           </button>
-          <button className="btn btn-sakura d-flex align-items-center gap-2" type="button" onClick={() => setShowForm((value) => !value)}>
+          <button className="btn btn-sakura d-flex align-items-center gap-2" type="button" disabled={submitting} aria-expanded={showForm} aria-controls="new-card-form" onClick={() => { setShowForm((value) => !value); setDelivery((value) => ({ ...value, plannedDeliveryTime: deliveryDateOffset(2) })) }}>
             {showForm ? <X size={17} /> : <Plus size={17} />}
             {showForm ? 'Закрыть' : 'Выпустить карту'}
           </button>
         </div>
       </div>
 
-      {error && <div className="alert alert-soft">{error}</div>}
-      {success && <div className="alert alert-success-soft">{success}</div>}
+      <div className="cards-overview mb-4">
+        <div><span className="muted small">Всего карт и заявок</span><strong>{loading || !hasLoaded ? '—' : cards.length}</strong></div>
+        <div><span className="muted small">Активных карт</span><strong>{loading || !hasLoaded ? '—' : cards.filter((card) => card.status === 'ACTIVE' || card.status === 'EXTENDED').length}</strong></div>
+        <div><span className="muted small">Ожидают решения</span><strong>{loading || !hasLoaded ? '—' : cards.filter((card) => card.status === 'PENDING').length}</strong></div>
+      </div>
+      {error && <div className="alert alert-soft" role="alert">{error}</div>}
+      {success && <div className="alert alert-success-soft" role="status">{success}</div>}
 
       {showForm && (
-        <div className="panel mb-3">
+        <div className="panel mb-4" id="new-card-form">
           <h4 className="h5 section-title mb-3">Новая карта</h4>
+          <p className="muted small">Выберите карту и способ получения. После отправки заявка пройдёт проверку. Для доставки потребуется свободный курьер.</p>
           <form onSubmit={(event) => void submit(event)}>
+            <fieldset disabled={submitting}>
             <div className="row g-3">
               <div className="col-md-3">
                 <label className="form-label" htmlFor="cardType">Тип</label>
@@ -167,7 +181,7 @@ export default function CardsPage() {
               </div>
               {requiresDelivery && (
                 <>
-                  <div className="col-12"><div className="form-section-label">Данные доставки персональной карты</div></div>
+                  <div className="col-12"><div className="form-section-label">Данные доставки карты</div><p className="muted small mb-0">Если свободного курьера нет, заявка будет отклонена. Статус выпуска можно проверить в списке карт.</p></div>
                   <div className="col-md-6">
                     <label className="form-label" htmlFor="deliveryAddress">Адрес</label>
                     <input id="deliveryAddress" className="form-control" value={delivery.address} onChange={(event) => setDelivery({ ...delivery, address: event.target.value })} required />
@@ -196,17 +210,26 @@ export default function CardsPage() {
               </div>
             </div>
             <button className="btn btn-sakura mt-3" type="submit" disabled={submitting}>{submitting ? 'Отправляем…' : 'Выпустить'}</button>
+            </fieldset>
           </form>
         </div>
       )}
 
+      <div className="card-filters mb-3" role="group" aria-label="Фильтр карт">
+        {[['ALL', 'Все'], ['ACTIVE', 'Активные'], ['PENDING', 'Оформляются'], ['REJECTED', 'Отклонены']].map(([value, label]) => (
+          <button key={value} type="button" className={`card-filter ${filter === value ? 'is-selected' : ''}`} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>
+        ))}
+      </div>
+      {cards.some((card) => card.status === 'PENDING') && <p className="muted small">Есть заявки в обработке. Нажмите «Обновить список карт», чтобы проверить решение.</p>}
       {loading ? (
         <div className="panel muted">Загружаем карты…</div>
-      ) : cards.length === 0 ? (
+      ) : !hasLoaded ? (<div className="panel muted" role="status">Не удалось получить список карт. Попробуйте обновить страницу позже.</div>) : cards.length === 0 ? (
         <div className="panel empty-state"><CreditCardPlaceholder /><h4 className="h5 mt-3">Карт пока нет</h4><p className="muted mb-0">Выпустите первую цифровую или пластиковую карту.</p></div>
+      ) : visibleCards.length === 0 ? (
+        <div className="panel empty-state"><h4 className="h5">В этой категории пока нет карт</h4><button className="btn btn-ghost mt-2" type="button" onClick={() => setFilter('ALL')}>Показать все карты</button></div>
       ) : (
         <div className="row g-3">
-          {cards.map((card) => <div className="col-md-6 col-xl-4" key={card.number}><BankCardView card={card} /><div className="panel mt-2"><div className="d-flex justify-content-between"><span className="muted">Статус</span><span className="badge-soft">{card.status}</span></div><div className="d-flex justify-content-between mt-2"><span className="muted">Активация</span><span>{card.dateActivation}</span></div></div></div>)}
+          {visibleCards.map((card) => <div className="col-md-6 col-xl-4" key={card.number}><BankCardView card={card} /></div>)}
         </div>
       )}
     </div>

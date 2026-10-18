@@ -31,6 +31,26 @@ class InvoiceCreationRoutingTest {
     private final InvoiceProcessingImpl service = new InvoiceProcessingImpl(messages, limits, cards, credits,
             properties, new CardInvoiceMapper(), new InvoiceMapper());
 
+    @org.junit.jupiter.api.Test
+    void retryAfterResponseSendFailurePublishesExistingInvoice() {
+        properties.setTranslateTopic("created");
+        when(cards.createForOrder(any())).thenReturn(new CardInvoiceResponse("invoice", "card",
+                InvoiceType.DEBIT_PERSONAL, "number", "RUB", InvoiceStatus.ACTIVE, BigDecimal.ZERO,
+                false, null, null, null, null, BigDecimal.TEN, BigDecimal.ONE));
+        doThrow(new IllegalStateException("Kafka temporarily unavailable")).doNothing()
+                .when(messages).sendWithWait(eq("created"), any());
+        var request = OrderInvoiceDto.builder().traceId("trace").userId("user").orderId("order")
+                .productId("card").productType("DEBIT_PERSONAL").orderType(OrderType.CARD)
+                .invoiceType(InvoiceType.DEBIT_PERSONAL).currency("RUB").balance(BigDecimal.ZERO).build();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.createInvoice(request))
+                .isInstanceOf(IllegalStateException.class);
+        service.createInvoice(request);
+        verify(messages, times(2)).sendWithWait(eq("created"), argThat(message ->
+                message.getStatus() == OrderStatus.SUCCESS && "invoice".equals(message.getProductId())
+                        && "order".equals(message.getOrderId()) && "trace".equals(message.getTraceId())));
+        verify(cards, never()).create(any());
+    }
+
     @ParameterizedTest
     @EnumSource(CardType.class)
     void createsTheCorrectAccountForEveryCardType(CardType cardType) {
@@ -40,7 +60,7 @@ class InvoiceCreationRoutingTest {
         var commissionLimit = new BigDecimal("100000");
         when(limits.getMaxLimitForType(invoiceType)).thenReturn(spendingLimit);
         when(limits.getCommissionLimitForType(invoiceType)).thenReturn(commissionLimit);
-        when(cards.create(any())).thenAnswer(call -> {
+        when(cards.createForOrder(any())).thenAnswer(call -> {
             var request = (com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest) call.getArgument(0);
             assertThat(request.cardId()).isEqualTo("card");
             assertThat(request.invoiceType()).isEqualTo(invoiceType);
@@ -68,7 +88,7 @@ class InvoiceCreationRoutingTest {
             verify(credits).create(any());
             verifyNoInteractions(cards);
         } else {
-            verify(cards).create(any());
+            verify(cards).createForOrder(any());
             verifyNoInteractions(credits);
         }
         var response = ArgumentCaptor.forClass(BaseMessage.class);

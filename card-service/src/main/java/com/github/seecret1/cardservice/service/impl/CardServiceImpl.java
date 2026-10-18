@@ -27,6 +27,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -131,7 +132,6 @@ public class CardServiceImpl implements CardService {
 
     @Override
     @Transactional
-    @Cacheable(value = "${app.cache.cache-names.cardByNumber}", key = "#number")
     public CardResponse findByNumber(String number) {
         var card = findCardByNumber(number);
         authUtils.checkCardAccess(card);
@@ -142,12 +142,12 @@ public class CardServiceImpl implements CardService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(value = "${app.cache.cache-names.cardYour}", key = "#userId")
+    @Cacheable(value = "${app.cache.cache-names.cardYour}", key = "{#userId, #pageModel.number, #pageModel.size, 'newest-first'}")
     public PageResponse<CardResponse> findYourCards(String userId, PageModel pageModel) {
         log.info("Find cards by user criterial: {}, page: {}, size: {}",
                 userId, pageModel.getNumber(), pageModel.getSize());
 
-        Pageable pageable = pageModel.toPageRequest();
+        Pageable pageable = pageModel.toPageRequest().withSort(Sort.by(Sort.Direction.DESC, "createdAt", "id"));
         var page = cardRepository.findAllByUserId(userId, pageable);
 
         log.debug("Found {} cards for user {}, total pages: {}",
@@ -245,7 +245,7 @@ public class CardServiceImpl implements CardService {
         orderKafkaProducerService.sendWithWait(order);
 
         log.info("Save card with status PENDING");
-        return cardMapper.toDtoResponse(savedCard);
+        return cardMapper.toYourDtoResponse(savedCard);
     }
 
     @Override
