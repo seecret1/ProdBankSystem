@@ -21,9 +21,7 @@ import java.util.Objects;
 @Transactional(readOnly = true)
 public class InvoiceViewService {
 
-    private final CardInvoiceRepository cardRepository;
-
-    private final CreditInvoiceRepository creditRepository;
+    private final InvoiceRepository invoiceRepository;
 
     private final InvoiceMapper mapper;
 
@@ -35,13 +33,11 @@ public class InvoiceViewService {
 
     private final OperationRepository operationRepository;
 
-    private BaseInvoiceEntity owned(String id, InvoiceType type, String userId) {
-        BaseInvoiceEntity invoice = type == InvoiceType.CREDIT
-                ? creditRepository.findByIdNotDeleted(id).orElseThrow(() -> missing())
-                : cardRepository.findByIdNotDeleted(id).orElseThrow(() -> missing());
+    private Invoice owned(String id, InvoiceType type, String userId) {
+        Invoice invoice = invoiceRepository.findByIdNotDeleted(id).orElseThrow(this::missing);
         if (!Objects.equals(invoice.getUserId(), userId))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
-        if (invoice instanceof CardInvoice c && c.getInvoiceType() != type) throw missing();
+        if (invoice.getInvoiceType() != type) throw missing();
         return invoice;
     }
     private ResponseStatusException missing() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Invoice not found"); }
@@ -55,7 +51,7 @@ public class InvoiceViewService {
 
     public History history(String id, InvoiceType type, String userId, int page) {
         owned(id, type, userId);
-        var operationPage = operationRepository.findInvoiceHistory(id, type == InvoiceType.CREDIT, PageRequest.of(page, 20));
+        var operationPage = operationRepository.findInvoiceHistory(id, PageRequest.of(page, 20));
         var events = actionRepository.findByInvoiceIdAndUserId(id, userId, PageRequest.of(page, 20, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
         var requests = cardActionRepository.findByInvoiceIdAndUserId(id, userId, PageRequest.of(page, 20, Sort.by("id")));
 

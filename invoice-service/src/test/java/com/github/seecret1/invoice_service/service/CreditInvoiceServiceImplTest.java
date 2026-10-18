@@ -4,7 +4,8 @@ import com.github.seecret1.common.model.PageModel;
 import com.github.seecret1.invoice_service.dto.request.CreditInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.dto.response.CreditInvoiceResponse;
 import com.github.seecret1.invoice_service.entity.CreditInvoice;
-import com.github.seecret1.invoice_service.entity.enums.CardType;
+import com.github.seecret1.invoice_service.entity.enums.CreditType;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
 import com.github.seecret1.invoice_service.exception.InvoiceAlreadyDeletedException;
 import com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException;
@@ -12,6 +13,7 @@ import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
 import com.github.seecret1.invoice_service.mapper.CreditInvoiceMapper;
 import com.github.seecret1.invoice_service.mapper.OperationMapper;
 import com.github.seecret1.invoice_service.repository.CreditInvoiceRepository;
+import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.service.impl.CreditInvoiceServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,13 +35,14 @@ import static org.mockito.Mockito.*;
 class CreditInvoiceServiceImplTest {
 
     @Mock private CreditInvoiceRepository repository;
+    @Mock private InvoiceRepository invoiceRepository;
     @Mock private CreditInvoiceMapper mapper;
     @Mock private OperationMapper operationMapper;
     @InjectMocks private CreditInvoiceServiceImpl service;
 
     private static CreditInvoice invoice() {
-        return CreditInvoice.builder().id("invoice-1").cardId("card-1")
-                .creditId("credit-1").userId("user-1").invoiceNumber("number-1")
+        return CreditInvoice.builder().id("invoice-1").creditId("credit-1").creditType(CreditType.CARD)
+                .invoiceType(InvoiceType.CREDIT).userId("user-1").invoiceNumber("number-1")
                 .currency("RUB").status(InvoiceStatus.ACTIVE).balance(BigDecimal.ZERO)
                 .creditLimit(new BigDecimal("1000.00"))
                 .availableCredit(new BigDecimal("1000.00"))
@@ -49,7 +52,7 @@ class CreditInvoiceServiceImplTest {
     @Test
     void mapperInitializesCreditAndReturnsCardFields() {
         var request = new CreditInvoiceCreateRequest(
-                "card-1", "credit-1", "user-1", "number-1", "RUB", new BigDecimal("1000.00"));
+                "credit-1", CreditType.CARD, "user-1", "number-1", "RUB", new BigDecimal("1000.00"));
         CreditInvoiceMapper realMapper = new CreditInvoiceMapper();
 
         CreditInvoice entity = realMapper.toEntity(request);
@@ -59,32 +62,32 @@ class CreditInvoiceServiceImplTest {
         assertThat(entity.getAvailableCredit()).isEqualByComparingTo(request.creditLimit());
         assertThat(entity.getUsedAmount()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(entity.getDeleted()).isFalse();
-        assertThat(response.cardId()).isEqualTo("card-1");
+        assertThat(response.cardId()).isEqualTo("credit-1");
         assertThat(response.creditId()).isEqualTo("credit-1");
-        assertThat(response.cardType()).isEqualTo(CardType.CREDIT);
+        assertThat(response.creditType()).isEqualTo(CreditType.CARD);
+        assertThat(entity.getInvoiceType()).isEqualTo(InvoiceType.CREDIT);
     }
 
     @Test
     void createsCreditInvoiceWithInitialBalances() {
         var request = new CreditInvoiceCreateRequest(
-                "card-1", "credit-1", "user-1", "number-1", "RUB", new BigDecimal("1000.00"));
+                "credit-1", CreditType.CARD, "user-1", "number-1", "RUB", new BigDecimal("1000.00"));
         CreditInvoice entity = invoice();
         when(mapper.toEntity(request)).thenReturn(entity);
         when(repository.save(entity)).thenReturn(entity);
 
         service.create(request);
 
-        verify(repository).existsByInvoiceNumber("number-1");
-        verify(repository).existsByCardId("card-1");
+        verify(invoiceRepository).existsByInvoiceNumber("number-1");
         verify(repository).existsByCreditId("credit-1");
         verify(repository).save(entity);
     }
 
     @Test
-    void rejectsDuplicateCardId() {
+    void rejectsDuplicateCreditId() {
         var request = new CreditInvoiceCreateRequest(
-                "card-1", "credit-1", "user-1", "number-1", "RUB", BigDecimal.TEN);
-        when(repository.existsByCardId("card-1")).thenReturn(true);
+                "credit-1", CreditType.CARD, "user-1", "number-1", "RUB", BigDecimal.TEN);
+        when(repository.existsByCreditId("credit-1")).thenReturn(true);
 
         assertThatThrownBy(() -> service.create(request)).isInstanceOf(InvoiceAlreadyExistsException.class);
         verify(repository, never()).save(any());

@@ -19,9 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class InvoiceStatusService {
 
-    private final CardInvoiceRepository cardRepository;
-
-    private final CreditInvoiceRepository creditRepository;
+    private final InvoiceRepository invoiceRepository;
 
     private final InvoiceMapper mapper;
 
@@ -36,7 +34,7 @@ public class InvoiceStatusService {
             log.warn("Unsupported invoice restriction status: invoiceId={}, targetStatus={}", id, status);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only BLOCKED and FREEZE are supported");
         }
-        BaseInvoiceEntity invoice = findAccessibleInvoice(id, type, actorId, admin);
+        Invoice invoice = findAccessibleInvoice(id, type, actorId, admin);
         if (invoice.getStatus() == InvoiceStatus.BLOCKED && status == InvoiceStatus.FREEZE) {
             log.warn("Rejected invoice status transition: invoiceId={}, fromStatus={}, targetStatus={}",
                     id, invoice.getStatus(), status);
@@ -73,7 +71,7 @@ public class InvoiceStatusService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only BLOCKED and FREEZE can be restored");
         }
 
-        BaseInvoiceEntity invoice = findAccessibleInvoice(id, type, actorId, admin);
+        Invoice invoice = findAccessibleInvoice(id, type, actorId, admin);
 
         if (invoice.getStatus() == InvoiceStatus.ACTIVE) {
             log.info("Invoice is already active: invoiceId={}, action={}", id, action);
@@ -95,10 +93,9 @@ public class InvoiceStatusService {
         return toResponse(invoice);
     }
 
-    private BaseInvoiceEntity findAccessibleInvoice(String id, InvoiceType type, String actorId, boolean admin) {
-        BaseInvoiceEntity invoice = type == InvoiceType.CREDIT
-                ? creditRepository.findByIdWithLock(id).orElseThrow(() -> notFound(id, type))
-                : cardRepository.findByIdWithLock(id).orElseThrow(() -> notFound(id, type));
+    private Invoice findAccessibleInvoice(String id, InvoiceType type, String actorId, boolean admin) {
+        Invoice invoice = invoiceRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> notFound(id, type));
 
         if (!admin && !java.util.Objects.equals(invoice.getUserId(), actorId)) {
             log.warn("Invoice status access denied: invoiceId={}, type={}, actorId={}", id, type, actorId);
@@ -108,11 +105,11 @@ public class InvoiceStatusService {
             log.warn("Invoice status change rejected for deleted invoice: invoiceId={}, type={}", id, type);
             throw new ResponseStatusException(HttpStatus.GONE, "Invoice is deleted");
         }
-        if (invoice instanceof CardInvoice card && card.getInvoiceType() != type) throw notFound(id, type);
+        if (invoice.getInvoiceType() != type) throw notFound(id, type);
         return invoice;
     }
 
-    private InvoiceResponse toResponse(BaseInvoiceEntity invoice) {
+    private InvoiceResponse toResponse(Invoice invoice) {
         return invoice instanceof CardInvoice card
                 ? mapper.toInvoiceResponse(card) : mapper.toInvoiceResponse((CreditInvoice) invoice);
     }

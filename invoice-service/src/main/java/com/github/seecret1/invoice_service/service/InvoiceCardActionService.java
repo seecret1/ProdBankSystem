@@ -19,9 +19,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class InvoiceCardActionService {
 
-    private final CardInvoiceRepository cardInvoiceRepository;
-
-    private final CreditInvoiceRepository creditInvoiceRepository;
+    private final InvoiceRepository invoiceRepository;
 
     private final InvoiceCardActionRepository invoiceCardActionRepository;
 
@@ -35,10 +33,8 @@ public class InvoiceCardActionService {
         }
         var invoices = new ArrayList<InvoiceResponse>();
 
-        cardInvoiceRepository.findByUserId(request.getUserId())
-                .forEach(i -> invoices.add(invoiceMapper.toInvoiceResponse(i)));
-        creditInvoiceRepository.findByUserId(request.getUserId())
-                .forEach(i -> invoices.add(invoiceMapper.toInvoiceResponse(i)));
+        invoiceRepository.findByUserIdAndDeletedFalse(request.getUserId())
+                .forEach(i -> invoices.add(toResponse(i)));
 
         return invoiceMapper.toResponse(request, OrderStatus.SUCCESS, "User invoices checked", invoices);
     }
@@ -46,9 +42,7 @@ public class InvoiceCardActionService {
     @Transactional
     public BaseMessage apply(OrderInvoiceDto request) {
         request.validateAction();
-        BaseInvoiceEntity invoice = request.getInvoiceType() == InvoiceType.CREDIT
-                ? creditInvoiceRepository.findByIdWithLock(request.getInvoiceId()).orElse(null)
-                : cardInvoiceRepository.findByIdWithLock(request.getInvoiceId()).orElse(null);
+        Invoice invoice = invoiceRepository.findByIdForUpdate(request.getInvoiceId()).orElse(null);
 
         var previous = invoiceCardActionRepository.findById(request.getOrderId());
 
@@ -78,10 +72,13 @@ public class InvoiceCardActionService {
         return invoiceMapper.toResponse(request, status, message, null);
     }
 
-    private void validateTarget(BaseInvoiceEntity invoice, OrderInvoiceDto request) {
+    private void validateTarget(Invoice invoice, OrderInvoiceDto request) {
         if (invoice == null || Boolean.TRUE.equals(invoice.getDeleted())
                 || !invoice.getUserId().equals(request.getUserId())) {
             throw new IllegalArgumentException("Invoice not found or unavailable");
+        }
+        if (invoice.getInvoiceType() != request.getInvoiceType()) {
+            throw new IllegalArgumentException("Invoice type does not match the request");
         }
         if (invoice instanceof CardInvoice card && (!card.getCardId().equals(request.getProductId())
                 || card.getInvoiceType() == InvoiceType.CREDIT)) {
@@ -91,5 +88,15 @@ public class InvoiceCardActionService {
                 || credit.getCreditType() != CreditType.CARD)) {
             throw new IllegalArgumentException("Loan invoice cannot be changed by a card action");
         }
+    }
+
+    private InvoiceResponse toResponse(Invoice invoice) {
+        if (invoice instanceof CardInvoice card) {
+            return invoiceMapper.toInvoiceResponse(card);
+        }
+        if (invoice instanceof CreditInvoice credit) {
+            return invoiceMapper.toInvoiceResponse(credit);
+        }
+        throw new IllegalArgumentException("Unsupported invoice type: " + invoice.getClass().getName());
     }
 }

@@ -23,6 +23,7 @@ import java.util.UUID;
 public class InvoiceOutboxServiceImpl implements InvoiceOutboxService {
 
     private final InvoiceOutboxJdbcRepository repository;
+
     private final ObjectMapper objectMapper;
 
     @Override

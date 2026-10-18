@@ -4,11 +4,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.dto.transaction.TransactionDto;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
-import com.github.seecret1.invoice_service.entity.Operation;
 import com.github.seecret1.invoice_service.entity.enums.*;
 import com.github.seecret1.invoice_service.repository.CardInvoiceRepository;
 import com.github.seecret1.invoice_service.repository.OperationRepository;
-import com.github.seecret1.invoice_service.service.impl.TransactionServiceImpl;
+import com.github.seecret1.invoice_service.service.operations.impl.TransferServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,13 +26,14 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("TransactionServiceImpl Unit Tests")
-class TransactionServiceImplTest {
+class TransferServiceImplTest {
 
     @Mock private CardInvoiceRepository invoiceRepository;
     @Mock private OperationRepository operationRepository;
     @Mock private ObjectMapper objectMapper;
+    @Mock private InvoiceEntityService invoiceEntityService;
 
-    @InjectMocks private TransactionServiceImpl service;
+    @InjectMocks private TransferServiceImpl service;
 
     private CardInvoice source;
     private CardInvoice dest;
@@ -50,11 +50,11 @@ class TransactionServiceImplTest {
 
     @Test @DisplayName("transactionProcessing: should succeed without commission when within freeLimit")
     void shouldSucceedWithoutCommission() {
-        when(invoiceRepository.findByIdWithLock("src-1")).thenReturn(Optional.of(source));
-        when(invoiceRepository.findByIdWithLock("dst-1")).thenReturn(Optional.of(dest));
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
         when(objectMapper.convertValue(message.getData(), TransactionDto.class)).thenReturn(transactionDto);
 
-        TransactionMessage result = service.transactionProcessing(message);
+        TransactionMessage result = service.process(message);
 
         assertThat(result.getStatus()).isEqualTo(PaymentStatus.PROCESSING); // set to PROCESSING on success path, not FAILED
         assertThat(source.getBalance()).isEqualByComparingTo("9500.00"); // 10000 - 500
@@ -69,10 +69,10 @@ class TransactionServiceImplTest {
         source.setFreeLimit(new BigDecimal("100.00"));
         source.setSpendingLimit(new BigDecimal("5000.00"));
         source.setBalance(new BigDecimal("10000.00"));
-        when(invoiceRepository.findByIdWithLock(anyString())).thenReturn(Optional.of(source)).thenReturn(Optional.of(dest));
+        when(invoiceEntityService.findNotDeletedByIdForUpdate(anyString())).thenReturn(source).thenReturn(dest);
         when(objectMapper.convertValue(any(), eq(TransactionDto.class))).thenReturn(transactionDto);
 
-        TransactionMessage result = service.transactionProcessing(message);
+        TransactionMessage result = service.process(message);
 
         // should still be PROCESSING because commission applies but balance sufficient
         assertThat(result.getStatus()).isEqualTo(PaymentStatus.PROCESSING);
@@ -84,11 +84,11 @@ class TransactionServiceImplTest {
     @Test @DisplayName("transactionProcessing: should return FAILED when insufficient balance")
     void shouldFailWhenInsufficientBalance() {
         source.setBalance(new BigDecimal("100.00"));
-        when(invoiceRepository.findByIdWithLock("src-1")).thenReturn(Optional.of(source));
-        when(invoiceRepository.findByIdWithLock("dst-1")).thenReturn(Optional.of(dest));
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
         when(objectMapper.convertValue(any(), eq(TransactionDto.class))).thenReturn(transactionDto);
 
-        TransactionMessage result = service.transactionProcessing(message);
+        TransactionMessage result = service.process(message);
 
         assertThat(result.getStatus()).isEqualTo(PaymentStatus.FAILED);
     }
@@ -96,11 +96,11 @@ class TransactionServiceImplTest {
     @Test @DisplayName("transactionProcessing: should return FAILED when currency mismatch")
     void shouldFailOnCurrencyMismatch() {
         dest.setCurrency("USD");
-        when(invoiceRepository.findByIdWithLock("src-1")).thenReturn(Optional.of(source));
-        when(invoiceRepository.findByIdWithLock("dst-1")).thenReturn(Optional.of(dest));
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
         when(objectMapper.convertValue(any(), eq(TransactionDto.class))).thenReturn(transactionDto);
 
-        TransactionMessage result = service.transactionProcessing(message);
+        TransactionMessage result = service.process(message);
 
         assertThat(result.getStatus()).isEqualTo(PaymentStatus.FAILED);
     }
@@ -108,10 +108,10 @@ class TransactionServiceImplTest {
     @Test @DisplayName("transactionProcessing: should return FAILED when source is BLOCKED")
     void shouldFailWhenBlocked() {
         source.setStatus(InvoiceStatus.BLOCKED);
-        when(invoiceRepository.findByIdWithLock("src-1")).thenReturn(Optional.of(source));
-        when(invoiceRepository.findByIdWithLock("dst-1")).thenReturn(Optional.of(dest));
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
 
-        TransactionMessage result = service.transactionProcessing(message);
+        TransactionMessage result = service.process(message);
 
         assertThat(result.getStatus()).isEqualTo(PaymentStatus.FAILED);
     }
@@ -119,10 +119,10 @@ class TransactionServiceImplTest {
     @Test @DisplayName("transactionProcessing: should return FAILED when invoice deleted")
     void shouldFailWhenDeleted() {
         source.setDeleted(true);
-        when(invoiceRepository.findByIdWithLock("src-1")).thenReturn(Optional.of(source));
-        when(invoiceRepository.findByIdWithLock("dst-1")).thenReturn(Optional.of(dest));
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
 
-        TransactionMessage result = service.transactionProcessing(message);
+        TransactionMessage result = service.process(message);
 
         assertThat(result.getStatus()).isEqualTo(PaymentStatus.FAILED);
     }
@@ -130,10 +130,10 @@ class TransactionServiceImplTest {
     @Test @DisplayName("transactionProcessing: should return FAILED when spendingLimit exceeded")
     void shouldFailWhenSpendingLimitExceeded() {
         source.setSpendingLimit(new BigDecimal("100.00"));
-        when(invoiceRepository.findByIdWithLock("src-1")).thenReturn(Optional.of(source));
-        when(invoiceRepository.findByIdWithLock("dst-1")).thenReturn(Optional.of(dest));
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
 
-        TransactionMessage result = service.transactionProcessing(message);
+        TransactionMessage result = service.process(message);
 
         assertThat(result.getStatus()).isEqualTo(PaymentStatus.FAILED);
     }
@@ -144,18 +144,18 @@ class TransactionServiceImplTest {
         source.setFreeLimit(BigDecimal.ZERO);
         source.setSpendingLimit(new BigDecimal("100.00"));
         // message amount 500, taxable 500, commission will be calculated -> full > balance?
-        when(invoiceRepository.findByIdWithLock("src-1")).thenReturn(Optional.of(source));
-        when(invoiceRepository.findByIdWithLock("dst-1")).thenReturn(Optional.of(dest));
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
         when(objectMapper.convertValue(any(), eq(TransactionDto.class))).thenReturn(transactionDto);
 
-        TransactionMessage result = service.transactionProcessing(message);
+        TransactionMessage result = service.process(message);
 
         // With balance 600 and fullAmount ~ 500 + commission, may still succeed; test with smaller balance
         // Use 400 balance to ensure failure
         source.setBalance(new BigDecimal("400.00"));
-        when(invoiceRepository.findByIdWithLock("src-1")).thenReturn(Optional.of(source));
-        when(invoiceRepository.findByIdWithLock("dst-1")).thenReturn(Optional.of(dest));
-        TransactionMessage result2 = service.transactionProcessing(message);
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
+        TransactionMessage result2 = service.process(message);
         assertThat(result2.getStatus()).isEqualTo(PaymentStatus.FAILED);
     }
 }

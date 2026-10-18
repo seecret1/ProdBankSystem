@@ -7,6 +7,7 @@ import com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsExcepti
 import com.github.seecret1.invoice_service.mapper.CardInvoiceMapper;
 import com.github.seecret1.invoice_service.mapper.OperationMapper;
 import com.github.seecret1.invoice_service.repository.CardInvoiceRepository;
+import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.service.impl.CardInvoiceServiceImpl;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
@@ -16,9 +17,10 @@ import static org.mockito.Mockito.*;
 
 class CardInvoiceOrderReplayTest {
     private final CardInvoiceRepository repository = mock(CardInvoiceRepository.class);
+    private final InvoiceRepository invoiceRepository = mock(InvoiceRepository.class);
     private final CardInvoiceMapper mapper = new CardInvoiceMapper();
     private final CardInvoiceServiceImpl service = new CardInvoiceServiceImpl(
-            mock(InvoiceEntityService.class), repository, mapper, mock(OperationMapper.class));
+            mock(InvoiceEntityService.class), repository, invoiceRepository, mapper, mock(OperationMapper.class));
     private final CardInvoiceCreateRequest request = new CardInvoiceCreateRequest("card",
             InvoiceType.DEBIT_PERSONAL, "user", "new-number", "RUB", BigDecimal.ZERO,
             BigDecimal.TEN, BigDecimal.ONE);

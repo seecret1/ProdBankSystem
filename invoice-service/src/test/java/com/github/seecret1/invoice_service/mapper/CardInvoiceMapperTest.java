@@ -5,8 +5,9 @@ import com.github.seecret1.invoice_service.dto.order.OrderInvoiceDto;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
-import com.github.seecret1.invoice_service.entity.enums.CardType;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
+import com.github.seecret1.invoice_service.entity.enums.MessageAuthor;
 import com.github.seecret1.invoice_service.entity.enums.OrderStatus;
 import com.github.seecret1.invoice_service.entity.enums.OrderType;
 import org.junit.jupiter.api.DisplayName;
@@ -44,7 +45,7 @@ class CardInvoiceMapperTest {
 
     @Test @DisplayName("toEntity: should map request to ACTIVE invoice")
     void shouldMapToEntity() {
-        var req = new CardInvoiceCreateRequest("cardX", CardType.DEBIT, "user1", "INV-X", "RUB", new BigDecimal("500.00"), new BigDecimal("200000"), new BigDecimal("100000"));
+        var req = new CardInvoiceCreateRequest("cardX", InvoiceType.DEBIT, "user1", "INV-X", "RUB", new BigDecimal("500.00"), new BigDecimal("200000"), new BigDecimal("100000"));
         CardInvoice e = mapper.toEntity(req);
         assertThat(e.getCardId()).isEqualTo("cardX");
         assertThat(e.getStatus()).isEqualTo(InvoiceStatus.ACTIVE);
@@ -54,21 +55,22 @@ class CardInvoiceMapperTest {
 
     @Test @DisplayName("toMessage: should build BaseMessage with invoice data")
     void shouldBuildMessage() {
-        OrderInvoiceDto dto = OrderInvoiceDto.builder().traceId("t1").userId("u1").cardId("c1").orderId("o1").cardType(CardType.DEBIT).orderType(OrderType.CARD).build();
-        CardInvoiceResponse inv = new CardInvoiceResponse("id1", "c1", CardType.DEBIT, "INV1", "RUB", InvoiceStatus.ACTIVE, BigDecimal.TEN, false, Instant.now(), null, null, null, new BigDecimal("200000"), new BigDecimal("100000"));
-        BaseMessage msg = mapper.toMessage(dto, inv, OrderStatus.SUCCESS, "ok");
+        OrderInvoiceDto dto = OrderInvoiceDto.builder().traceId("t1").userId("u1").productId("c1").orderId("o1").invoiceType(InvoiceType.DEBIT).orderType(OrderType.CARD).build();
+        CardInvoiceResponse inv = new CardInvoiceResponse("id1", "c1", InvoiceType.DEBIT, "INV1", "RUB", InvoiceStatus.ACTIVE, BigDecimal.TEN, false, Instant.now(), null, null, null, new BigDecimal("200000"), new BigDecimal("100000"));
+        var invoiceResponse = new InvoiceMapper().toDebitInvoiceResponse(inv);
+        BaseMessage msg = mapper.toMessage(dto, invoiceResponse, OrderStatus.SUCCESS, "ok");
         assertThat(msg.getTraceId()).isEqualTo("t1");
         assertThat(msg.getProductId()).isEqualTo("id1");
         assertThat(msg.getStatus()).isEqualTo(OrderStatus.SUCCESS);
-        assertThat(msg.getData()).isEqualTo(inv);
+        assertThat(msg.getData()).isEqualTo(invoiceResponse);
     }
 
     @Test @DisplayName("toMessageList: should build message with list data")
     void shouldBuildListMessage() {
-        OrderInvoiceDto dto = OrderInvoiceDto.builder().traceId("t1").userId("u1").cardId("c1").orderId("o1").cardType(CardType.CREDIT).orderType(OrderType.CARD).build();
+        OrderInvoiceDto dto = OrderInvoiceDto.builder().traceId("t1").userId("u1").productId("c1").orderId("o1").invoiceType(InvoiceType.CREDIT).orderType(OrderType.CARD).build();
         var r1 = new com.github.seecret1.invoice_service.dto.response.InvoiceResponse(
-                "id1", "c1", CardType.DEBIT, "INV1", "RUB", InvoiceStatus.ACTIVE, BigDecimal.TEN, false);
-        BaseMessage msg = mapper.toMessageList(dto, List.of(r1), OrderStatus.SUCCESS, "found");
+                "id1", "c1", InvoiceType.DEBIT, "INV1", "RUB", InvoiceStatus.ACTIVE, BigDecimal.TEN, false);
+        BaseMessage msg = mapper.toMessageList(dto, MessageAuthor.DEBIT, List.of(r1), OrderStatus.SUCCESS, "found");
         assertThat(msg.getData()).isEqualTo(List.of(r1));
         assertThat(msg.getProductId()).isEqualTo("c1");
     }

@@ -29,8 +29,8 @@ class TransactionServiceIT extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        source = invoiceRepository.save(CardInvoice.builder().cardId("src-card-" + UUID.randomUUID()).invoiceNumber("INV-SRC-" + UUID.randomUUID()).userId("user-src").currency("RUB").status(InvoiceStatus.ACTIVE).balance(new BigDecimal("10000.00")).spendingLimit(new BigDecimal("5000.00")).freeLimit(new BigDecimal("1000.00")).deleted(false).build());
-        dest = invoiceRepository.save(CardInvoice.builder().cardId("dst-card-" + UUID.randomUUID()).invoiceNumber("INV-DST-" + UUID.randomUUID()).userId("user-dst").currency("RUB").status(InvoiceStatus.ACTIVE).balance(new BigDecimal("5000.00")).spendingLimit(new BigDecimal("5000.00")).freeLimit(new BigDecimal("1000.00")).deleted(false).build());
+        source = invoiceRepository.save(CardInvoice.builder().cardId("src-card-" + UUID.randomUUID()).invoiceType(InvoiceType.DEBIT).invoiceNumber("INV-SRC-" + UUID.randomUUID()).userId("user-src").currency("RUB").status(InvoiceStatus.ACTIVE).balance(new BigDecimal("10000.00")).spendingLimit(new BigDecimal("5000.00")).freeLimit(new BigDecimal("1000.00")).deleted(false).build());
+        dest = invoiceRepository.save(CardInvoice.builder().cardId("dst-card-" + UUID.randomUUID()).invoiceType(InvoiceType.DEBIT).invoiceNumber("INV-DST-" + UUID.randomUUID()).userId("user-dst").currency("RUB").status(InvoiceStatus.ACTIVE).balance(new BigDecimal("5000.00")).spendingLimit(new BigDecimal("5000.00")).freeLimit(new BigDecimal("1000.00")).deleted(false).build());
     }
 
     @Test @DisplayName("transactionProcessing: should complete successfully and update balances")
@@ -41,11 +41,16 @@ class TransactionServiceIT extends AbstractIntegrationTest {
         TransactionMessage result = transactionService.transactionProcessing(msg);
 
         assertThat(result.getStatus()).isEqualTo(PaymentStatus.PROCESSING);
-        CardInvoice updatedSource = invoiceRepository.findByIdWithLock(source.getId()).orElseThrow();
-        CardInvoice updatedDest = invoiceRepository.findByIdWithLock(dest.getId()).orElseThrow();
+        CardInvoice updatedSource = invoiceRepository.findById(source.getId()).orElseThrow();
+        CardInvoice updatedDest = invoiceRepository.findById(dest.getId()).orElseThrow();
         assertThat(updatedSource.getBalance()).isEqualByComparingTo("9500.00");
         assertThat(updatedDest.getBalance()).isEqualByComparingTo("5500.00");
-        assertThat(operationRepository.count()).isGreaterThanOrEqualTo(2);
+        assertThat(operationRepository.findAll())
+                .hasSizeGreaterThanOrEqualTo(2)
+                .allSatisfy(operation -> {
+                    assertThat(operation.getCommissionPercent()).isEqualByComparingTo(BigDecimal.ZERO);
+                    assertThat(operation.getCommissionAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+                });
     }
 
     @Test @DisplayName("transactionProcessing: should fail on insufficient balance")

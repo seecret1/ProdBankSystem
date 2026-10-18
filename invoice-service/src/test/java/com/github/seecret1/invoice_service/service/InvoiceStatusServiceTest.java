@@ -12,10 +12,9 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class InvoiceStatusServiceTest {
-    private final CardInvoiceRepository cards = mock(CardInvoiceRepository.class);
-    private final CreditInvoiceRepository credits = mock(CreditInvoiceRepository.class);
+    private final InvoiceRepository invoices = mock(InvoiceRepository.class);
     private final InvoiceActionRepository actions = mock(InvoiceActionRepository.class);
-    private final InvoiceStatusService service = new InvoiceStatusService(cards, credits, new InvoiceMapper(), actions);
+    private final InvoiceStatusService service = new InvoiceStatusService(invoices, new InvoiceMapper(), actions);
 
     @ParameterizedTest
     @CsvSource({"DEBIT,BLOCKED", "DEBIT,FREEZE", "DEBIT_PERSONAL,BLOCKED", "DEBIT_PERSONAL,FREEZE",
@@ -85,16 +84,17 @@ class InvoiceStatusServiceTest {
         verifyNoInteractions(actions);
     }
 
-    private BaseInvoiceEntity account(InvoiceType type) {
+    private Invoice account(InvoiceType type) {
         if (type == InvoiceType.CREDIT) {
             var invoice = CreditInvoice.builder().id("invoice").userId("owner").creditId("loan")
-                    .creditType(CreditType.CASH).status(InvoiceStatus.ACTIVE).deleted(false).build();
-            when(credits.findByIdWithLock("invoice")).thenReturn(Optional.of(invoice));
+                    .creditType(CreditType.CASH).invoiceType(InvoiceType.CREDIT)
+                    .status(InvoiceStatus.ACTIVE).deleted(false).build();
+            when(invoices.findByIdForUpdate("invoice")).thenReturn(Optional.of(invoice));
             return invoice;
         }
         var invoice = CardInvoice.builder().id("invoice").userId("owner").cardId("card")
                 .invoiceType(type).status(InvoiceStatus.ACTIVE).deleted(false).build();
-        when(cards.findByIdWithLock("invoice")).thenReturn(Optional.of(invoice));
+        when(invoices.findByIdForUpdate("invoice")).thenReturn(Optional.of(invoice));
         return invoice;
     }
 }

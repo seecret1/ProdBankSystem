@@ -1,5 +1,6 @@
 package com.github.seecret1.invoice_service.entity;
 
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -15,14 +16,16 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-@Audited
 @Getter
 @Setter
+@Entity
+@Audited
 @SuperBuilder
-@MappedSuperclass
+@Table(name = "invoices", schema = "invoice_bank")
+@Inheritance(strategy = InheritanceType.JOINED)
 @AllArgsConstructor
 @NoArgsConstructor
-public abstract class BaseInvoiceEntity implements Serializable {
+public abstract class Invoice implements Serializable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -35,7 +38,7 @@ public abstract class BaseInvoiceEntity implements Serializable {
     @Column(name = "invoice_number", nullable = false, unique = true, length = 50)
     private String invoiceNumber;
 
-    //TODO: заменить на сущность валюты
+    // TODO: заменить на сущность валюты
     @Column(name = "currency", nullable = false)
     private String currency;
 
@@ -45,6 +48,14 @@ public abstract class BaseInvoiceEntity implements Serializable {
 
     @Column(name = "balance", nullable = false, precision = 18, scale = 2)
     private BigDecimal balance;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "invoice_type", nullable = false, length = 20)
+    private InvoiceType invoiceType;
+
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "operation_id", referencedColumnName = "id")
+    private Operation operation;
 
     @Column(name = "deleted", nullable = false)
     private Boolean deleted;
@@ -64,8 +75,8 @@ public abstract class BaseInvoiceEntity implements Serializable {
     private String deletedBy;
 
     public void softDelete(String author) {
-        setDeleted(true);
-        setDeletedAt(Instant.now());
-        setDeletedBy(author);
+        deleted = true;
+        deletedAt = Instant.now();
+        deletedBy = author;
     }
 }
