@@ -1,3 +1,4 @@
+import SakuraArtwork from '../components/SakuraArtwork'
 import { ArrowRight, CreditCard, ShieldCheck, Sparkles, WalletCards } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import SakuraBackground from '../components/SakuraBackground'
@@ -80,7 +81,7 @@ export default function Landing() {
           <div className="landing-hero__visual" aria-label="Сакура, банковские карты, сейф, монеты и банкноты">
             <div className="hero-orbit hero-orbit--one" />
             <div className="hero-orbit hero-orbit--two" />
-            <img src="/aster-finance-sakura.png" alt="Сакура с картами, монетами, сейфом и банкнотами" />
+            <SakuraArtwork hero alt="Цветущая сакура, сейф, монеты и денежные купюры" />
           </div>
         </section>
 

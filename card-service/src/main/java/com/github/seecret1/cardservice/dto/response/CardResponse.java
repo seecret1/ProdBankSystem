@@ -25,6 +25,13 @@ public record CardResponse (
 
     CardStatus status,
 
-    String userId
+    String userId,
+    String id,
+    String invoiceId
 
-) { }
+) {
+    public CardResponse(String number, CardType type, PaymentSystem paymentSystem, LocalDate dateActivation,
+                        LocalDate dateExpiry, CardStatus status, String userId) {
+        this(number, type, paymentSystem, dateActivation, dateExpiry, status, userId, null, null);
+    }
+}

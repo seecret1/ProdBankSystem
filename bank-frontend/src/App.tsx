@@ -3,6 +3,7 @@ import AppLayout from './components/AppLayout'
 import ProtectedRoute from './components/ProtectedRoute'
 import AccountsPage from './pages/AccountsPage'
 import CardsPage from './pages/CardsPage'
+import CardDetailsPage from './pages/CardDetailsPage'
 import Dashboard from './pages/Dashboard'
 import CreditsPage from './pages/CreditsPage'
 import Login from './pages/Login'
@@ -27,6 +28,7 @@ export default function App() {
       >
         <Route index element={<Dashboard />} />
         <Route path="cards" element={<CardsPage />} />
+        <Route path="cards/:id" element={<CardDetailsPage />} />
         <Route path="credits" element={<CreditsPage />} />
         <Route path="accounts" element={<AccountsPage />} />
         <Route path="transfer" element={<TransferPage />} />

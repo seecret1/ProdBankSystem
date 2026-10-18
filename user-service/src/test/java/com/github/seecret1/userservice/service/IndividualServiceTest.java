@@ -4,7 +4,9 @@ import com.github.seecret1.common.dto.PageResponse;
 import com.github.seecret1.common.model.PageModel;
 import com.github.seecret1.userservice.dto.request.AddressRequest;
 import com.github.seecret1.userservice.dto.request.IndividualRequest;
+import com.github.seecret1.userservice.dto.response.AddressBaseResponse;
 import com.github.seecret1.userservice.dto.response.AddressResponse;
+import com.github.seecret1.userservice.dto.response.IndividualProfileResponse;
 import com.github.seecret1.userservice.dto.response.IndividualResponse;
 import com.github.seecret1.userservice.entity.Address;
 import com.github.seecret1.userservice.entity.Country;
@@ -152,6 +154,48 @@ class IndividualServiceTest {
         assertThatThrownBy(() -> individualService.findById("nonexistent"))
                 .isInstanceOf(PersonException.class)
                 .hasMessageContaining("Individual not found by id=[nonexistent]");
+    }
+
+    @Test
+    void findYour_ShouldReturnUnmaskedProfileForAuthenticatedUser() {
+        var profileResponse = new IndividualProfileResponse(
+                "1", "Test", "User", "M", "test@example.com",
+                "AB1234567", "+1234567890",
+                new AddressBaseResponse("123 Main St", "12345", "New York", "US", false)
+        );
+        when(individualRepository.findByUserIdAndDeletedFalse("1")).thenReturn(Optional.of(individual));
+        when(individualMapper.toProfileResponse(individual)).thenReturn(profileResponse);
+
+        var result = individualService.findYour("1");
+
+        assertThat(result).isEqualTo(profileResponse);
+        verify(individualRepository).findByUserIdAndDeletedFalse("1");
+        verify(individualMapper).toProfileResponse(individual);
+    }
+
+    @Test
+    void findYour_ShouldThrowPersonException_WhenProfileDoesNotExist() {
+        when(individualRepository.findByUserIdAndDeletedFalse("1")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> individualService.findYour("1"))
+                .isInstanceOf(PersonException.class)
+                .hasMessageContaining("Individual profile not found for user id=[1]");
+    }
+
+    @Test
+    void findYourUnmasked_ShouldReturnDecryptedProfileForAuthenticatedUser() {
+        var profileResponse = new IndividualProfileResponse(
+                "1", "Test", "User", "M", "test@example.com",
+                "AB1234567", "+1234567890",
+                new AddressBaseResponse("123 Main St", "12345", "New York", "US", false)
+        );
+        when(individualRepository.findByUserIdAndDeletedFalse("1")).thenReturn(Optional.of(individual));
+        when(individualMapper.toUnmaskedProfileResponse(individual)).thenReturn(profileResponse);
+
+        var result = individualService.findYourUnmasked("1");
+
+        assertThat(result).isEqualTo(profileResponse);
+        verify(individualMapper).toUnmaskedProfileResponse(individual);
     }
 
     @Test

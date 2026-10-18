@@ -1,0 +1,550 @@
+/* Color palette, scoped so the monochrome style remains the default. */
+.sakura-artwork-mirrored { scale: -1 1; }
+html[data-style="color"] {
+  --bg-black: #0d0618;
+  --bg-dark: #170b2c;
+  --bg-panel: #21113b;
+  --bg-elevated: #2d1750;
+  --grey: #5d4772;
+  --grey-mid: #a28db8;
+  --grey-light: #e3d7ef;
+  --white: #fff9ff;
+  --charcoal: #261044;
+  --graphite: #6d37a6;
+  --silver: #c099f2;
+  --pearl: #ead8ff;
+  --slate: #9d174d;
+  --steel: #d12c72;
+  --accent: #f0b6dc;
+  --shadow: 0 24px 70px rgba(7, 2, 17, 0.5);
+}
+
+html[data-style="color"] body {
+  background: var(--bg-black);
+  color: var(--white);
+}
+
+html[data-style="color"] a {
+  color: var(--accent);
+}
+
+html[data-style="color"] a:hover {
+  color: #f2d6ff;
+}
+
+html[data-style="color"] .auth-shell {
+  background: radial-gradient(ellipse at top left, rgba(157, 23, 77, 0.28), transparent 46%),
+    radial-gradient(ellipse at bottom right, rgba(109, 55, 166, 0.48), transparent 42%),
+    var(--bg-black);
+}
+
+html[data-style="color"] .dashboard-shell {
+  background: radial-gradient(ellipse at top right, rgba(209, 44, 114, 0.14), transparent 38%),
+    linear-gradient(180deg, #120822 0%, #1b0d31 55%, #0d0618 100%);
+}
+
+html[data-style="color"] .glass-card {
+  background: rgba(28, 13, 50, 0.86);
+  border: 1px solid rgba(192, 153, 242, 0.25);
+  border-radius: calc(var(--radius) + 0.25rem);
+  box-shadow: var(--shadow);
+}
+
+html[data-style="color"] .brand-mark {
+  background: linear-gradient(145deg, var(--steel), var(--graphite));
+  border: 1px solid rgba(240, 182, 220, 0.45);
+  box-shadow: 0 8px 24px rgba(157, 23, 77, 0.28);
+  color: var(--white);
+}
+
+html[data-style="color"] .form-control,
+html[data-style="color"] .form-select {
+  background: rgba(13, 6, 24, 0.82);
+  border: 1px solid var(--grey);
+  color: var(--white);
+}
+
+html[data-style="color"] .form-control:focus,
+html[data-style="color"] .form-select:focus {
+  background: #160a29;
+  color: var(--white);
+  border-color: var(--silver);
+  box-shadow: 0 0 0 0.2rem rgba(179, 136, 255, 0.18);
+}
+
+html[data-style="color"] .form-control::placeholder {
+  color: var(--grey-mid);
+}
+
+html[data-style="color"] .form-label {
+  color: var(--grey-light);
+}
+
+html[data-style="color"] .btn-sakura {
+  background: linear-gradient(135deg, var(--steel), #7c2fac 58%, #4a1f78);
+  border: 1px solid rgba(240, 182, 220, 0.42);
+  color: var(--white);
+}
+
+html[data-style="color"] .btn-sakura:hover,
+html[data-style="color"] .btn-sakura:focus {
+  color: var(--white);
+  background: linear-gradient(135deg, #e13b83, #8b42bc 58%, #59278b);
+}
+
+html[data-style="color"] .btn-ghost {
+  border: 1px solid var(--grey);
+  color: var(--grey-light);
+}
+
+html[data-style="color"] .btn-ghost:hover {
+  color: var(--white);
+  border-color: var(--grey-light);
+}
+
+html[data-style="color"] .sidebar {
+  background: rgba(20, 9, 37, 0.94);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+html[data-style="color"] .nav-link-bank {
+  color: var(--grey-light);
+}
+
+html[data-style="color"] .nav-link-bank.active,
+html[data-style="color"] .nav-link-bank:hover {
+  color: var(--white);
+  background: rgba(107, 63, 160, 0.28);
+}
+
+html[data-style="color"] .panel {
+  background: rgba(34, 17, 61, 0.78);
+  border: 1px solid rgba(192, 153, 242, 0.12);
+  border-radius: var(--radius);
+}
+
+html[data-style="color"] .bank-card {
+  color: var(--white);
+}
+
+html[data-style="color"] .bank-card::after {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 62%);
+}
+
+html[data-style="color"] .bank-card.debit {
+  background: linear-gradient(145deg, #3e1763, #170b2c 55%, #a01e59);
+}
+
+html[data-style="color"] .bank-card.credit {
+  background: linear-gradient(145deg, #1e0d36, #54217b 68%, #c13a7d);
+}
+
+html[data-style="color"] .bank-card.personal {
+  background: linear-gradient(145deg, #dcbcf8, #8f5fc1 58%, #8f174b);
+  color: #170b2c;
+}
+
+html[data-style="color"] .chip {
+  background: linear-gradient(135deg, #d4d4d8, #8c8c94);
+}
+
+html[data-style="color"] .muted {
+  color: var(--grey-mid);
+}
+
+html[data-style="color"] .amount-in {
+  color: #d8d8de;
+}
+
+html[data-style="color"] .amount-out {
+  color: #9a9aa6;
+}
+
+html[data-style="color"] .quick-action {
+  background: var(--bg-elevated);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  color: var(--white);
+}
+
+html[data-style="color"] .quick-action:hover {
+  border-color: rgba(224, 176, 255, 0.35);
+  color: var(--white);
+}
+
+html[data-style="color"] .account-row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+html[data-style="color"] .badge-soft {
+  background: rgba(200, 202, 211, 0.12);
+  color: var(--grey-light);
+}
+
+html[data-style="color"] .alert-soft {
+  background: rgba(107, 63, 160, 0.18);
+  border: 1px solid rgba(179, 136, 255, 0.25);
+  color: var(--accent);
+}
+
+html[data-style="color"] .form-section-label {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+html[data-style="color"] .profile-required {
+  background: linear-gradient(135deg, rgba(209, 44, 114, 0.2), rgba(109, 55, 166, 0.22));
+  border: 1px solid rgba(240, 182, 220, 0.28);
+}
+
+html[data-style="color"] .profile-required span {
+  color: var(--accent);
+}
+
+html[data-style="color"] .auth-shell-register {
+  background: radial-gradient(circle at 13% 18%, rgba(209, 44, 114, 0.2), transparent 30%),
+    radial-gradient(circle at 78% 70%, rgba(109, 55, 166, 0.28), transparent 35%),
+    linear-gradient(145deg, #160827 0%, #24103e 52%, #10071e 100%);
+}
+
+html[data-style="color"] .auth-shell-login {
+  background: radial-gradient(circle at 18% 14%, rgba(209, 44, 114, 0.18), transparent 32%),
+    linear-gradient(145deg, #180a2b 0%, #281244 54%, #10071e 100%);
+}
+
+html[data-style="color"] .auth-home-link {
+  color: var(--grey-light);
+  background: rgba(27, 12, 48, 0.72);
+  border: 1px solid rgba(240, 182, 220, 0.2);
+}
+
+html[data-style="color"] .auth-home-link:hover,
+html[data-style="color"] .auth-home-link:focus-visible {
+  color: var(--white);
+  background: rgba(64, 27, 96, 0.88);
+  border-color: rgba(240, 182, 220, 0.4);
+}
+
+html[data-style="color"] .login-card {
+  background: rgba(27, 12, 48, 0.9);
+  border-color: rgba(192, 153, 242, 0.2);
+}
+
+html[data-style="color"] .login-method {
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html[data-style="color"] .login-method button {
+  color: var(--grey-mid);
+}
+
+html[data-style="color"] .login-method button:hover {
+  color: var(--white);
+}
+
+html[data-style="color"] .login-method button.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+
+html[data-style="color"] .register-art__eyebrow {
+  color: rgba(255, 255, 255, 0.68);
+}
+
+html[data-style="color"] .register-art h1 {
+  color: #fff;
+}
+
+html[data-style="color"] .register-art p {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+html[data-style="color"] .register-card {
+  background: rgba(27, 12, 48, 0.91);
+  border-color: rgba(192, 153, 242, 0.22);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+}
+
+html[data-style="color"] .auth-sakura-art {
+  filter: saturate(0.72) contrast(0.9) drop-shadow(0 28px 60px rgba(7, 2, 17, 0.3));
+}
+
+html[data-style="color"] .sakura-tree__branches {
+  stroke: rgba(255, 255, 255, 0.92);
+}
+
+html[data-style="color"] .sakura-tree__leaves {
+  fill: #fff;
+}
+
+html[data-style="color"] .sakura-tree__vein {
+  stroke: rgba(40, 41, 45, 0.48);
+}
+
+html[data-style="color"] .sakura-tree__ground {
+  stroke: rgba(255, 255, 255, 0.35);
+}
+
+html[data-style="color"] .alert-success-soft {
+  background: rgba(92, 184, 132, 0.12);
+  border: 1px solid rgba(92, 184, 132, 0.3);
+  color: #b8f3d0;
+}
+
+html[data-style="color"] .status-badge {
+  background: rgba(200, 202, 211, 0.12);
+  color: var(--grey-light);
+}
+
+html[data-style="color"] .status-active {
+  color: #b8f3d0;
+  background: rgba(92, 184, 132, 0.14);
+}
+
+html[data-style="color"] .status-rejected,
+html[data-style="color"] .status-error {
+  color: #ffb4c0;
+  background: rgba(220, 70, 90, 0.14);
+}
+
+html[data-style="color"] .status-pending {
+  color: var(--accent);
+  background: rgba(179, 136, 255, 0.14);
+}
+
+html[data-style="color"] .sakura-toggle {
+  color: var(--grey-light);
+  background: rgba(24, 10, 43, 0.82);
+  border: 1px solid rgba(240, 182, 220, 0.24);
+  box-shadow: 0 12px 32px rgba(5, 2, 12, 0.35);
+}
+
+html[data-style="color"] .sakura-toggle:hover,
+html[data-style="color"] .sakura-toggle:focus-visible,
+html[data-style="color"] .sakura-toggle[aria-pressed='true'] {
+  color: var(--white);
+  background: rgba(76, 32, 105, 0.92);
+  border-color: rgba(240, 182, 220, 0.45);
+}
+
+html[data-style="color"] .sakura-leaf svg {
+  filter: drop-shadow(0 0 10px currentColor);
+}
+
+html[data-style="color"] .landing-page {
+  background: radial-gradient(circle at 82% 12%, rgba(209, 44, 114, 0.2), transparent 28%),
+    radial-gradient(circle at 12% 72%, rgba(109, 55, 166, 0.3), transparent 34%),
+    linear-gradient(145deg, #0d0618 0%, #1d0b34 48%, #130722 100%);
+}
+
+html[data-style="color"] .landing-brand {
+  color: var(--white);
+}
+
+html[data-style="color"] .landing-brand:hover {
+  color: var(--white);
+}
+
+html[data-style="color"] .brand-help {
+  color: var(--pearl);
+  background: rgba(192, 153, 242, 0.12);
+  border: 1px solid rgba(240, 182, 220, 0.3);
+}
+
+html[data-style="color"] .brand-help:hover,
+html[data-style="color"] .brand-help:focus-visible {
+  color: var(--white);
+  background: rgba(209, 44, 114, 0.3);
+  border-color: rgba(240, 182, 220, 0.55);
+}
+
+html[data-style="color"] .brand-name-tooltip {
+  color: var(--grey-light);
+  background: rgba(24, 10, 43, 0.96);
+  border: 1px solid rgba(240, 182, 220, 0.25);
+  box-shadow: 0 18px 45px rgba(5, 2, 12, 0.45);
+}
+
+html[data-style="color"] .landing-nav > a:not(.btn) {
+  color: var(--grey-light);
+}
+
+html[data-style="color"] .landing-nav > a:not(.btn):hover {
+  color: var(--accent);
+}
+
+html[data-style="color"] .hero-kicker {
+  color: var(--pearl);
+  background: rgba(192, 153, 242, 0.1);
+  border: 1px solid rgba(192, 153, 242, 0.2);
+}
+
+html[data-style="color"] .landing-hero h1 {
+  background: linear-gradient(130deg, #fff 12%, #ead8ff 58%, #f39acb 100%);
+}
+
+html[data-style="color"] .landing-hero__copy > p {
+  color: #c8b6d9;
+}
+
+html[data-style="color"] .hero-trust {
+  color: var(--grey-mid);
+}
+
+html[data-style="color"] .hero-trust span::before {
+  background: var(--steel);
+  box-shadow: 0 0 12px var(--steel);
+}
+
+html[data-style="color"] .landing-hero__visual::before {
+  background: radial-gradient(circle, rgba(177, 102, 225, 0.2), rgba(157, 23, 77, 0.08) 45%, transparent 70%);
+}
+
+html[data-style="color"] .landing-hero__visual img {
+  filter: contrast(0.85) saturate(0.8) drop-shadow(0 35px 55px rgba(4, 1, 12, 0.35));
+}
+
+html[data-style="color"] .hero-orbit {
+  border: 1px solid rgba(224, 176, 255, 0.14);
+}
+
+html[data-style="color"] .section-heading span {
+  color: var(--steel);
+}
+
+html[data-style="color"] .advantage-card {
+  background: linear-gradient(145deg, rgba(55, 27, 88, 0.76), rgba(25, 11, 45, 0.82));
+  border: 1px solid rgba(192, 153, 242, 0.15);
+  box-shadow: 0 18px 45px rgba(5, 2, 12, 0.25);
+}
+
+html[data-style="color"] .advantage-card__icon {
+  color: #ffd8ed;
+  background: linear-gradient(145deg, rgba(209, 44, 114, 0.35), rgba(109, 55, 166, 0.4));
+}
+
+html[data-style="color"] .advantage-card p {
+  color: var(--grey-mid);
+}
+
+html[data-style="color"] .cards-overview > div {
+  border: 1px solid rgba(192, 133, 155, .25);
+  background: linear-gradient(130deg, rgba(240, 191, 211, .12), transparent);
+}
+
+html[data-style="color"] .card-filter {
+  border: 1px solid rgba(192, 133, 155, .3);
+}
+
+html[data-style="color"] .card-filter.is-selected {
+  background: #f2d6e1;
+  color: #452837;
+  border-color: #f2d6e1;
+}
+
+html[data-style="color"] .card-status--active {
+  color: #18563c;
+  background: #d9f1e4;
+}
+
+html[data-style="color"] .card-status--pending {
+  color: #704a0e;
+  background: #fff0ce;
+}
+
+html[data-style="color"] .card-status--rejected {
+  color: #842f48;
+  background: #ffe0e8;
+}
+
+html[data-style="color"] .card-status--neutral {
+  color: #414b61;
+  background: #e7ebf2;
+}
+
+html[data-style="color"] .card-status { border-color: transparent; }
+html[data-style="color"] .btn-sakura:active { color: #ffffff; background: #7c2fac; }
+html[data-style="color"] .btn-sakura:disabled { color: #e3d7ef; background: #5d4772; }
+html[data-style="color"] .sakura-bg { color: #e4b8ff !important; }
+html[data-style="color"] .form-control:disabled { background: #2d1750; color: #a28db8; }
+html[data-style="color"] .form-control:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px #170b2c inset; }
+html[data-style="color"] .theme-switcher { background: #21113b; border-color: #5d4772; }
+html[data-style="color"] .theme-switcher button[aria-pressed="true"] { background: #ead8ff; color: #170b2c; }
+
+.theme-switcher {
+  position: fixed; left: clamp(.8rem, 2vw, 1.25rem); bottom: clamp(.8rem, 2vw, 1.25rem);
+  z-index: 40; display: flex; gap: .2rem; padding: .25rem;
+  background: #171717; border: 1px solid #555555; border-radius: 999px;
+  box-shadow: 0 8px 28px #00000055;
+}
+.theme-switcher button { border: 0; border-radius: 999px; background: transparent; color: var(--grey-light); padding: .5rem .7rem; font-size: .78rem; font-weight: 600; }
+.theme-switcher button[aria-pressed="true"] { background: #eeeeee; color: #111111; }
+.theme-switcher button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.auth-shell, .landing-page { padding-bottom: 5rem; }
+.dashboard-shell main { padding-bottom: 5rem !important; }
+@media (max-width: 380px) {
+  .theme-switcher button { padding: .5rem; font-size: .7rem; }
+  .sakura-toggle > span { display: none; }
+}
+html[data-style="color"] .landing-hero h1 { background-clip: text; -webkit-background-clip: text; }
+
+/* The artwork and the petal source share page coordinates. */
+.landing-hero__visual { justify-items: end; margin-right: calc(-1 * max(1rem, (100vw - 1240px) / 2)); }
+.landing-hero__visual .sakura-artwork { animation: none; width: min(680px, 100%); max-height: none; height: auto; object-position: right center; }
+.auth-sakura-art { position: absolute; left: auto; right: 0; top: 50%; transform: translateY(-50%); object-position: right center; }
+.auth-sakura-art.sakura-artwork-mirrored { object-position: left center; }
+.sakura-bg { z-index: 3; }
+.sakura-emitter { position: absolute; pointer-events: none; }
+.sakura-emitter .sakura-leaf { animation-name: sakura-canopy-fall; }
+.sakura-emitter .sakura-leaf svg { filter: drop-shadow(0 0 10px currentColor); }
+@keyframes sakura-canopy-fall {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
+  8% { opacity: .75; }
+  38% { opacity: .7; transform: translate3d(calc(var(--drift) * .55 + var(--sway)), calc(var(--fall-distance) * .3), 0) rotate(130deg); }
+  72% { opacity: .65; transform: translate3d(calc(var(--drift) * .95), calc(var(--fall-distance) * .65), 0) rotate(265deg); }
+  94% { opacity: .6; }
+  100% { opacity: 0; transform: translate3d(var(--drift), var(--fall-distance), 0) rotate(400deg); }
+}
+@media (max-width: 991.98px) { .landing-hero__visual .sakura-artwork { width: min(620px, 92vw); } }
+@media (prefers-reduced-motion: reduce) { .sakura-emitter { display: none; } }
+
+/* Login keeps its centered, colored artwork in both themes. */
+html .auth-shell-login .auth-sakura-art {
+  left: 50%; right: auto; top: 50%;
+  transform: translate(-50%, -50%);
+  object-position: center;
+  filter: saturate(.8) contrast(.85) drop-shadow(0 28px 60px rgba(0, 0, 0, .3));
+}
+.auth-shell-login .sakura-bg { z-index: 0; }
+
+.card-opening-animation { perspective: 1100px; }
+.card-opening-animation > .bank-card { animation: card-diagonal-opening .85s cubic-bezier(.2,.7,.2,1) both; transform-origin: center; backface-visibility: hidden; }
+@keyframes card-diagonal-opening {
+  from { opacity: 0; transform: translate3d(70px, -45px, 0) rotate3d(1, 1, 0, 100deg) rotateZ(-12deg); }
+  60% { opacity: 1; transform: translate3d(-5px, 4px, 0) rotate3d(1, 1, 0, -8deg); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) rotate3d(1, 1, 0, 0deg); }
+}
+.confirmation-modal-backdrop { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 1rem; background: rgba(0, 0, 0, .72); backdrop-filter: blur(8px); animation: confirmation-backdrop-in 180ms ease-out; }
+.confirmation-modal { width: min(520px, 100%); padding: clamp(1.25rem, 4vw, 2rem); border: 1px solid var(--grey); border-radius: 1.5rem; color: var(--text); background: var(--bg-elevated); box-shadow: var(--shadow); animation: confirmation-modal-in 240ms cubic-bezier(.2, .8, .2, 1); }
+.confirmation-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.confirmation-modal-header h3 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.6rem); }
+.confirmation-modal-close { display: grid; flex: 0 0 2.25rem; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 1px solid var(--grey); border-radius: 50%; color: var(--muted); background: var(--bg-soft); font-size: 1.5rem; line-height: 1; transition: border-color 160ms ease, color 160ms ease, transform 160ms ease; }
+.confirmation-modal-close:hover:not(:disabled) { color: var(--text); transform: rotate(8deg); }
+.confirmation-modal-message { margin: 1.15rem 0 0; line-height: 1.6; }
+.confirmation-modal-note { margin: .85rem 0 0; padding: .8rem .9rem; border: 1px solid var(--grey); border-radius: .9rem; color: var(--muted); background: var(--bg-soft); font-size: .9rem; line-height: 1.5; }
+.confirmation-modal-actions { display: flex; justify-content: flex-end; gap: .65rem; margin-top: 1.5rem; }
+.sensitive-value-toggle { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; min-height: 0; padding: 0; border-radius: 50%; }
+.account-number { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.card-primary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.bank-card-number-button { display: block; padding: 0; border: 0; color: inherit; background: transparent; font-family: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.bank-card-number-button:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; border-radius: .2rem; }
+.bank-card-account-status { width: fit-content; margin: -.45rem 0 .8rem auto; padding: .25rem .55rem; border: 1px solid rgba(255, 255, 255, .34); border-radius: 999px; background: rgba(255, 255, 255, .12); font-size: .67rem; font-weight: 800; letter-spacing: .055em; }
+.bank-card-account-status.is-blocked { background: rgba(0, 0, 0, .32); }
+.bank-card-account-status.is-frozen { border-style: dashed; }
+@keyframes confirmation-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes confirmation-modal-in { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 520px) { .confirmation-modal-actions { flex-direction: column; } .confirmation-modal-actions .btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .confirmation-modal-backdrop, .confirmation-modal { animation: none; } }
+.history-entry { padding: .8rem 0; border-bottom: 1px solid var(--grey); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .card-opening-animation > .bank-card { animation: none; } }

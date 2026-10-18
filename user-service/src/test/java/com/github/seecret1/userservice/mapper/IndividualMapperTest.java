@@ -2,7 +2,9 @@ package com.github.seecret1.userservice.mapper;
 
 import com.github.seecret1.userservice.dto.request.AddressRequest;
 import com.github.seecret1.userservice.dto.request.IndividualRequest;
+import com.github.seecret1.userservice.dto.response.AddressBaseResponse;
 import com.github.seecret1.userservice.dto.response.AddressResponse;
+import com.github.seecret1.userservice.dto.response.IndividualProfileResponse;
 import com.github.seecret1.userservice.dto.response.IndividualResponse;
 import com.github.seecret1.userservice.entity.Address;
 import com.github.seecret1.userservice.entity.Country;
@@ -53,6 +55,7 @@ class IndividualMapperTest {
     void setUp() {
         now = Instant.now();
         individualMapper.setDateTimeUtil(dateTimeUtil);
+        individualMapper.setEncryptionUtils(encryptionUtils);
 
         country = new Country();
         country.setId(1);
@@ -196,6 +199,38 @@ class IndividualMapperTest {
         assertThat(result.lastName()).isEqualTo("User");
         assertThat(result.middleName()).isEqualTo("M");
         assertThat(result.email()).isEqualTo("test@example.com");
+        assertThat(result.address()).isEqualTo(addressResponse);
+    }
+
+    @Test
+    void toProfileResponse_ShouldReturnMaskedSensitiveData() {
+        individual.setPassportNumber("encrypted-passport");
+        individual.setPhoneNumber("encrypted-phone");
+        var addressResponse = new AddressBaseResponse("123 Main St", "12345", "New York", "US", false);
+        when(encryptionUtils.decrypt("encrypted-passport")).thenReturn("1234567890");
+        when(encryptionUtils.decrypt("encrypted-phone")).thenReturn("+71234567890");
+        when(addressMapper.fromBaseAddress(address)).thenReturn(addressResponse);
+
+        IndividualProfileResponse result = individualMapper.toProfileResponse(individual);
+
+        assertThat(result.passportNumber()).isEqualTo("12********");
+        assertThat(result.phoneNumber()).isEqualTo("+7 (1**) ***-**-90");
+        assertThat(result.address()).isEqualTo(addressResponse);
+    }
+
+    @Test
+    void toUnmaskedProfileResponse_ShouldReturnDecryptedSensitiveData() {
+        individual.setPassportNumber("encrypted-passport");
+        individual.setPhoneNumber("encrypted-phone");
+        var addressResponse = new AddressBaseResponse("123 Main St", "12345", "New York", "US", false);
+        when(encryptionUtils.decrypt("encrypted-passport")).thenReturn("1234567890");
+        when(encryptionUtils.decrypt("encrypted-phone")).thenReturn("+71234567890");
+        when(addressMapper.fromBaseAddress(address)).thenReturn(addressResponse);
+
+        IndividualProfileResponse result = individualMapper.toUnmaskedProfileResponse(individual);
+
+        assertThat(result.passportNumber()).isEqualTo("1234567890");
+        assertThat(result.phoneNumber()).isEqualTo("+71234567890");
         assertThat(result.address()).isEqualTo(addressResponse);
     }
 

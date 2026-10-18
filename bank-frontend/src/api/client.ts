@@ -72,10 +72,7 @@ api.interceptors.response.use(
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (!axios.isAxiosError(error)) return fallback
   if (!error.response) {
-    return `${fallback} Нет соединения с API Gateway.`
-  }
-  if (error.response.status === 503) {
-    return `${fallback} Backend-сервис сейчас не зарегистрирован в Eureka или недоступен.`
+    return `${fallback} Не удалось связаться с сервисом. Попробуйте позже.`
   }
   const data = error.response?.data
   if (typeof data === 'string' && data.trim()) return data
@@ -83,6 +80,9 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
     const body = data as Record<string, unknown>
     const message = body.message ?? body.error
     if (typeof message === 'string' && message.trim()) return message
+  }
+  if (error.response.status === 503) {
+    return `${fallback} Сервис временно недоступен. Попробуйте позже.`
   }
   return fallback
 }

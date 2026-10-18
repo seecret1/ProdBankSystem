@@ -41,11 +41,19 @@ class CardActionServiceTest {
         verify(cards, never()).save(any());
     }
 
-    @Test void expiredCardExtendsFromToday() {
+    @Test void expiredCardCannotBeExtended() {
         card.setDateExpiry(LocalDate.now().minusYears(3));
         card.setStatus(CardStatus.EXPIRED);
-        assertThat(service.request("card", CardAction.EXTENDING, "owner", false, null).getDateExpiry())
-                .isEqualTo(LocalDate.now().plusYears(2));
+        assertThatThrownBy(() -> service.request("card", CardAction.EXTENDING, "owner", false, null))
+                .hasMessageContaining("409");
+        verify(requests, never()).save(any());
+    }
+
+    @Test void cannotExtendMoreThanOneYearBeforeExpiry() {
+        card.setDateExpiry(LocalDate.now().plusYears(1).plusDays(1));
+        assertThatThrownBy(() -> service.request("card", CardAction.EXTENDING, "owner", false, null))
+                .hasMessageContaining("409");
+        verify(requests, never()).save(any());
     }
 
     @Test void repeatedHttpRequestReturnsSameOperation() {

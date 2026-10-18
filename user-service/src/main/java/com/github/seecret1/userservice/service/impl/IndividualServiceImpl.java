@@ -4,6 +4,7 @@ import com.github.seecret1.common.dto.PageResponse;
 import com.github.seecret1.common.model.PageModel;
 import com.github.seecret1.userservice.dto.request.IndividualRequest;
 import com.github.seecret1.userservice.dto.response.IndividualResponse;
+import com.github.seecret1.userservice.dto.response.IndividualProfileResponse;
 import com.github.seecret1.userservice.entity.Individual;
 import com.github.seecret1.userservice.entity.User;
 import com.github.seecret1.userservice.entity.enums.UserStatus;
@@ -82,6 +83,20 @@ public class IndividualServiceImpl implements IndividualService {
                 ));
         log.info("IN - findByPhoneNumber: individual with phone number: [{}] successfully found", phoneNumber);
         return individualMapper.toResponseDto(individual);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public IndividualProfileResponse findYour(String userId) {
+        var individual = findIndividualByUserId(userId);
+        return individualMapper.toProfileResponse(individual);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public IndividualProfileResponse findYourUnmasked(String userId) {
+        var individual = findIndividualByUserId(userId);
+        return individualMapper.toUnmaskedProfileResponse(individual);
     }
 
     @Override
@@ -190,6 +205,13 @@ public class IndividualServiceImpl implements IndividualService {
         return individualRepository.findById(id)
                 .orElseThrow(() -> new PersonException(
                         "Individual not found by id=[%s]", id
+                ));
+    }
+
+    private Individual findIndividualByUserId(String userId) {
+        return individualRepository.findByUserIdAndDeletedFalse(userId)
+                .orElseThrow(() -> new PersonException(
+                        "Individual profile not found for user id=[%s]", userId
                 ));
     }
 
