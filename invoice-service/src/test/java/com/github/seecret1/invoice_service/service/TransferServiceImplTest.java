@@ -1,161 +1,211 @@
 package com.github.seecret1.invoice_service.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
-import com.github.seecret1.invoice_service.dto.transaction.TransactionDto;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
-import com.github.seecret1.invoice_service.entity.enums.*;
-import com.github.seecret1.invoice_service.repository.CardInvoiceRepository;
+import com.github.seecret1.invoice_service.entity.CreditInvoice;
+import com.github.seecret1.invoice_service.entity.Invoice;
+import com.github.seecret1.invoice_service.entity.enums.CreditType;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
+import com.github.seecret1.invoice_service.entity.enums.OperationType;
+import com.github.seecret1.invoice_service.entity.enums.PaymentStatus;
+import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.repository.OperationRepository;
-import com.github.seecret1.invoice_service.service.operations.impl.TransferServiceImpl;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
+import com.github.seecret1.invoice_service.service.payment.impl.DebitPaymentServiceImpl;
+import com.github.seecret1.invoice_service.service.payment.impl.TransferServiceImpl;
+import com.github.seecret1.invoice_service.service.payment.operation.CreditInvoiceOperation;
+import com.github.seecret1.invoice_service.service.payment.operation.DebitInvoiceOperation;
+import com.github.seecret1.invoice_service.service.payment.operation.InvoiceOperationRegistry;
+import com.github.seecret1.invoice_service.service.payment.operation.InvoicePaymentService;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
-@DisplayName("TransactionServiceImpl Unit Tests")
 class TransferServiceImplTest {
 
-    @Mock private CardInvoiceRepository invoiceRepository;
-    @Mock private OperationRepository operationRepository;
-    @Mock private ObjectMapper objectMapper;
-    @Mock private InvoiceEntityService invoiceEntityService;
+    private final InvoiceRepository invoiceRepository = mock(InvoiceRepository.class);
 
-    @InjectMocks private TransferServiceImpl service;
+    private final OperationRepository operationRepository = mock(OperationRepository.class);
 
-    private CardInvoice source;
-    private CardInvoice dest;
-    private TransactionMessage message;
-    private TransactionDto transactionDto;
+    private final InvoicePaymentService invoicePaymentService = new InvoicePaymentService(
+            invoiceRepository,
+            operationRepository,
+            new InvoiceOperationRegistry(
+                    new DebitInvoiceOperation(),
+                    new CreditInvoiceOperation()
+            )
+    );
 
-    @BeforeEach
-    void setUp() {
-        source = CardInvoice.builder().id("src-1").userId("u1").invoiceNumber("INV-SRC").currency("RUB").status(InvoiceStatus.ACTIVE).balance(new BigDecimal("10000.00")).spendingLimit(new BigDecimal("5000.00")).freeLimit(new BigDecimal("1000.00")).deleted(false).build();
-        dest = CardInvoice.builder().id("dst-1").userId("u2").invoiceNumber("INV-DST").currency("RUB").status(InvoiceStatus.ACTIVE).balance(new BigDecimal("5000.00")).spendingLimit(new BigDecimal("5000.00")).freeLimit(new BigDecimal("1000.00")).deleted(false).build();
-        transactionDto = new TransactionDto("u1", "pay-1", "src-1", "dst-1", new BigDecimal("500.00"), "RUB", TransactionType.DEBIT, TransactionStatus.PENDING);
-        message = TransactionMessage.builder().traceId("t1").userId("u1").sourceInvoiceId("src-1").destinationInvoiceId("dst-1").amount(new BigDecimal("500.00")).currency("RUB").paymentType(PaymentType.CARD_PAYMENT).status(PaymentStatus.PROCESSING).data(transactionDto).build();
-    }
+    @ParameterizedTest
+    @CsvSource({
+            "false,false,true", "false,true,true",
+            "true,false,true", "true,true,true",
+            "true,false,false", "false,false,false",
+            "true,true,false", "false,true,false"
+    })
+    void processesInvoiceCombinations(
+            boolean sourceCredit,
+            boolean destinationCredit,
+            boolean transfer
+    ) {
+        var sourceInvoice = createInvoice("a", sourceCredit);
+        var destinationInvoice = createInvoice("b", destinationCredit);
 
-    @Test @DisplayName("transactionProcessing: should succeed without commission when within freeLimit")
-    void shouldSucceedWithoutCommission() {
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
-        when(objectMapper.convertValue(message.getData(), TransactionDto.class)).thenReturn(transactionDto);
+        var result = transfer
+                ? new TransferServiceImpl(invoicePaymentService).process(createMessage())
+                : new DebitPaymentServiceImpl(invoicePaymentService).process(createMessage());
 
-        TransactionMessage result = service.process(message);
-
-        assertThat(result.getStatus()).isEqualTo(PaymentStatus.PROCESSING); // set to PROCESSING on success path, not FAILED
-        assertThat(source.getBalance()).isEqualByComparingTo("9500.00"); // 10000 - 500
-        assertThat(dest.getBalance()).isEqualByComparingTo("5500.00");
-        assertThat(source.getFreeLimit()).isEqualByComparingTo("500.00"); // 1000-500
-        verify(operationRepository).saveAll(any());
-        verify(invoiceRepository).saveAll(any());
-    }
-
-    @Test @DisplayName("transactionProcessing: should apply commission when exceeds freeLimit")
-    void shouldApplyCommission() {
-        source.setFreeLimit(new BigDecimal("100.00"));
-        source.setSpendingLimit(new BigDecimal("5000.00"));
-        source.setBalance(new BigDecimal("10000.00"));
-        when(invoiceEntityService.findNotDeletedByIdForUpdate(anyString())).thenReturn(source).thenReturn(dest);
-        when(objectMapper.convertValue(any(), eq(TransactionDto.class))).thenReturn(transactionDto);
-
-        TransactionMessage result = service.process(message);
-
-        // should still be PROCESSING because commission applies but balance sufficient
         assertThat(result.getStatus()).isEqualTo(PaymentStatus.PROCESSING);
-        assertThat(source.getBalance()).isLessThan(new BigDecimal("10000.00"));
-        assertThat(source.getFreeLimit()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertSourceInvoice(sourceInvoice, transfer);
+        assertDestinationInvoice(destinationInvoice);
+        assertThat(sourceInvoice.getOperation().getFullAmount()).isEqualByComparingTo("300");
+        assertThat(sourceInvoice.getOperation().getCommissionAmount()).isEqualByComparingTo("0");
         verify(operationRepository).saveAll(any());
     }
 
-    @Test @DisplayName("transactionProcessing: should return FAILED when insufficient balance")
-    void shouldFailWhenInsufficientBalance() {
-        source.setBalance(new BigDecimal("100.00"));
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
-        when(objectMapper.convertValue(any(), eq(TransactionDto.class))).thenReturn(transactionDto);
+    @Test
+    void spendsOwnFundsBeforeCredit() {
+        var sourceInvoice = (CreditInvoice) createInvoice("a", true);
+        sourceInvoice.setBalance(new BigDecimal("100"));
+        createInvoice("b", false);
 
-        TransactionMessage result = service.process(message);
+        invoicePaymentService.process(createMessage(), OperationType.PAYMENT);
 
-        assertThat(result.getStatus()).isEqualTo(PaymentStatus.FAILED);
+        assertThat(sourceInvoice.getBalance()).isEqualByComparingTo("0");
+        assertThat(sourceInvoice.getUsedAmount()).isEqualByComparingTo("400");
+        assertThat(sourceInvoice.getAvailableCredit()).isEqualByComparingTo("600");
     }
 
-    @Test @DisplayName("transactionProcessing: should return FAILED when currency mismatch")
-    void shouldFailOnCurrencyMismatch() {
-        dest.setCurrency("USD");
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
-        when(objectMapper.convertValue(any(), eq(TransactionDto.class))).thenReturn(transactionDto);
+    @ParameterizedTest
+    @CsvSource({
+            "limit", "owner", "currency",
+            "frozen", "deleted", "negative",
+            "same", "cash", "inconsistent"
+    })
+    void rejectsWithoutChangingInvoices(String reason) {
+        var sourceInvoice = (CreditInvoice) createInvoice("a", true);
+        var destinationInvoice = createInvoice("b", false);
+        var message = createMessage();
 
-        TransactionMessage result = service.process(message);
+        configureInvalidTransaction(reason, sourceInvoice, destinationInvoice, message);
 
-        assertThat(result.getStatus()).isEqualTo(PaymentStatus.FAILED);
+        assertThat(invoicePaymentService.process(message, OperationType.TRANSFER).getStatus())
+                .isEqualTo(PaymentStatus.REJECTED);
+        assertThat(sourceInvoice.getUsedAmount()).isEqualByComparingTo("200");
+        assertThat(destinationInvoice.getBalance()).isEqualByComparingTo("1000");
+        verifyNoInteractions(operationRepository);
+        verify(invoiceRepository, never()).saveAll(any());
     }
 
-    @Test @DisplayName("transactionProcessing: should return FAILED when source is BLOCKED")
-    void shouldFailWhenBlocked() {
-        source.setStatus(InvoiceStatus.BLOCKED);
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
+    @Test
+    void databaseFailuresPropagateForRollback() {
+        createInvoice("a", true);
+        createInvoice("b", false);
+        when(operationRepository.saveAll(any()))
+                .thenThrow(new DataAccessResourceFailureException("db"));
 
-        TransactionMessage result = service.process(message);
-
-        assertThat(result.getStatus()).isEqualTo(PaymentStatus.FAILED);
+        assertThatThrownBy(() -> invoicePaymentService.process(
+                createMessage(),
+                OperationType.TRANSFER
+        )).isInstanceOf(DataAccessException.class);
     }
 
-    @Test @DisplayName("transactionProcessing: should return FAILED when invoice deleted")
-    void shouldFailWhenDeleted() {
-        source.setDeleted(true);
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
-
-        TransactionMessage result = service.process(message);
-
-        assertThat(result.getStatus()).isEqualTo(PaymentStatus.FAILED);
+    private Invoice createInvoice(String id, boolean credit) {
+        Invoice invoice = credit ? createCreditInvoice() : createCardInvoice();
+        invoice.setId(id);
+        invoice.setUserId("owner");
+        invoice.setCurrency("RUB");
+        invoice.setDeleted(false);
+        invoice.setStatus(InvoiceStatus.ACTIVE);
+        when(invoiceRepository.findByIdForUpdate(id)).thenReturn(Optional.of(invoice));
+        return invoice;
     }
 
-    @Test @DisplayName("transactionProcessing: should return FAILED when spendingLimit exceeded")
-    void shouldFailWhenSpendingLimitExceeded() {
-        source.setSpendingLimit(new BigDecimal("100.00"));
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
-
-        TransactionMessage result = service.process(message);
-
-        assertThat(result.getStatus()).isEqualTo(PaymentStatus.FAILED);
+    private CreditInvoice createCreditInvoice() {
+        return CreditInvoice.builder()
+                .creditType(CreditType.CARD)
+                .invoiceType(InvoiceType.CREDIT)
+                .creditLimit(new BigDecimal("1000"))
+                .usedAmount(new BigDecimal("200"))
+                .availableCredit(new BigDecimal("800"))
+                .balance(BigDecimal.ZERO)
+                .build();
     }
 
-    @Test @DisplayName("transactionProcessing: should return FAILED when commission makes amount > balance")
-    void shouldFailWhenCommissionExceedsBalance() {
-        source.setBalance(new BigDecimal("600.00"));
-        source.setFreeLimit(BigDecimal.ZERO);
-        source.setSpendingLimit(new BigDecimal("100.00"));
-        // message amount 500, taxable 500, commission will be calculated -> full > balance?
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
-        when(objectMapper.convertValue(any(), eq(TransactionDto.class))).thenReturn(transactionDto);
+    private CardInvoice createCardInvoice() {
+        return CardInvoice.builder()
+                .invoiceType(InvoiceType.DEBIT)
+                .balance(new BigDecimal("1000"))
+                .freeLimit(new BigDecimal("1000"))
+                .spendingLimit(new BigDecimal("1000"))
+                .build();
+    }
 
-        TransactionMessage result = service.process(message);
+    private TransactionMessage createMessage() {
+        return TransactionMessage.builder()
+                .sourceInvoiceId("a")
+                .destinationInvoiceId("b")
+                .userId("owner")
+                .amount(new BigDecimal("300"))
+                .currency("RUB")
+                .build();
+    }
 
-        // With balance 600 and fullAmount ~ 500 + commission, may still succeed; test with smaller balance
-        // Use 400 balance to ensure failure
-        source.setBalance(new BigDecimal("400.00"));
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("src-1")).thenReturn(source);
-        when(invoiceEntityService.findNotDeletedByIdForUpdate("dst-1")).thenReturn(dest);
-        TransactionMessage result2 = service.process(message);
-        assertThat(result2.getStatus()).isEqualTo(PaymentStatus.FAILED);
+    private void assertSourceInvoice(Invoice sourceInvoice, boolean transfer) {
+        if (sourceInvoice instanceof CreditInvoice creditInvoice) {
+            assertThat(creditInvoice.getUsedAmount()).isEqualByComparingTo("500");
+            assertThat(creditInvoice.getAvailableCredit()).isEqualByComparingTo("500");
+            return;
+        }
+
+        var cardInvoice = (CardInvoice) sourceInvoice;
+        assertThat(cardInvoice.getBalance()).isEqualByComparingTo("700");
+        assertThat(cardInvoice.getSpendingLimit())
+                .isEqualByComparingTo(transfer ? "700" : "1000");
+    }
+
+    private void assertDestinationInvoice(Invoice destinationInvoice) {
+        if (destinationInvoice instanceof CreditInvoice creditInvoice) {
+            assertThat(creditInvoice.getUsedAmount()).isEqualByComparingTo("0");
+            assertThat(creditInvoice.getAvailableCredit()).isEqualByComparingTo("1000");
+            assertThat(creditInvoice.getBalance()).isEqualByComparingTo("100");
+            return;
+        }
+
+        assertThat(destinationInvoice.getBalance()).isEqualByComparingTo("1300");
+    }
+
+    private void configureInvalidTransaction(
+            String reason,
+            CreditInvoice sourceInvoice,
+            Invoice destinationInvoice,
+            TransactionMessage message
+    ) {
+        switch (reason) {
+            case "limit" -> message.setAmount(new BigDecimal("801"));
+            case "owner" -> message.setUserId("other");
+            case "currency" -> destinationInvoice.setCurrency("USD");
+            case "frozen" -> destinationInvoice.setStatus(InvoiceStatus.FREEZE);
+            case "deleted" -> sourceInvoice.setDeleted(true);
+            case "negative" -> message.setAmount(BigDecimal.ZERO);
+            case "same" -> message.setDestinationInvoiceId("a");
+            case "cash" -> sourceInvoice.setCreditType(CreditType.CASH);
+            case "inconsistent" -> sourceInvoice.setCreditLimit(new BigDecimal("999"));
+            default -> throw new IllegalArgumentException("Unknown rejection reason: " + reason);
+        }
     }
 }

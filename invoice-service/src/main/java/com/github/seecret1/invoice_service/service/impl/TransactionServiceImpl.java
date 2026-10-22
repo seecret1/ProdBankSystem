@@ -2,9 +2,8 @@ package com.github.seecret1.invoice_service.service.impl;
 
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.entity.enums.PaymentStatus;
-import com.github.seecret1.invoice_service.entity.enums.PaymentType;
 import com.github.seecret1.invoice_service.service.TransactionService;
-import com.github.seecret1.invoice_service.service.operations.TransactionOperationService;
+import com.github.seecret1.invoice_service.service.payment.TransactionOperationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
