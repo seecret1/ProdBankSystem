@@ -7,6 +7,7 @@ import com.github.seecret1.invoice_service.mapper.InvoiceMapper;
 import com.github.seecret1.invoice_service.entity.*;
 import com.github.seecret1.invoice_service.entity.enums.*;
 import com.github.seecret1.invoice_service.repository.*;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -42,7 +43,6 @@ public class InvoiceCardActionService {
     @Transactional
     public BaseMessage apply(OrderInvoiceDto request) {
         request.validateAction();
-        Invoice invoice = invoiceRepository.findByIdForUpdate(request.getInvoiceId()).orElse(null);
 
         var previous = invoiceCardActionRepository.findById(request.getOrderId());
 
@@ -58,35 +58,57 @@ public class InvoiceCardActionService {
         OrderStatus status = OrderStatus.SUCCESS;
         String message = "Invoice action completed";
         try {
+            var invoice = invoiceRepository.findByIdForUpdate(request.getInvoiceId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "Invoice not found by id: " + request.getInvoiceId()
+                    ));
+
             validateTarget(invoice, request);
-            if (invoice.getStatus() != InvoiceStatus.ACTIVE || invoice.getBalance().signum() < 0) {
+            if (invoice.getStatus() != InvoiceStatus.ACTIVE ||
+                    invoice.getBalance() == null ||
+                    invoice.getBalance().signum() < 0) {
                 throw new IllegalArgumentException("Invoice does not allow extension");
             }
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException | EntityNotFoundException ex) {
             status = OrderStatus.REJECTED;
             message = ex.getMessage();
         }
-        invoiceCardActionRepository.save(InvoiceCardAction.builder().id(request.getOrderId()).invoiceId(request.getInvoiceId())
-                .cardId(request.getProductId()).userId(request.getUserId()).action(request.getAction())
-                .dateExpiry(request.getDateExpiry()).status(CardActionStatus.valueOf(status.name())).message(message).build());
+        invoiceCardActionRepository.save(
+                InvoiceCardAction.builder()
+                        .id(request.getOrderId())
+                        .invoiceId(request.getInvoiceId())
+                        .cardId(request.getProductId())
+                        .userId(request.getUserId())
+                        .action(request.getAction())
+                        .dateExpiry(request.getDateExpiry())
+                        .status(CardActionStatus.valueOf(status.name()))
+                        .message(message)
+                        .build());
         return invoiceMapper.toResponse(request, status, message, null);
     }
 
     private void validateTarget(Invoice invoice, OrderInvoiceDto request) {
-        if (invoice == null || Boolean.TRUE.equals(invoice.getDeleted())
-                || !invoice.getUserId().equals(request.getUserId())) {
+        if (Boolean.TRUE.equals(invoice.getDeleted()) ||
+                !Objects.equals(invoice.getUserId(), request.getUserId())) {
             throw new IllegalArgumentException("Invoice not found or unavailable");
         }
+
         if (invoice.getInvoiceType() != request.getInvoiceType()) {
             throw new IllegalArgumentException("Invoice type does not match the request");
         }
-        if (invoice instanceof CardInvoice card && (!card.getCardId().equals(request.getProductId())
-                || card.getInvoiceType() == InvoiceType.CREDIT)) {
+
+        if (invoice instanceof CardInvoice cardInvoice &&
+                (!Objects.equals(cardInvoice.getCardId(), request.getProductId()) ||
+                        cardInvoice.getInvoiceType() == InvoiceType.CREDIT)) {
             throw new IllegalArgumentException("Invoice does not belong to this card");
         }
-        if (invoice instanceof CreditInvoice credit && (!credit.getCreditId().equals(request.getProductId())
-                || credit.getCreditType() != CreditType.CARD)) {
-            throw new IllegalArgumentException("Loan invoice cannot be changed by a card action");
+
+        if (invoice instanceof CreditInvoice creditInvoice &&
+                (!Objects.equals(creditInvoice.getCreditId(), request.getProductId()) ||
+                        creditInvoice.getCreditType() != CreditType.CARD)) {
+            throw new IllegalArgumentException(
+                    "Loan invoice cannot be changed by a card action"
+            );
         }
     }
 

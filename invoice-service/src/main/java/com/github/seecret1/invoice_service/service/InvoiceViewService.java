@@ -7,6 +7,7 @@ import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.mapper.*;
 import com.github.seecret1.invoice_service.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
@@ -20,6 +21,9 @@ import java.util.Objects;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class InvoiceViewService {
+
+    @Value("${app.invoices.view.page-size}")
+    private int pageSize;
 
     private final InvoiceRepository invoiceRepository;
 
@@ -51,9 +55,12 @@ public class InvoiceViewService {
 
     public History history(String id, InvoiceType type, String userId, int page) {
         owned(id, type, userId);
-        var operationPage = operationRepository.findInvoiceHistory(id, PageRequest.of(page, 20));
-        var events = actionRepository.findByInvoiceIdAndUserId(id, userId, PageRequest.of(page, 20, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
-        var requests = cardActionRepository.findByInvoiceIdAndUserId(id, userId, PageRequest.of(page, 20, Sort.by("id")));
+        var operationPage = operationRepository
+                .findInvoiceHistory(id, PageRequest.of(page, pageSize));
+        var events = actionRepository
+                .findByInvoiceIdAndUserId(id, userId, PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+        var requests = cardActionRepository
+                .findByInvoiceIdAndUserId(id, userId, PageRequest.of(page, pageSize, Sort.by("id")));
 
         return new History(
                 operationPage.getContent().stream()

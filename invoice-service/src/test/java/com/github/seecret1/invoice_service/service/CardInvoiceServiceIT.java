@@ -6,7 +6,7 @@ import com.github.seecret1.invoice_service.AbstractIntegrationTest;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
-import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
+import com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,6 +76,6 @@ class CardInvoiceServiceIT extends AbstractIntegrationTest {
         cardInvoiceService.create(newRequest(cardId, invNum));
         String cardId2 = "card-dup2-" + UUID.randomUUID();
         assertThatThrownBy(() -> cardInvoiceService.create(newRequest(cardId2, invNum)))
-                .isInstanceOf(com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException.class);
+                .isInstanceOf(InvoiceAlreadyExistsException.class);
     }
 }
