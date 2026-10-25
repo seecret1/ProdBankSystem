@@ -16,6 +16,7 @@ public class CreditInvoiceMapper {
         return CreditInvoice.builder()
                 .creditId(request.creditId())
                 .creditType(request.creditType())
+                .invoiceType(InvoiceType.CREDIT)
                 .userId(request.userId())
                 .invoiceNumber(request.invoiceNumber())
                 .currency(request.currency())

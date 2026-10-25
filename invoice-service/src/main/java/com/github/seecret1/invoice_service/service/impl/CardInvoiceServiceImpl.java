@@ -11,6 +11,7 @@ import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
 import com.github.seecret1.invoice_service.mapper.CardInvoiceMapper;
 import com.github.seecret1.invoice_service.mapper.OperationMapper;
 import com.github.seecret1.invoice_service.repository.CardInvoiceRepository;
+import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.service.CardInvoiceService;
 import com.github.seecret1.invoice_service.service.InvoiceEntityService;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,8 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
     private final InvoiceEntityService invoiceEntityService;
 
     private final CardInvoiceRepository cardInvoiceRepository;
+
+    private final InvoiceRepository invoiceRepository;
 
     private final CardInvoiceMapper cardInvoiceMapper;
 
@@ -151,7 +154,7 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
     }
 
     private CardInvoice generateCardInvoice(CardInvoiceCreateRequest request) {
-        if (cardInvoiceRepository.existsByInvoiceNumber(request.invoiceNumber())) {
+        if (invoiceRepository.existsByInvoiceNumber(request.invoiceNumber())) {
             throw new InvoiceAlreadyExistsException("Invoice already exists by invoiceNumber: " + request.invoiceNumber());
         }
         if (cardInvoiceRepository.existsByCardId(request.cardId())) {

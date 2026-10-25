@@ -30,24 +30,22 @@ public class OperationTypeHelper {
 
     private static OperationType mapDebitOperation(PaymentType paymentType) {
         return switch (paymentType) {
-            case CARD_PAYMENT, TRANSFER, CREDIT_PAYMENT, INSURANCE -> OperationType.PAYMENT;
+            case TRANSFER -> OperationType.TRANSFER;
+            case CARD_PAYMENT, CREDIT_PAYMENT -> OperationType.PAYMENT;
             case DEPOSIT -> OperationType.DEPOSIT;
             case DEPOSIT_INTEREST -> OperationType.DEPOSIT;
-            case COMMISSION -> OperationType.COMMISSION;
             case REFUND -> OperationType.REFUND;
-            case WITHDRAWAL -> OperationType.WITHDRAWAL;
             case CREDIT_INTEREST -> OperationType.PAYMENT;
         };
     }
 
     private static OperationType mapCreditOperation(PaymentType paymentType) {
         return switch (paymentType) {
-            case CARD_PAYMENT, TRANSFER, CREDIT_PAYMENT, INSURANCE -> OperationType.PAYMENT;
+            case TRANSFER -> OperationType.TRANSFER;
+            case CARD_PAYMENT, CREDIT_PAYMENT -> OperationType.PAYMENT;
             case DEPOSIT -> OperationType.DEPOSIT;
             case DEPOSIT_INTEREST -> OperationType.DEPOSIT;
-            case COMMISSION -> OperationType.COMMISSION;
             case REFUND -> OperationType.REFUND;
-            case WITHDRAWAL -> OperationType.WITHDRAWAL;
             case CREDIT_INTEREST -> OperationType.PAYMENT;
         };
     }

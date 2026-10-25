@@ -36,10 +36,12 @@ public class Operation {
     private BigDecimal fullAmount;
 
     @Column(name = "commission_percent", nullable = false, precision = 5, scale = 2)
-    private BigDecimal commissionPercent;
+    @Builder.Default
+    private BigDecimal commissionPercent = BigDecimal.ZERO;
 
-    @Column(name = "commission_amount", precision = 18, scale = 2)
-    private BigDecimal commissionAmount;
+    @Column(name = "commission_amount", nullable = false, precision = 18, scale = 2)
+    @Builder.Default
+    private BigDecimal commissionAmount = BigDecimal.ZERO;
 
     @Column(name = "is_active", nullable = false)
     @Builder.Default

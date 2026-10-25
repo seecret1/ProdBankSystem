@@ -1,7 +1,7 @@
 val versions = mapOf(
 	"mapstructVersion" to "1.5.5.Final",
 	"commonVersion" to "1.0.0-SNAPSHOT",
-	"springdocOpenapiStarterWebmvcUiVersion" to "2.5.0",
+	"springdocOpenapiStarterWebmvcUiVersion" to "2.8.17",
 	"logbackClassicVersion" to "1.5.18",
 	"hibernateVersion" to "6.5.2.Final",
 	"feignMicrometerVersion" to "13.6"

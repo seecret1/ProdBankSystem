@@ -1,5 +1,8 @@
 package com.github.seecret1.invoice_service.controller;
 
+import com.github.seecret1.invoice_service.aop.AccessMode;
+import com.github.seecret1.invoice_service.aop.InvoiceAccess;
+import com.github.seecret1.invoice_service.aop.InvoiceResource;
 import com.github.seecret1.common.dto.PageResponse;
 import com.github.seecret1.common.model.PageModel;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
@@ -54,6 +57,7 @@ public class CardInvoiceController {
     }
 
     @PostMapping
+    @InvoiceAccess(resource = InvoiceResource.CREATE_REQUEST, mode = AccessMode.WRITE)
     @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
     @Operation(summary = "Create invoice", description = "Create new card invoice")
     @ApiResponses(value = {

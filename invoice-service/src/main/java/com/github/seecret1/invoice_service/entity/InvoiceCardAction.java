@@ -6,11 +6,11 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDate;
 
-@Entity
-@Table(name = "invoice_card_actions", schema = "invoice_bank")
 @Getter
 @Setter
 @Builder
+@Entity
+@Table(name = "invoice_card_actions", schema = "invoice_bank")
 @NoArgsConstructor
 @AllArgsConstructor
 public class InvoiceCardAction {

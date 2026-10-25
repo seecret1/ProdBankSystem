@@ -119,3 +119,6 @@ app:
         max-spending-limit: 500000
         commission-spending-limit: 300000
         description: "Кредитная карта"
+
+    view:
+      page-size: 20

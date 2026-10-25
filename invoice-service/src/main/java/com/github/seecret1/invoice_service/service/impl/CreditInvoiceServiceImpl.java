@@ -12,6 +12,7 @@ import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
 import com.github.seecret1.invoice_service.mapper.CreditInvoiceMapper;
 import com.github.seecret1.invoice_service.mapper.OperationMapper;
 import com.github.seecret1.invoice_service.repository.CreditInvoiceRepository;
+import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.service.CreditInvoiceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +27,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CreditInvoiceServiceImpl implements CreditInvoiceService {
 
-    private final CreditInvoiceRepository repository;
+    private final CreditInvoiceRepository creditRepository;
+
+    private final InvoiceRepository invoiceRepository;
 
     private final CreditInvoiceMapper mapper;
 
@@ -41,7 +44,7 @@ public class CreditInvoiceServiceImpl implements CreditInvoiceService {
     @Override
     @Transactional(readOnly = true)
     public CreditInvoiceResponse findByCardId(String cardId) {
-        CreditInvoice invoice = repository.findByCreditIdNotDeleted(cardId)
+        CreditInvoice invoice = creditRepository.findByCreditIdNotDeleted(cardId)
                 .orElseThrow(() -> new InvoiceNotFoundException("Credit invoice not found by card ID: " + cardId));
         return mapper.toResponse(invoice);
     }
@@ -49,13 +52,13 @@ public class CreditInvoiceServiceImpl implements CreditInvoiceService {
     @Override
     @Transactional(readOnly = true)
     public List<CreditInvoiceResponse> findByUserId(String userId) {
-        return mapper.toResponseList(repository.findByUserIdNotDeleted(userId));
+        return mapper.toResponseList(creditRepository.findByUserIdNotDeleted(userId));
     }
 
     @Override
     @Transactional(readOnly = true)
     public PageResponse<CreditInvoiceResponse> findAll(PageModel pageModel) {
-        var page = repository.findAllNotDeleted(pageModel.toPageRequest());
+        var page = creditRepository.findAllNotDeleted(pageModel.toPageRequest());
         return new PageResponse<>(page.getTotalElements(), page.getTotalPages(),
                 mapper.toResponseList(page.getContent()));
     }
@@ -65,7 +68,7 @@ public class CreditInvoiceServiceImpl implements CreditInvoiceService {
     public PageResponse<OperationResponse> findInvoiceOperations(String id, PageModel pageModel) {
         findNotDeletedById(id);
         Pageable pageable = pageModel.toPageRequest();
-        var page = repository.findAllOperationsInInvoice(id, pageable);
+        var page = creditRepository.findAllOperationsInInvoice(id, pageable);
         return new PageResponse<>(page.getTotalElements(), page.getTotalPages(),
                 operationMapper.toResponseList(page.getContent()));
     }
@@ -73,13 +76,13 @@ public class CreditInvoiceServiceImpl implements CreditInvoiceService {
     @Override
     @Transactional
     public CreditInvoiceResponse create(CreditInvoiceCreateRequest request) {
-        if (repository.existsByInvoiceNumber(request.invoiceNumber())) {
+        if (invoiceRepository.existsByInvoiceNumber(request.invoiceNumber())) {
             throw new InvoiceAlreadyExistsException("Invoice already exists by invoiceNumber: " + request.invoiceNumber());
         }
-        if (repository.existsByCreditId(request.creditId())) {
+        if (creditRepository.existsByCreditId(request.creditId())) {
             throw new InvoiceAlreadyExistsException("Credit invoice already exists by creditId: " + request.creditId());
         }
-        CreditInvoice saved = repository.save(mapper.toEntity(request));
+        CreditInvoice saved = creditRepository.save(mapper.toEntity(request));
         log.info("Credit invoice created: {}", saved.getId());
         return mapper.toResponse(saved);
     }
@@ -87,25 +90,25 @@ public class CreditInvoiceServiceImpl implements CreditInvoiceService {
     @Override
     @Transactional
     public void softDelete(String id, String deletedBy) {
-        CreditInvoice invoice = repository.findById(id)
+        CreditInvoice invoice = creditRepository.findById(id)
                 .orElseThrow(() -> new InvoiceNotFoundException("Credit invoice not found by id: " + id));
         if (Boolean.TRUE.equals(invoice.getDeleted())) {
             throw new InvoiceAlreadyDeletedException("Credit invoice already soft-deleted by id: " + id);
         }
         invoice.softDelete(deletedBy != null && !deletedBy.isBlank() ? deletedBy : "system");
-        repository.save(invoice);
+        creditRepository.save(invoice);
     }
 
     @Override
     @Transactional
     public void hardDelete(String id) {
-        CreditInvoice invoice = repository.findById(id)
+        CreditInvoice invoice = creditRepository.findById(id)
                 .orElseThrow(() -> new InvoiceNotFoundException("Credit invoice not found by id: " + id));
-        repository.delete(invoice);
+        creditRepository.delete(invoice);
     }
 
     private CreditInvoice findNotDeletedById(String id) {
-        return repository.findByIdNotDeleted(id)
+        return creditRepository.findByIdNotDeleted(id)
                 .orElseThrow(() -> new InvoiceNotFoundException("Credit invoice not found by id: " + id));
     }
 }
