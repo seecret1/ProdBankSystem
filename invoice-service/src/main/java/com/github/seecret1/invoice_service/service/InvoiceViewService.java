@@ -15,8 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
-import java.util.Objects;
-
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -37,30 +35,29 @@ public class InvoiceViewService {
 
     private final OperationRepository operationRepository;
 
-    private Invoice owned(String id, InvoiceType type, String userId) {
+    private Invoice findInvoice(String id, InvoiceType type) {
         Invoice invoice = invoiceRepository.findByIdNotDeleted(id).orElseThrow(this::missing);
-        if (!Objects.equals(invoice.getUserId(), userId))
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
         if (invoice.getInvoiceType() != type) throw missing();
         return invoice;
     }
     private ResponseStatusException missing() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Invoice not found"); }
 
-    public InvoiceResponse get(String id, InvoiceType type, String userId) {
-        var invoice = owned(id, type, userId);
+    public InvoiceResponse get(String id, InvoiceType type) {
+        var invoice = findInvoice(id, type);
         return invoice instanceof CardInvoice c
                 ? mapper.toInvoiceResponse(c)
                 : mapper.toInvoiceResponse((CreditInvoice) invoice);
     }
 
-    public History history(String id, InvoiceType type, String userId, int page) {
-        owned(id, type, userId);
+    public History history(String id, InvoiceType type, int page) {
+        var invoice = findInvoice(id, type);
+        String ownerId = invoice.getUserId();
         var operationPage = operationRepository
                 .findInvoiceHistory(id, PageRequest.of(page, pageSize));
         var events = actionRepository
-                .findByInvoiceIdAndUserId(id, userId, PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+                .findByInvoiceIdAndUserId(id, ownerId, PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
         var requests = cardActionRepository
-                .findByInvoiceIdAndUserId(id, userId, PageRequest.of(page, pageSize, Sort.by("id")));
+                .findByInvoiceIdAndUserId(id, ownerId, PageRequest.of(page, pageSize, Sort.by("id")));
 
         return new History(
                 operationPage.getContent().stream()

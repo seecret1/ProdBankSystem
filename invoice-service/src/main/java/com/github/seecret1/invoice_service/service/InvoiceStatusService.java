@@ -3,6 +3,7 @@ package com.github.seecret1.invoice_service.service;
 import com.github.seecret1.invoice_service.dto.response.InvoiceResponse;
 import com.github.seecret1.invoice_service.entity.*;
 import com.github.seecret1.invoice_service.entity.enums.*;
+import com.github.seecret1.invoice_service.mapper.InvoiceActionMapper;
 import com.github.seecret1.invoice_service.mapper.InvoiceMapper;
 import com.github.seecret1.invoice_service.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -23,18 +24,23 @@ public class InvoiceStatusService {
 
     private final InvoiceMapper mapper;
 
+    private final InvoiceActionMapper invoiceActionMapper;
+
     private final InvoiceActionRepository actionRepository;
 
     @Transactional
-    public InvoiceResponse restrict(String id, InvoiceType type, InvoiceStatus status, String actorId, boolean admin) {
-        log.info("Invoice restriction requested: invoiceId={}, type={}, targetStatus={}, actorId={}, admin={}",
-                id, type, status, actorId, admin);
+    public InvoiceResponse restrict(
+            String id,
+            InvoiceType type,
+            InvoiceStatus status
+    ) {
+        log.info("Invoice restriction requested: invoiceId={}, type={}, targetStatus={}", id, type, status);
 
         if (status != InvoiceStatus.BLOCKED && status != InvoiceStatus.FREEZE) {
             log.warn("Unsupported invoice restriction status: invoiceId={}, targetStatus={}", id, status);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only BLOCKED and FREEZE are supported");
         }
-        Invoice invoice = findAccessibleInvoice(id, type, actorId, admin);
+        Invoice invoice = findInvoice(id, type);
         if (invoice.getStatus() == InvoiceStatus.BLOCKED && status == InvoiceStatus.FREEZE) {
             log.warn("Rejected invoice status transition: invoiceId={}, fromStatus={}, targetStatus={}",
                     id, invoice.getStatus(), status);
@@ -42,9 +48,7 @@ public class InvoiceStatusService {
         }
         if (invoice.getStatus() != status) {
             InvoiceStatus previousStatus = invoice.getStatus();
-            actionRepository.save(InvoiceAction.builder().invoiceId(id).userId(invoice.getUserId())
-                    .action(status.name()).previousStatus(previousStatus.name())
-                    .createdAt(java.time.Instant.now()).build());
+            actionRepository.save(invoiceActionMapper.toAction(id, invoice.getUserId(), status.name(), previousStatus));
             invoice.setStatus(status);
             logAfterCommit(id, type, previousStatus, status, status.name());
         } else {
@@ -57,13 +61,10 @@ public class InvoiceStatusService {
     public InvoiceResponse restore(
             String id,
             InvoiceType type,
-            InvoiceStatus restrictedStatus,
-            String actorId,
-            boolean admin
+            InvoiceStatus restrictedStatus
     ) {
         String action = restrictedStatus == InvoiceStatus.BLOCKED ? "UNBLOCK" : "UNFREEZE";
-        log.info("Invoice restoration requested: invoiceId={}, type={}, action={}, actorId={}, admin={}",
-                id, type, action, actorId, admin);
+        log.info("Invoice restoration requested: invoiceId={}, type={}, action={}", id, type, action);
 
         if (restrictedStatus != InvoiceStatus.BLOCKED && restrictedStatus != InvoiceStatus.FREEZE) {
             log.warn("Unsupported invoice restoration source status: invoiceId={}, sourceStatus={}",
@@ -71,7 +72,7 @@ public class InvoiceStatusService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only BLOCKED and FREEZE can be restored");
         }
 
-        Invoice invoice = findAccessibleInvoice(id, type, actorId, admin);
+        Invoice invoice = findInvoice(id, type);
 
         if (invoice.getStatus() == InvoiceStatus.ACTIVE) {
             log.info("Invoice is already active: invoiceId={}, action={}", id, action);
@@ -85,22 +86,15 @@ public class InvoiceStatusService {
         }
 
         InvoiceStatus previousStatus = invoice.getStatus();
-        actionRepository.save(InvoiceAction.builder().invoiceId(id).userId(invoice.getUserId())
-                .action(action).previousStatus(previousStatus.name())
-                .createdAt(java.time.Instant.now()).build());
+        actionRepository.save(invoiceActionMapper.toAction(id, invoice.getUserId(), action, previousStatus));
         invoice.setStatus(InvoiceStatus.ACTIVE);
         logAfterCommit(id, type, previousStatus, InvoiceStatus.ACTIVE, action);
         return toResponse(invoice);
     }
 
-    private Invoice findAccessibleInvoice(String id, InvoiceType type, String actorId, boolean admin) {
+    private Invoice findInvoice(String id, InvoiceType type) {
         Invoice invoice = invoiceRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> notFound(id, type));
-
-        if (!admin && !java.util.Objects.equals(invoice.getUserId(), actorId)) {
-            log.warn("Invoice status access denied: invoiceId={}, type={}, actorId={}", id, type, actorId);
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
-        }
         if (Boolean.TRUE.equals(invoice.getDeleted())) {
             log.warn("Invoice status change rejected for deleted invoice: invoiceId={}, type={}", id, type);
             throw new ResponseStatusException(HttpStatus.GONE, "Invoice is deleted");
@@ -111,7 +105,8 @@ public class InvoiceStatusService {
 
     private InvoiceResponse toResponse(Invoice invoice) {
         return invoice instanceof CardInvoice card
-                ? mapper.toInvoiceResponse(card) : mapper.toInvoiceResponse((CreditInvoice) invoice);
+                ? mapper.toInvoiceResponse(card)
+                : mapper.toInvoiceResponse((CreditInvoice) invoice);
     }
 
     private void logAfterCommit(

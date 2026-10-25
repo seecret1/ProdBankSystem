@@ -14,7 +14,6 @@ import com.github.seecret1.cardservice.repository.CardRepository;
 import com.github.seecret1.cardservice.repository.specification.CardSpecification;
 import com.github.seecret1.cardservice.service.CardService;
 import com.github.seecret1.cardservice.service.CardNumberGenerator;
-import com.github.seecret1.cardservice.utils.AuthUtils;
 import com.github.seecret1.cardservice.utils.CardHashUtils;
 import com.github.seecret1.cardservice.utils.CardMaskUtils;
 import com.github.seecret1.cardservice.utils.CardValidateUtils;
@@ -48,8 +47,6 @@ public class CardServiceImpl implements CardService {
     private final CardMapper cardMapper;
 
     private final CardNumberGenerator cardNumberGenerator;
-
-    private final AuthUtils authUtils;
 
     private final com.github.seecret1.cardservice.repository.CardActionRequestRepository cardActionRequests;
 
@@ -115,8 +112,6 @@ public class CardServiceImpl implements CardService {
         log.info("Find card by id: {}", id);
 
         var card = findCardById(id);
-        authUtils.checkCardAccess(card);
-
         log.debug("Find by ID card: {}", card);
         return cardMapper.toYourDtoResponse(card);
     }
@@ -134,7 +129,6 @@ public class CardServiceImpl implements CardService {
     @Transactional
     public CardResponse findByNumber(String number) {
         var card = findCardByNumber(number);
-        authUtils.checkCardAccess(card);
 
         log.debug("Find by number card: {}", card);
         return cardMapper.toYourDtoResponse(card);

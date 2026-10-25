@@ -1,5 +1,8 @@
 package com.github.seecret1.cardservice.controller;
 
+import com.github.seecret1.cardservice.aop.AccessMode;
+import com.github.seecret1.cardservice.aop.CardAccess;
+import com.github.seecret1.cardservice.aop.CardResource;
 import com.github.seecret1.cardservice.dto.request.CardRequest;
 import com.github.seecret1.cardservice.dto.response.CardResponse;
 import com.github.seecret1.cardservice.service.CardService;
@@ -32,6 +35,7 @@ public class PublicCardController {
     private final CardService cardService;
 
     @GetMapping("/{id}")
+    @CardAccess(resource = CardResource.CARD_ID, mode = AccessMode.READ)
     @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
     @Operation(summary = "Get card by ID", description = "Get a card available to the current user by ID")
     @ApiResponses(value = {
@@ -45,6 +49,7 @@ public class PublicCardController {
     }
 
     @GetMapping("/card-number/{number}")
+    @CardAccess(resource = CardResource.CARD_NUMBER, mode = AccessMode.READ)
     @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
     @Operation(summary = "Get card by number", description = "Get card by number")
     @ApiResponses(value = {
@@ -78,6 +83,7 @@ public class PublicCardController {
     }
 
     @PostMapping
+    @CardAccess(resource = CardResource.PRINCIPAL, mode = AccessMode.WRITE)
     @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
     @Operation(summary = "Create card", description = "Create new card")
     @ApiResponses(value = {

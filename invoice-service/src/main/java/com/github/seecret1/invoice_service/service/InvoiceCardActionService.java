@@ -3,6 +3,7 @@ package com.github.seecret1.invoice_service.service;
 import com.github.seecret1.invoice_service.dto.order.OrderInvoiceDto;
 import com.github.seecret1.invoice_service.dto.message.BaseMessage;
 import com.github.seecret1.invoice_service.dto.response.InvoiceResponse;
+import com.github.seecret1.invoice_service.mapper.InvoiceCardActionMapper;
 import com.github.seecret1.invoice_service.mapper.InvoiceMapper;
 import com.github.seecret1.invoice_service.entity.*;
 import com.github.seecret1.invoice_service.entity.enums.*;
@@ -23,6 +24,8 @@ public class InvoiceCardActionService {
     private final InvoiceRepository invoiceRepository;
 
     private final InvoiceCardActionRepository invoiceCardActionRepository;
+
+    private final InvoiceCardActionMapper invoiceCardActionMapper;
 
     private final InvoiceMapper invoiceMapper;
 
@@ -73,17 +76,7 @@ public class InvoiceCardActionService {
             status = OrderStatus.REJECTED;
             message = ex.getMessage();
         }
-        invoiceCardActionRepository.save(
-                InvoiceCardAction.builder()
-                        .id(request.getOrderId())
-                        .invoiceId(request.getInvoiceId())
-                        .cardId(request.getProductId())
-                        .userId(request.getUserId())
-                        .action(request.getAction())
-                        .dateExpiry(request.getDateExpiry())
-                        .status(CardActionStatus.valueOf(status.name()))
-                        .message(message)
-                        .build());
+        invoiceCardActionRepository.save(invoiceCardActionMapper.toAction(request, status, message));
         return invoiceMapper.toResponse(request, status, message, null);
     }
 

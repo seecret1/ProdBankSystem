@@ -27,9 +27,8 @@ public class CardActionMessaging {
 
     private final KafkaTemplate<String, OrderUpdateCardDto> cardActionKafkaTemplate;
 
-    public OrderUpdateCardDto request(String cardId, CardAction action, String actorId, boolean admin, String requestId) {
-        var request = service.request(cardId, action, actorId, admin, requestId);
-        // The request transaction has committed before publication. HTTP retries reuse the same key.
+    public OrderUpdateCardDto request(String cardId, CardAction action, String requestId) {
+        var request = service.request(cardId, action, requestId);
         if (request.getStatus() == CardActionStatus.PENDING) send(requestsTopic, request);
         return request;
     }

@@ -1,5 +1,8 @@
 package com.github.seecret1.cardservice.controller;
 
+import com.github.seecret1.cardservice.aop.AccessMode;
+import com.github.seecret1.cardservice.aop.CardAccess;
+import com.github.seecret1.cardservice.aop.CardResource;
 import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
 import com.github.seecret1.cardservice.dto.response.CardResponse;
 import com.github.seecret1.cardservice.entity.enums.CardAction;
@@ -19,12 +22,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDate;
 
 @Validated
 @RestController
@@ -39,6 +39,7 @@ public class PrivateCardController {
     private final CardActionMessaging cardActions;
 
     @GetMapping("/{id}")
+    @CardAccess(resource = CardResource.CARD_ID, mode = AccessMode.READ)
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_MANAGER')")
     @Operation(summary = "Get card by ID", description = "Get card by ID")
     @ApiResponses(value = {
@@ -124,6 +125,7 @@ public class PrivateCardController {
     }
 
     @PatchMapping("/extend/{id}")
+    @CardAccess(resource = CardResource.CARD_ID, mode = AccessMode.WRITE)
     @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
     @Operation(summary = "Extend card", description = "Extend the validity period of the card")
     @ApiResponses(value = {
@@ -134,14 +136,11 @@ public class PrivateCardController {
     })
     public ResponseEntity<OrderUpdateCardDto> extendCard(
             @PathVariable String id,
-            @AuthenticationPrincipal UserPrincipal principal,
-            Authentication authentication,
             @RequestHeader(value = "Idempotency-Key", required = false) String requestId
     ) {
         return ResponseEntity
                 .accepted()
-                .body(cardActions.request(id, CardAction.EXTENDING, principal.getUserId(),
-                        isAdmin(authentication), requestId));
+                .body(cardActions.request(id, CardAction.EXTENDING, requestId));
     }
 
     @DeleteMapping("/{cardId}")
@@ -175,10 +174,5 @@ public class PrivateCardController {
     ) {
         cardService.hardDelete(cardId);
         return ResponseEntity.noContent().build();
-    }
-
-    private boolean isAdmin(Authentication authentication) {
-        return authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
     }
 }
