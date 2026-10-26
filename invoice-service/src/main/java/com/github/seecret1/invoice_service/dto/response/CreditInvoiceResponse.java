@@ -38,6 +38,8 @@ public record CreditInvoiceResponse(
 
         String deletedBy,
 
-        BigDecimal creditLimit
+        BigDecimal creditLimit,
+
+        BigDecimal availableCredit
 ) {
 }

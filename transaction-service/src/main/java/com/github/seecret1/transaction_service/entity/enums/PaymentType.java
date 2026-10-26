@@ -8,8 +8,6 @@ public enum PaymentType {
 
     CREDIT_PAYMENT,
 
-    INSURANCE,
-
     REFUND,
 
     /// В данной версии нет реализации под эти типы оплаты
@@ -17,9 +15,5 @@ public enum PaymentType {
 
     DEPOSIT,
 
-    DEPOSIT_INTEREST,
-
-    COMMISSION,
-
-    WITHDRAWAL
+    DEPOSIT_INTEREST
 }

@@ -18,16 +18,18 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class CardActionService {
+
     private final CardRepository cards;
+
     private final CardActionRequestRepository requests;
+
     private final DateExpiryProperties expiryProperties;
 
     @Transactional
-    public OrderUpdateCardDto request(String cardId, CardAction action, String actorId, boolean admin, String requestId) {
+    public OrderUpdateCardDto request(String cardId, CardAction action, String requestId) {
         var card = cards.findByIdUseLock(cardId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found"));
 
-        checkAccess(card.getUserId(), actorId, admin);
         String id;
         try {
             id = requestId == null
@@ -63,10 +65,9 @@ public class CardActionService {
     }
 
     @Transactional(readOnly = true)
-    public OrderUpdateCardDto get(String id, String actorId, boolean admin) {
+    public OrderUpdateCardDto get(String id) {
         var request = requests.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Card action not found"));
-        checkAccess(request.getUserId(), actorId, admin);
         return toDto(request);
     }
 
@@ -114,10 +115,6 @@ public class CardActionService {
                 || Boolean.TRUE.equals(card.getDeleted())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Card is not ready for an action");
         }
-    }
-
-    private void checkAccess(String owner, String actorId, boolean admin) {
-        if (!admin && !owner.equals(actorId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
     }
 
     public OrderUpdateCardDto toDto(CardActionRequest request) {

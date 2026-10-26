@@ -4,15 +4,26 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.Instant;
 
+@Getter
+@Setter
+@Builder
 @Entity
 @Table(name = "invoice_actions", schema = "invoice_bank")
-@Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
+@NoArgsConstructor
+@AllArgsConstructor
 public class InvoiceAction {
-    @Id @GeneratedValue(strategy = GenerationType.UUID)
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
+
     private String invoiceId;
+
     private String userId;
+
     private String action;
+
     private String previousStatus;
+
     private Instant createdAt;
 }

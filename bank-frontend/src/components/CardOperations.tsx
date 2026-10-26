@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Eye, EyeOff, History } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, History } from 'lucide-react'
 import type { BankCard } from '../types/bank'
 import { extendCard, fetchCardAction, fetchInvoice, fetchInvoiceHistory, restoreInvoice, restrictInvoice, type CardActionRequest, type Invoice, type InvoiceHistory } from '../api/cardOperations'
 import { getApiErrorMessage } from '../api/client'
 
 const extensionWarning = 'Заявка рассматривается некоторое время. Рассматриваются только карты, срок действия которых истекает в течение ближайшего года.'
 type ConfirmAction = 'extend' | 'block' | 'freeze' | 'unblock' | 'unfreeze'
+type HistoryFilter = 'ALL' | 'INCOME' | 'EXPENSE'
 const confirmationContent: Record<ConfirmAction, { title: string; message: string; confirmLabel: string }> = {
   extend: { title: 'Продление срока действия', message: extensionWarning, confirmLabel: 'Отправить заявку' },
   block: { title: 'Блокировка счёта', message: 'После блокировки операции по счёту будут недоступны. Подтвердите блокировку счёта.', confirmLabel: 'Заблокировать' },
@@ -36,6 +37,7 @@ export default function CardOperations({ card, onCardChanged, onInvoiceChanged }
   const [showHistory, setShowHistory] = useState(false)
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyError, setHistoryError] = useState('')
+  const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('ALL')
   const [showInvoiceNumber, setShowInvoiceNumber] = useState(false)
   const [page, setPage] = useState(0)
   const key = useRef<string | null>(null)
@@ -112,6 +114,14 @@ export default function CardOperations({ card, onCardChanged, onInvoiceChanged }
     finally { setBusy(false) }
   }
   const money = (value: number) => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: invoice?.currency ?? 'RUB' }).format(value)
+  const activeOperations = history?.operations.filter(operation => operation.isActive) ?? []
+  const incomeTotal = activeOperations
+    .filter(operation => operation.direction === 'INCOME')
+    .reduce((total, operation) => total + operation.amount, 0)
+  const expenseTotal = activeOperations
+    .filter(operation => operation.direction === 'EXPENSE')
+    .reduce((total, operation) => total + (operation.fullAmount ?? operation.amount), 0)
+  const filteredOperations = history?.operations.filter(operation => historyFilter === 'ALL' || operation.direction === historyFilter) ?? []
 
   return <section className="panel mt-4 card-operations" aria-label="Операции карты и счёта">
     <h4 className="h5">Управление картой</h4>
@@ -151,9 +161,41 @@ export default function CardOperations({ card, onCardChanged, onInvoiceChanged }
       <h5>История операций</h5>
       {historyError && <div className="alert alert-soft" role="alert">{historyError}<button className="btn btn-ghost btn-sm ms-2" disabled={historyLoading} onClick={() => void loadHistory(history ? page + 1 : 0)}>Повторить</button></div>}
       {history && <>
+        <div className="history-summary" aria-label="Сводка доходов и расходов по загруженным операциям">
+          <div className="history-summary-card history-summary-card--income">
+            <span><ArrowDownLeft size={18} aria-hidden="true" /> Доходы</span>
+            <strong>+{money(incomeTotal)}</strong>
+          </div>
+          <div className="history-summary-card history-summary-card--expense">
+            <span><ArrowUpRight size={18} aria-hidden="true" /> Расходы</span>
+            <strong>−{money(expenseTotal)}</strong>
+          </div>
+          <div className="history-summary-card">
+            <span>Итог</span>
+            <strong>{money(incomeTotal - expenseTotal)}</strong>
+          </div>
+        </div>
+        <p className="muted small history-summary-caption">Суммы рассчитаны по загруженным активным операциям.</p>
+        <div className="history-filters" role="group" aria-label="Фильтр движения средств">
+          {([['ALL', 'Все'], ['INCOME', 'Доходы'], ['EXPENSE', 'Расходы']] as const).map(([value, title]) => (
+            <button key={value} type="button" className={`history-filter${historyFilter === value ? ' is-selected' : ''}`} aria-pressed={historyFilter === value} onClick={() => setHistoryFilter(value)}>{title}</button>
+          ))}
+        </div>
         <h6>Движение средств · Operation</h6>
         {!history.operations.length && <p className="muted small">Сохранённых денежных операций нет.</p>}
-        {history.operations.map(op => <div className="history-entry" key={op.id}><strong>{label(op.operationType)} · {money(op.amount)}</strong><div className="muted small">{date(op.createdAt)} · Комиссия: {money(op.commissionAmount ?? 0)} · Итого: {money(op.fullAmount)}{!op.isActive && ' · Неактивна'}</div></div>)}
+        {!!history.operations.length && !filteredOperations.length && <p className="muted small">Операций выбранного типа нет.</p>}
+        {filteredOperations.map(op => {
+          const income = op.direction === 'INCOME'
+          const displayedAmount = income ? op.amount : (op.fullAmount ?? op.amount)
+          return <div className={`history-entry operation-history-entry ${income ? 'is-income' : 'is-expense'}`} key={op.id}>
+            <span className="operation-direction-icon" aria-hidden="true">{income ? <ArrowDownLeft size={19} /> : <ArrowUpRight size={19} />}</span>
+            <div className="operation-history-main">
+              <strong>{label(op.operationType)}</strong>
+              <div className="muted small">{date(op.createdAt)} · Комиссия: {money(op.commissionAmount ?? 0)}{!op.isActive && ' · Неактивна'}</div>
+            </div>
+            <strong className="operation-history-amount">{income ? '+' : '−'}{money(displayedAmount)}</strong>
+          </div>
+        })}
         <h6 className="mt-3">Действия со счётом · InvoiceAction</h6>
         {!history.invoiceActions.length && !history.cardActions.length && <p className="muted small">Действий со счётом пока нет.</p>}
         {history.invoiceActions.map(event => <div className="history-entry" key={event.id}><strong>{label(event.action)}</strong><div className="muted small">{date(event.createdAt)} · Предыдущий статус: {label(event.previousStatus)}</div></div>)}

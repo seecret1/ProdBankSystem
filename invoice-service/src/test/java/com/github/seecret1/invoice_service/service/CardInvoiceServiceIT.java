@@ -4,9 +4,9 @@ import com.github.seecret1.common.dto.PageResponse;
 import com.github.seecret1.common.model.PageModel;
 import com.github.seecret1.invoice_service.AbstractIntegrationTest;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
-import com.github.seecret1.invoice_service.entity.enums.CardType;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
-import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
+import com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +23,7 @@ class CardInvoiceServiceIT extends AbstractIntegrationTest {
     @Autowired private CardInvoiceService cardInvoiceService;
 
     private CardInvoiceCreateRequest newRequest(String cardId, String invoiceNumber) {
-        return new CardInvoiceCreateRequest(cardId, CardType.DEBIT, "user-" + UUID.randomUUID(), invoiceNumber, "RUB", new BigDecimal("1000.00"), new BigDecimal("200000"), new BigDecimal("100000"));
+        return new CardInvoiceCreateRequest(cardId, InvoiceType.DEBIT, "user-" + UUID.randomUUID(), invoiceNumber, "RUB", new BigDecimal("1000.00"), new BigDecimal("200000"), new BigDecimal("100000"));
     }
 
     @Test @DisplayName("create and find by id")
@@ -76,6 +76,6 @@ class CardInvoiceServiceIT extends AbstractIntegrationTest {
         cardInvoiceService.create(newRequest(cardId, invNum));
         String cardId2 = "card-dup2-" + UUID.randomUUID();
         assertThatThrownBy(() -> cardInvoiceService.create(newRequest(cardId2, invNum)))
-                .isInstanceOf(com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException.class);
+                .isInstanceOf(InvoiceAlreadyExistsException.class);
     }
 }

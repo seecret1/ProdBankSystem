@@ -76,7 +76,8 @@ class InvoiceCreationRoutingTest {
             assertThat(request.creditType()).isEqualTo(CreditType.CARD);
             assertThat(request.creditLimit()).isEqualByComparingTo(spendingLimit);
             return new CreditInvoiceResponse("invoice", null, "card", CreditType.CARD, "number", "RUB",
-                    InvoiceStatus.ACTIVE, BigDecimal.ZERO, false, null, null, null, null, spendingLimit);
+                    InvoiceStatus.ACTIVE, BigDecimal.ZERO, false, null, null, null, null,
+                    spendingLimit, spendingLimit);
         });
 
         service.createInvoice(OrderInvoiceDto.builder()

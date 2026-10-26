@@ -1,6 +1,7 @@
 package com.github.seecret1.invoice_service.entity;
 
 import com.github.seecret1.invoice_service.entity.enums.OperationType;
+import com.github.seecret1.invoice_service.entity.enums.OperationDirection;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -29,6 +30,11 @@ public class Operation {
     @Column(name = "operation_type", nullable = false, length = 50)
     private OperationType operationType;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "direction", nullable = false, length = 20)
+    @Builder.Default
+    private OperationDirection direction = OperationDirection.EXPENSE;
+
     @Column(name = "amount", nullable = false, precision = 18, scale = 2)
     private BigDecimal amount;
 
@@ -36,10 +42,12 @@ public class Operation {
     private BigDecimal fullAmount;
 
     @Column(name = "commission_percent", nullable = false, precision = 5, scale = 2)
-    private BigDecimal commissionPercent;
+    @Builder.Default
+    private BigDecimal commissionPercent = BigDecimal.ZERO;
 
-    @Column(name = "commission_amount", precision = 18, scale = 2)
-    private BigDecimal commissionAmount;
+    @Column(name = "commission_amount", nullable = false, precision = 18, scale = 2)
+    @Builder.Default
+    private BigDecimal commissionAmount = BigDecimal.ZERO;
 
     @Column(name = "is_active", nullable = false)
     @Builder.Default

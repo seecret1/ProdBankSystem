@@ -2,16 +2,17 @@ CREATE TABLE invoice_bank.operation
 (
     id VARCHAR PRIMARY KEY DEFAULT uuid_generate_v4(),
     operation_type VARCHAR(50) NOT NULL,
+    direction VARCHAR(20) NOT NULL DEFAULT 'EXPENSE',
     amount NUMERIC(18,2) NOT NULL,
     full_amount NUMERIC(18,2) NOT NULL,
-    commission_percent NUMERIC(5,2) NOT NULL,
-    commission_amount NUMERIC(18,2) DEFAULT 0,
+    commission_percent NUMERIC(5,2) NOT NULL DEFAULT 0,
+    commission_amount NUMERIC(18,2) NOT NULL DEFAULT 0,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
     updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT (now() AT TIME ZONE 'utc')
 );
 
-CREATE TABLE invoice_bank.card_invoices
+CREATE TABLE invoice_bank.invoices
 (
     id VARCHAR PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id VARCHAR NOT NULL,
@@ -20,36 +21,30 @@ CREATE TABLE invoice_bank.card_invoices
     updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT (now() AT TIME ZONE 'utc'),
     deleted_at TIMESTAMP WITHOUT TIME ZONE,
     deleted_by VARCHAR(128),
-    card_id VARCHAR(120) UNIQUE NOT NULL,
-    invoice_type VARCHAR(50) NOT NULL,
     status VARCHAR(30) NOT NULL,
     invoice_number VARCHAR(50) UNIQUE NOT NULL,
     currency VARCHAR NOT NULL,
     balance NUMERIC(18,2) NOT NULL DEFAULT 0,
-    spending_limit NUMERIC(18,2) NOT NULL,
-    free_limit NUMERIC(18,2) NOT NULL,
+    invoice_type VARCHAR(20) NOT NULL,
     operation_id VARCHAR REFERENCES invoice_bank.operation(id)
+);
+
+CREATE TABLE invoice_bank.card_invoices
+(
+    invoice_id VARCHAR PRIMARY KEY REFERENCES invoice_bank.invoices(id) ON DELETE CASCADE,
+    card_id VARCHAR(120) UNIQUE NOT NULL,
+    spending_limit NUMERIC(18,2) NOT NULL,
+    free_limit NUMERIC(18,2) NOT NULL
 );
 
 CREATE TABLE invoice_bank.credit_invoices
 (
-    id VARCHAR PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id VARCHAR NOT NULL,
-    deleted BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
-    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT (now() AT TIME ZONE 'utc'),
-    deleted_at TIMESTAMP WITHOUT TIME ZONE,
-    deleted_by VARCHAR(128),
+    invoice_id VARCHAR PRIMARY KEY REFERENCES invoice_bank.invoices(id) ON DELETE CASCADE,
     credit_id VARCHAR(120) UNIQUE NOT NULL,
     credit_type VARCHAR(50) NOT NULL,
-    status VARCHAR(30) NOT NULL,
-    invoice_number VARCHAR(50) UNIQUE NOT NULL,
-    currency VARCHAR NOT NULL,
-    balance NUMERIC(18,2) NOT NULL DEFAULT 0,
     credit_limit NUMERIC(18,2) NOT NULL,
     available_credit NUMERIC(18,2) NOT NULL,
-    used_amount NUMERIC(18,2) NOT NULL,
-    operation_id VARCHAR REFERENCES invoice_bank.operation(id)
+    used_amount NUMERIC(18,2) NOT NULL
 );
 
 CREATE TABLE invoice_bank.invoices_outbox
