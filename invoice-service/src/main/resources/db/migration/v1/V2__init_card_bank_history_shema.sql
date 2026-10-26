@@ -10,6 +10,7 @@ CREATE TABLE invoice_bank_history.operation_history
     rev BIGINT NOT NULL,
     revtype SMALLINT NOT NULL,
     operation_type VARCHAR(50) NOT NULL,
+    direction VARCHAR(20) NOT NULL,
     amount NUMERIC(18,2) NOT NULL,
     full_amount NUMERIC(18,2) NOT NULL,
     commission_percent NUMERIC(5,2) NOT NULL,

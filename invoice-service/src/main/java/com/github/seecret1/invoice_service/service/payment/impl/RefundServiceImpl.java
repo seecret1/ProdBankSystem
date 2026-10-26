@@ -7,6 +7,7 @@ import com.github.seecret1.invoice_service.entity.CardInvoice;
 import com.github.seecret1.invoice_service.entity.Invoice;
 import com.github.seecret1.invoice_service.entity.Operation;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
+import com.github.seecret1.invoice_service.entity.enums.OperationDirection;
 import com.github.seecret1.invoice_service.entity.enums.OperationType;
 import com.github.seecret1.invoice_service.entity.enums.PaymentStatus;
 import com.github.seecret1.invoice_service.repository.InvoiceRepository;
@@ -58,8 +59,8 @@ public class RefundServiceImpl implements TransactionOperationService {
             );
             BigDecimal amount = message.getAmount();
 
-            Operation sourceOperation = createOperation(amount, operationType);
-            Operation destinationOperation = createOperation(amount, operationType);
+            Operation sourceOperation = createOperation(amount, operationType, OperationDirection.EXPENSE);
+            Operation destinationOperation = createOperation(amount, operationType, OperationDirection.INCOME);
             operationRepository.saveAll(List.of(sourceOperation, destinationOperation));
 
             sourceInvoice.setBalance(sourceInvoice.getBalance().subtract(amount));
@@ -120,13 +121,14 @@ public class RefundServiceImpl implements TransactionOperationService {
         }
     }
 
-    private Operation createOperation(BigDecimal amount, OperationType type) {
+    private Operation createOperation(BigDecimal amount, OperationType type, OperationDirection direction) {
         return Operation.builder()
                 .amount(amount)
                 .fullAmount(amount)
                 .commissionAmount(BigDecimal.ZERO)
                 .commissionPercent(BigDecimal.ZERO)
                 .operationType(type)
+                .direction(direction)
                 .build();
     }
 
