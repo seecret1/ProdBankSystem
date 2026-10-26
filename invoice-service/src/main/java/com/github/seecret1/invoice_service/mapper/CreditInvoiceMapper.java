@@ -44,7 +44,8 @@ public class CreditInvoiceMapper {
                 entity.getUpdatedAt(),
                 entity.getDeletedAt(),
                 entity.getDeletedBy(),
-                entity.getCreditLimit()
+                entity.getCreditLimit(),
+                entity.getAvailableCredit()
         );
     }
 

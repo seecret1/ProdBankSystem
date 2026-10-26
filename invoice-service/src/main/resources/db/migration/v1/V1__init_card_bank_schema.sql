@@ -2,6 +2,7 @@ CREATE TABLE invoice_bank.operation
 (
     id VARCHAR PRIMARY KEY DEFAULT uuid_generate_v4(),
     operation_type VARCHAR(50) NOT NULL,
+    direction VARCHAR(20) NOT NULL DEFAULT 'EXPENSE',
     amount NUMERIC(18,2) NOT NULL,
     full_amount NUMERIC(18,2) NOT NULL,
     commission_percent NUMERIC(5,2) NOT NULL DEFAULT 0,

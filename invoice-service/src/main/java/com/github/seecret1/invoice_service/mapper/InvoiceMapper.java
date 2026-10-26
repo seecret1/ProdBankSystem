@@ -19,13 +19,18 @@ public class InvoiceMapper {
     public InvoiceResponse toInvoiceResponse(CardInvoice invoice) {
         return new InvoiceResponse(invoice.getId(), invoice.getCardId(), invoice.getInvoiceType(),
                 invoice.getInvoiceNumber(), invoice.getCurrency(), invoice.getStatus(),
-                invoice.getBalance(), invoice.getDeleted());
+                invoice.getBalance(), invoice.getDeleted(), invoice.getBalance(),
+                invoice.getSpendingLimit(), invoice.getFreeLimit());
     }
 
     public InvoiceResponse toInvoiceResponse(CreditInvoice invoice) {
         return new InvoiceResponse(invoice.getId(), invoice.getCreditId(), InvoiceType.CREDIT,
                 invoice.getInvoiceNumber(), invoice.getCurrency(), invoice.getStatus(),
-                invoice.getBalance(), invoice.getDeleted());
+                invoice.getBalance(), invoice.getDeleted(),
+                invoice.getAvailableCredit() == null
+                        ? invoice.getBalance()
+                        : invoice.getBalance().add(invoice.getAvailableCredit()),
+                null, null);
     }
 
     public BaseMessage toResponse(OrderInvoiceDto request, OrderStatus status, String message, Object data) {
@@ -55,7 +60,10 @@ public class InvoiceMapper {
                 response.currency(),
                 response.status(),
                 response.balance(),
-                response.deleted()
+                response.deleted(),
+                response.balance(),
+                response.spendingLimit(),
+                response.freeLimit()
         );
     }
 
@@ -72,7 +80,12 @@ public class InvoiceMapper {
                 response.currency(),
                 response.status(),
                 response.balance(),
-                response.deleted()
+                response.deleted(),
+                response.availableCredit() == null
+                        ? response.balance()
+                        : response.balance().add(response.availableCredit()),
+                null,
+                null
         );
     }
 }

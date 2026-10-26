@@ -6,6 +6,7 @@ import com.github.seecret1.invoice_service.dto.request.OperationCreateRequest;
 import com.github.seecret1.invoice_service.dto.response.OperationResponse;
 import com.github.seecret1.invoice_service.entity.Operation;
 import com.github.seecret1.invoice_service.entity.enums.OperationType;
+import com.github.seecret1.invoice_service.entity.enums.OperationDirection;
 import com.github.seecret1.invoice_service.exception.OperationAlreadyDeletedException;
 import com.github.seecret1.invoice_service.exception.OperationNotFoundException;
 import com.github.seecret1.invoice_service.mapper.OperationMapper;
@@ -48,7 +49,7 @@ class OperationServiceImplTest {
     @BeforeEach
     void setUp() {
         operation = Operation.builder().id("op-1").operationType(OperationType.PAYMENT).amount(new BigDecimal("100.00")).fullAmount(new BigDecimal("100.00")).commissionPercent(BigDecimal.ZERO).commissionAmount(BigDecimal.ZERO).isActive(true).build();
-        response = new OperationResponse("op-1", OperationType.PAYMENT, new BigDecimal("100.00"), new BigDecimal("100.00"), BigDecimal.ZERO, BigDecimal.ZERO, true, null, null);
+        response = new OperationResponse("op-1", OperationType.PAYMENT, OperationDirection.EXPENSE, new BigDecimal("100.00"), new BigDecimal("100.00"), BigDecimal.ZERO, BigDecimal.ZERO, true, null, null);
     }
 
     @Test @DisplayName("findById: should return response when found")

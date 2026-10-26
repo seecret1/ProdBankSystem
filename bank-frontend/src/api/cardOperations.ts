@@ -4,12 +4,13 @@ import type { CardType } from '../types/bank'
 export interface Invoice {
   id: string; invoiceNumber: string; currency: string; balance: number
   productType: CardType; status: 'ACTIVE' | 'BLOCKED' | 'FREEZE'
+  availableAmount?: number; spendingLimit?: number; freeLimit?: number
 }
 export interface CardActionRequest {
   traceId: string; status: 'PENDING' | 'SUCCESS' | 'ERROR' | 'REJECTED'; message?: string
 }
 export interface InvoiceHistory {
-  operations: { id: string; operationType: string; amount: number; fullAmount: number; commissionAmount: number; createdAt: string; isActive: boolean }[]
+  operations: { id: string; operationType: string; direction: 'INCOME' | 'EXPENSE'; amount: number; fullAmount: number; commissionAmount: number; createdAt: string; isActive: boolean }[]
   invoiceActions: { id: string; action: string; previousStatus: string; createdAt: string }[]
   cardActions: { id: string; action: string; status: string; dateExpiry: string | null; message: string | null }[]
   hasNext: boolean

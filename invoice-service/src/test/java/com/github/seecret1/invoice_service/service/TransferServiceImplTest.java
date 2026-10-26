@@ -8,6 +8,7 @@ import com.github.seecret1.invoice_service.entity.enums.CreditType;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.entity.enums.OperationType;
+import com.github.seecret1.invoice_service.entity.enums.OperationDirection;
 import com.github.seecret1.invoice_service.entity.enums.PaymentStatus;
 import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.repository.OperationRepository;
@@ -74,6 +75,8 @@ class TransferServiceImplTest {
         assertDestinationInvoice(destinationInvoice);
         assertThat(sourceInvoice.getOperation().getFullAmount()).isEqualByComparingTo("300");
         assertThat(sourceInvoice.getOperation().getCommissionAmount()).isEqualByComparingTo("0");
+        assertThat(sourceInvoice.getOperation().getDirection()).isEqualTo(OperationDirection.EXPENSE);
+        assertThat(destinationInvoice.getOperation().getDirection()).isEqualTo(OperationDirection.INCOME);
         verify(operationRepository).saveAll(any());
     }
 
