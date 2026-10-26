@@ -8,7 +8,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
@@ -43,10 +43,10 @@ class InvoiceCardActionServiceTest {
         assertThatThrownBy(dto::validateAction).isInstanceOf(RuntimeException.class);
     }
 
-    private final CardInvoiceRepository cards = mock(CardInvoiceRepository.class);
-    private final CreditInvoiceRepository credits = mock(CreditInvoiceRepository.class);
+    private final InvoiceRepository invoices = mock(InvoiceRepository.class);
     private final InvoiceCardActionRepository actions = mock(InvoiceCardActionRepository.class);
-    private final InvoiceCardActionService service = new InvoiceCardActionService(cards, credits, actions,
+    private final InvoiceCardActionService service = new InvoiceCardActionService(invoices, actions,
+            new com.github.seecret1.invoice_service.mapper.InvoiceCardActionMapper(),
             new com.github.seecret1.invoice_service.mapper.InvoiceMapper());
 
     private OrderInvoiceDto request(String action, InvoiceType type) {
@@ -58,7 +58,7 @@ class InvoiceCardActionServiceTest {
     private CardInvoice cardInvoice() {
         var invoice = CardInvoice.builder().id("invoice").cardId("card").userId("owner").invoiceType(InvoiceType.DEBIT)
                 .status(InvoiceStatus.ACTIVE).balance(BigDecimal.ZERO).deleted(false).build();
-        when(cards.findByIdWithLock("invoice")).thenReturn(Optional.of(invoice));
+        when(invoices.findByIdForUpdate("invoice")).thenReturn(Optional.of(invoice));
         return invoice;
     }
 
@@ -66,18 +66,18 @@ class InvoiceCardActionServiceTest {
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("invoiceTypesAndActions")
     void everyActionWorksForEveryCardAccountType(InvoiceType type, CardAction action) {
-        BaseInvoiceEntity invoice;
+        Invoice invoice;
         if (type == InvoiceType.CREDIT) {
             var credit = CreditInvoice.builder().id("invoice").creditId("card").userId("owner")
-                    .creditType(CreditType.CARD).status(InvoiceStatus.ACTIVE)
+                    .creditType(CreditType.CARD).invoiceType(InvoiceType.CREDIT).status(InvoiceStatus.ACTIVE)
                     .balance(BigDecimal.ZERO).deleted(false).build();
-            when(credits.findByIdWithLock("invoice")).thenReturn(Optional.of(credit));
+            when(invoices.findByIdForUpdate("invoice")).thenReturn(Optional.of(credit));
             invoice = credit;
         } else {
             var card = CardInvoice.builder().id("invoice").cardId("card").userId("owner")
                     .invoiceType(type).status(InvoiceStatus.ACTIVE)
                     .balance(BigDecimal.ZERO).deleted(false).build();
-            when(cards.findByIdWithLock("invoice")).thenReturn(Optional.of(card));
+            when(invoices.findByIdForUpdate("invoice")).thenReturn(Optional.of(card));
             invoice = card;
         }
 
@@ -89,8 +89,8 @@ class InvoiceCardActionServiceTest {
 
     @Test void creditCardCanBeExtendedButCashLoanCannot() {
         var invoice = CreditInvoice.builder().id("invoice").creditId("card").userId("owner").creditType(CreditType.CARD)
-                .status(InvoiceStatus.ACTIVE).balance(BigDecimal.ZERO).deleted(false).build();
-        when(credits.findByIdWithLock("invoice")).thenReturn(Optional.of(invoice));
+                .invoiceType(InvoiceType.CREDIT).status(InvoiceStatus.ACTIVE).balance(BigDecimal.ZERO).deleted(false).build();
+        when(invoices.findByIdForUpdate("invoice")).thenReturn(Optional.of(invoice));
         assertThat(service.apply(request("EXTENDING", InvoiceType.CREDIT)).getStatus()).isEqualTo(OrderStatus.SUCCESS);
         invoice.setCreditType(CreditType.CASH);
         invoice.setStatus(InvoiceStatus.ACTIVE);
@@ -98,33 +98,32 @@ class InvoiceCardActionServiceTest {
         assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.ACTIVE);
     }
 
-    @Test void extensionCheckIncludesBothAccountKindsIncludingDeletedAccounts() {
+    @Test void extensionCheckIncludesAllAvailableAccountKinds() {
         var invoice = cardInvoice();
-        when(cards.findByUserId("owner")).thenReturn(List.of(invoice));
-        when(credits.findByUserId("owner")).thenReturn(List.of(CreditInvoice.builder()
-                .id("credit").creditId("loan").status(InvoiceStatus.ACTIVE).balance(BigDecimal.ZERO).deleted(true).build()));
+        var creditInvoice = CreditInvoice.builder().id("credit").creditId("loan").invoiceType(InvoiceType.CREDIT)
+                .status(InvoiceStatus.ACTIVE).balance(BigDecimal.ZERO).deleted(false).build();
+        when(invoices.findByUserIdAndDeletedFalse("owner")).thenReturn(List.of(invoice, creditInvoice));
         var result = service.check(request("EXTENDING", InvoiceType.DEBIT));
         assertThat((List<?>) result.getData()).hasSize(2);
-        var invoices = (List<?>) result.getData();
-        assertThat(invoices.get(0)).isInstanceOf(com.github.seecret1.invoice_service.dto.response.InvoiceResponse.class);
-        var debit = (com.github.seecret1.invoice_service.dto.response.InvoiceResponse) invoices.get(0);
-        var credit = (com.github.seecret1.invoice_service.dto.response.InvoiceResponse) invoices.get(1);
+        var responses = (List<?>) result.getData();
+        assertThat(responses.get(0)).isInstanceOf(com.github.seecret1.invoice_service.dto.response.InvoiceResponse.class);
+        var debit = (com.github.seecret1.invoice_service.dto.response.InvoiceResponse) responses.get(0);
+        var credit = (com.github.seecret1.invoice_service.dto.response.InvoiceResponse) responses.get(1);
         assertThat(debit.cardId()).isEqualTo("card");
         assertThat(debit.productType()).isEqualTo(InvoiceType.DEBIT);
         assertThat(debit.status()).isEqualTo(InvoiceStatus.ACTIVE);
         assertThat(debit.balance()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(credit.cardId()).isEqualTo("loan");
         assertThat(credit.productType()).isEqualTo(InvoiceType.CREDIT);
-        assertThat(credit.deleted()).isTrue();
-        verify(credits).findByUserId("owner");
+        assertThat(credit.deleted()).isFalse();
+        verify(invoices).findByUserIdAndDeletedFalse("owner");
     }
 
     @Test void extensionDoesNotCreateAccountOrChangeItsStatus() {
         var invoice = cardInvoice();
         assertThat(service.apply(request("EXTENDING", InvoiceType.DEBIT)).getStatus()).isEqualTo(OrderStatus.SUCCESS);
         assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.ACTIVE);
-        verify(cards, never()).save(any());
-        verifyNoInteractions(credits);
+        verify(invoices, never()).save(any());
     }
 
 

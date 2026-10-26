@@ -18,9 +18,10 @@ import java.math.BigDecimal;
 @Audited
 @SuperBuilder
 @Table(name = "credit_invoices", schema = "invoice_bank")
+@PrimaryKeyJoinColumn(name = "invoice_id", referencedColumnName = "id")
 @AllArgsConstructor
 @NoArgsConstructor
-public class CreditInvoice extends BaseInvoiceEntity implements Serializable {
+public class CreditInvoice extends Invoice implements Serializable {
 
     @Column(name = "credit_id", nullable = false, unique = true)
     private String creditId;
@@ -28,10 +29,6 @@ public class CreditInvoice extends BaseInvoiceEntity implements Serializable {
     @Enumerated(EnumType.STRING)
     @Column(name = "credit_type", nullable = false)
     private CreditType creditType;
-
-    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
-    @JoinColumn(name = "operation_id", referencedColumnName = "id")
-    private Operation operation;
 
     @Column(name = "credit_limit", nullable = false)
     private BigDecimal creditLimit;

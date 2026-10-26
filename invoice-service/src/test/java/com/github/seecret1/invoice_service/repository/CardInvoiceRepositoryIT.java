@@ -3,6 +3,7 @@ package com.github.seecret1.invoice_service.repository;
 import com.github.seecret1.invoice_service.AbstractIntegrationTest;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,9 +16,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CardInvoiceRepositoryIT extends AbstractIntegrationTest {
 
     @Autowired private CardInvoiceRepository repository;
+    @Autowired private InvoiceRepository invoiceRepository;
 
     private CardInvoice newInvoice(String cardId, String invoiceNumber) {
-        return CardInvoice.builder().cardId(cardId).invoiceNumber(invoiceNumber).userId("user-" + cardId).currency("RUB").status(InvoiceStatus.ACTIVE).balance(new BigDecimal("1000.00")).spendingLimit(new BigDecimal("200000")).freeLimit(new BigDecimal("100000")).deleted(false).build();
+        return CardInvoice.builder().cardId(cardId).invoiceType(InvoiceType.DEBIT).invoiceNumber(invoiceNumber).userId("user-" + cardId).currency("RUB").status(InvoiceStatus.ACTIVE).balance(new BigDecimal("1000.00")).spendingLimit(new BigDecimal("200000")).freeLimit(new BigDecimal("100000")).deleted(false).build();
     }
 
     @Test @DisplayName("should save and find by id not deleted")
@@ -47,9 +49,9 @@ class CardInvoiceRepositoryIT extends AbstractIntegrationTest {
     @Test @DisplayName("should check exists by invoiceNumber and cardId")
     void shouldCheckExists() {
         repository.save(newInvoice("card-exists", "INV-EXISTS"));
-        assertThat(repository.existsByInvoiceNumber("INV-EXISTS")).isTrue();
+        assertThat(invoiceRepository.existsByInvoiceNumber("INV-EXISTS")).isTrue();
         assertThat(repository.existsByCardId("card-exists")).isTrue();
-        assertThat(repository.existsByInvoiceNumber("NOT-EXISTS")).isFalse();
+        assertThat(invoiceRepository.existsByInvoiceNumber("NOT-EXISTS")).isFalse();
     }
 
     @Test @DisplayName("should find by userId")
@@ -63,7 +65,7 @@ class CardInvoiceRepositoryIT extends AbstractIntegrationTest {
     @Test @DisplayName("should find with pessimistic lock")
     void shouldFindWithLock() {
         CardInvoice inv = repository.save(newInvoice("card-lock", "INV-LOCK"));
-        assertThat(repository.findByIdWithLock(inv.getId())).isPresent();
+        assertThat(invoiceRepository.findByIdForUpdate(inv.getId())).isPresent();
         assertThat(repository.findByIdForUpdate(inv.getId())).isPresent();
     }
 

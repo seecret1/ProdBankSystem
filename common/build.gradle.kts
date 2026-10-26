@@ -5,7 +5,7 @@ val versions = mapOf(
 	"fasterxmlJacksonVersion" to "2.17.2",
 	"lombokVersion" to "1.18.34",
 	"hibernateEnversVersion" to "6.4.4.Final",
-	"openApiVersion" to "2.5.0"
+	"openApiVersion" to "2.8.17"
 )
 
 plugins {

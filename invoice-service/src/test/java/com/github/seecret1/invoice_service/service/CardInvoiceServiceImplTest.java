@@ -6,13 +6,14 @@ import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
-import com.github.seecret1.invoice_service.entity.enums.CardType;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.exception.InvoiceAlreadyDeletedException;
 import com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException;
 import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
 import com.github.seecret1.invoice_service.mapper.CardInvoiceMapper;
 import com.github.seecret1.invoice_service.mapper.OperationMapper;
 import com.github.seecret1.invoice_service.repository.CardInvoiceRepository;
+import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.service.impl.CardInvoiceServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -40,8 +41,10 @@ import static org.mockito.Mockito.*;
 class CardInvoiceServiceImplTest {
 
     @Mock private CardInvoiceRepository cardInvoiceRepository;
+    @Mock private InvoiceRepository invoiceRepository;
     @Mock private CardInvoiceMapper cardInvoiceMapper;
     @Mock private OperationMapper operationMapper;
+    @Mock private InvoiceEntityService invoiceEntityService;
 
     @InjectMocks private CardInvoiceServiceImpl service;
 
@@ -53,8 +56,8 @@ class CardInvoiceServiceImplTest {
     void setUp() {
         ReflectionTestUtils.setField(service, "internalApiKey", "test-key");
         invoice = CardInvoice.builder().id("inv-1").cardId("card-1").invoiceNumber("INV-1").userId("user-1").currency("RUB").status(InvoiceStatus.ACTIVE).balance(new BigDecimal("1000.00")).spendingLimit(new BigDecimal("200000")).freeLimit(new BigDecimal("100000")).deleted(false).build();
-        response = new CardInvoiceResponse("inv-1", "card-1", CardType.DEBIT, "INV-1", "RUB", InvoiceStatus.ACTIVE, new BigDecimal("1000.00"), false, null, null, null, null, new BigDecimal("200000"), new BigDecimal("100000"));
-        createRequest = new CardInvoiceCreateRequest("card-1", CardType.DEBIT, "user-1", "INV-1", "RUB", new BigDecimal("1000.00"), new BigDecimal("200000"), new BigDecimal("100000"));
+        response = new CardInvoiceResponse("inv-1", "card-1", InvoiceType.DEBIT, "INV-1", "RUB", InvoiceStatus.ACTIVE, new BigDecimal("1000.00"), false, null, null, null, null, new BigDecimal("200000"), new BigDecimal("100000"));
+        createRequest = new CardInvoiceCreateRequest("card-1", InvoiceType.DEBIT, "user-1", "INV-1", "RUB", new BigDecimal("1000.00"), new BigDecimal("200000"), new BigDecimal("100000"));
     }
 
     @Test @DisplayName("findById: should return when not deleted")
@@ -95,7 +98,7 @@ class CardInvoiceServiceImplTest {
 
     @Test @DisplayName("create: should save when invoiceNumber and cardId unique")
     void shouldCreate() {
-        when(cardInvoiceRepository.existsByInvoiceNumber("INV-1")).thenReturn(false);
+        when(invoiceRepository.existsByInvoiceNumber("INV-1")).thenReturn(false);
         when(cardInvoiceRepository.existsByCardId("card-1")).thenReturn(false);
         when(cardInvoiceMapper.toEntity(createRequest)).thenReturn(invoice);
         when(cardInvoiceRepository.save(invoice)).thenReturn(invoice);
@@ -106,20 +109,20 @@ class CardInvoiceServiceImplTest {
 
     @Test @DisplayName("create: should throw InvoiceAlreadyExistsException when invoiceNumber exists")
     void shouldThrowWhenInvoiceExists() {
-        when(cardInvoiceRepository.existsByInvoiceNumber("INV-1")).thenReturn(true);
+        when(invoiceRepository.existsByInvoiceNumber("INV-1")).thenReturn(true);
         assertThatThrownBy(() -> service.create(createRequest)).isInstanceOf(InvoiceAlreadyExistsException.class);
     }
 
     @Test @DisplayName("create: should throw when cardId exists")
     void shouldThrowWhenCardExists() {
-        when(cardInvoiceRepository.existsByInvoiceNumber("INV-1")).thenReturn(false);
+        when(invoiceRepository.existsByInvoiceNumber("INV-1")).thenReturn(false);
         when(cardInvoiceRepository.existsByCardId("card-1")).thenReturn(true);
         assertThatThrownBy(() -> service.create(createRequest)).isInstanceOf(InvoiceAlreadyExistsException.class);
     }
 
     @Test @DisplayName("softDelete: should mark deleted")
     void shouldSoftDelete() {
-        when(cardInvoiceRepository.findByIdForUpdate("inv-1")).thenReturn(Optional.of(invoice));
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("inv-1")).thenReturn(invoice);
         service.softDelete("inv-1", "admin");
         assertThat(invoice.getDeleted()).isTrue();
         assertThat(invoice.getDeletedBy()).isEqualTo("admin");
@@ -129,8 +132,8 @@ class CardInvoiceServiceImplTest {
     @Test @DisplayName("softDelete: should throw InvoiceAlreadyDeletedException when already deleted")
     void shouldThrowAlreadyDeleted() {
         CardInvoice deleted = CardInvoice.builder().id("inv-1").deleted(true).deletedBy("someone").build();
-        when(cardInvoiceRepository.findByIdForUpdate("inv-1")).thenReturn(Optional.empty());
-        when(cardInvoiceRepository.findByIdIncludingDeleted("inv-1")).thenReturn(Optional.of(deleted));
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("inv-1"))
+                .thenThrow(new InvoiceAlreadyDeletedException("Invoice already deleted"));
         assertThatThrownBy(() -> service.softDelete("inv-1", "admin")).isInstanceOf(InvoiceAlreadyDeletedException.class);
     }
 
@@ -149,7 +152,7 @@ class CardInvoiceServiceImplTest {
 
     @Test @DisplayName("softDelete: should use system when deletedBy blank")
     void shouldUseSystemWhenBlank() {
-        when(cardInvoiceRepository.findByIdForUpdate("inv-1")).thenReturn(Optional.of(invoice));
+        when(invoiceEntityService.findNotDeletedByIdForUpdate("inv-1")).thenReturn(invoice);
         service.softDelete("inv-1", "   ");
         assertThat(invoice.getDeletedBy()).isEqualTo("system");
     }

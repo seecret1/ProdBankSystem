@@ -4,6 +4,7 @@ import com.github.seecret1.invoice_service.dto.request.OperationCreateRequest;
 import com.github.seecret1.invoice_service.dto.response.OperationResponse;
 import com.github.seecret1.invoice_service.entity.Operation;
 import com.github.seecret1.invoice_service.entity.enums.OperationType;
+import com.github.seecret1.invoice_service.entity.enums.OperationDirection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,10 +20,11 @@ class OperationMapperTest {
 
     @Test @DisplayName("toResponse: should map entity")
     void shouldMapToResponse() {
-        Operation op = Operation.builder().id("id1").operationType(OperationType.PAYMENT).amount(new BigDecimal("100.00")).fullAmount(new BigDecimal("105.00")).commissionPercent(new BigDecimal("5.00")).commissionAmount(new BigDecimal("5.00")).isActive(true).build();
+        Operation op = Operation.builder().id("id1").operationType(OperationType.PAYMENT).direction(OperationDirection.EXPENSE).amount(new BigDecimal("100.00")).fullAmount(new BigDecimal("105.00")).commissionPercent(new BigDecimal("5.00")).commissionAmount(new BigDecimal("5.00")).isActive(true).build();
         OperationResponse r = mapper.toResponse(op);
         assertThat(r.id()).isEqualTo("id1");
         assertThat(r.operationType()).isEqualTo(OperationType.PAYMENT);
+        assertThat(r.direction()).isEqualTo(OperationDirection.EXPENSE);
         assertThat(r.commissionAmount()).isEqualByComparingTo("5.00");
     }
 
@@ -40,6 +42,7 @@ class OperationMapperTest {
         var req = new OperationCreateRequest(OperationType.COMMISSION, new BigDecimal("50.00"), new BigDecimal("55.00"), new BigDecimal("10.00"), new BigDecimal("5.00"));
         Operation e = mapper.toEntity(req);
         assertThat(e.getOperationType()).isEqualTo(OperationType.COMMISSION);
+        assertThat(e.getDirection()).isEqualTo(OperationDirection.EXPENSE);
         assertThat(e.getIsActive()).isTrue();
         assertThat(e.getAmount()).isEqualByComparingTo("50.00");
     }
@@ -49,5 +52,12 @@ class OperationMapperTest {
         var req = new OperationCreateRequest(OperationType.PAYMENT, new BigDecimal("100.00"), new BigDecimal("100.00"), new BigDecimal("0.00"), null);
         Operation e = mapper.toEntity(req);
         assertThat(e.getCommissionAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    @Test @DisplayName("toEntity: should mark deposit and refund as income")
+    void shouldMapIncomeDirection() {
+        var req = new OperationCreateRequest(OperationType.DEPOSIT, BigDecimal.TEN, BigDecimal.TEN, BigDecimal.ZERO, null);
+
+        assertThat(mapper.toEntity(req).getDirection()).isEqualTo(OperationDirection.INCOME);
     }
 }

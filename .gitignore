@@ -1,3 +1,7 @@
 # Gradle local state and generated build output
 .gradle/
 build/
+
+# Generated documents, reports and previews
+/output/
+/tmp/

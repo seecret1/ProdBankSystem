@@ -13,22 +13,19 @@ import java.util.Optional;
 
 @Repository
 public interface OperationRepository extends JpaRepository<Operation, String> {
+
     @Query(value = """
         SELECT o.* FROM invoice_bank.operation o WHERE o.id IN (
-          SELECT operation_id FROM invoice_bank.card_invoices WHERE id = :invoiceId AND :credit = false
-          UNION SELECT operation_id FROM invoice_bank_history.card_invoices_history WHERE id = :invoiceId AND :credit = false
-          UNION SELECT operation_id FROM invoice_bank.credit_invoices WHERE id = :invoiceId AND :credit = true
-          UNION SELECT operation_id FROM invoice_bank_history.credit_invoices_history WHERE id = :invoiceId AND :credit = true
+          SELECT operation_id FROM invoice_bank.invoices WHERE id = :invoiceId
+          UNION SELECT operation_id FROM invoice_bank_history.invoices_history WHERE id = :invoiceId
         ) ORDER BY o.created_at DESC, o.id DESC
         """, countQuery = """
         SELECT count(*) FROM invoice_bank.operation o WHERE o.id IN (
-          SELECT operation_id FROM invoice_bank.card_invoices WHERE id = :invoiceId AND :credit = false
-          UNION SELECT operation_id FROM invoice_bank_history.card_invoices_history WHERE id = :invoiceId AND :credit = false
-          UNION SELECT operation_id FROM invoice_bank.credit_invoices WHERE id = :invoiceId AND :credit = true
-          UNION SELECT operation_id FROM invoice_bank_history.credit_invoices_history WHERE id = :invoiceId AND :credit = true
+          SELECT operation_id FROM invoice_bank.invoices WHERE id = :invoiceId
+          UNION SELECT operation_id FROM invoice_bank_history.invoices_history WHERE id = :invoiceId
         )
         """, nativeQuery = true)
-    Page<Operation> findInvoiceHistory(String invoiceId, boolean credit, Pageable pageable);
+    Page<Operation> findInvoiceHistory(String invoiceId, Pageable pageable);
 
     @Query("""
             SELECT o FROM Operation o WHERE o.id = :id AND o.isActive = true

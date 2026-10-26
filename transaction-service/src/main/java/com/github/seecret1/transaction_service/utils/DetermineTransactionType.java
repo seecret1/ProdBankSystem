@@ -18,7 +18,7 @@ public class DetermineTransactionType {
         }
 
         return switch (paymentType) {
-            case CARD_PAYMENT, WITHDRAWAL, COMMISSION, INSURANCE -> TransactionType.DEBIT;
+            case CARD_PAYMENT -> TransactionType.DEBIT;
 
             case TRANSFER, CREDIT_PAYMENT, DEPOSIT, REFUND -> TransactionType.CREDIT;
 
