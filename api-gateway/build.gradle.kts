@@ -32,6 +32,7 @@ dependencies {
     implementation("org.springframework.cloud:spring-cloud-starter-loadbalancer")
     implementation("com.github.ben-manes.caffeine:caffeine")
     implementation("io.micrometer:micrometer-registry-prometheus")
+    runtimeOnly("org.springframework.boot:spring-boot-configuration-metadata")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
 }

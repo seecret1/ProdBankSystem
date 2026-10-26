@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { createCard, fetchYourCards } from '../api/cards'
 import { getApiErrorMessage } from '../api/client'
 import BankCardView from '../components/BankCardView'
+import CustomSelect from '../components/CustomSelect'
+import DateTimePicker from '../components/DateTimePicker'
 
 import type { AddressRequest, BankCard, CardCreateRequest } from '../types/bank'
 
@@ -148,36 +150,36 @@ export default function CardsPage() {
             <div className="row g-3">
               <div className="col-md-3">
                 <label className="form-label" htmlFor="cardType">Тип</label>
-                <select id="cardType" className="form-select" value={form.type} onChange={(event) => {
-                  const type = event.target.value as CardCreateRequest['type']
+                <CustomSelect id="cardType" value={form.type} options={[
+                  { value: 'DEBIT', label: 'Дебетовая' },
+                  { value: 'DEBIT_PERSONAL', label: 'Именная дебетовая' },
+                  { value: 'CREDIT', label: 'Кредитная' },
+                ]} onChange={(type) => {
                   setForm({ ...form, type, receivingMethod: type === 'DEBIT_PERSONAL' && form.receivingMethod === 'DIGITAL' ? 'OFFICE' : form.receivingMethod })
-                }}>
-                  <option value="DEBIT">Дебетовая</option>
-                  <option value="DEBIT_PERSONAL">Именная дебетовая</option>
-                  <option value="CREDIT">Кредитная</option>
-                </select>
+                }} />
               </div>
               <div className="col-md-3">
                 <label className="form-label" htmlFor="paymentSystem">Платёжная система</label>
-                <select id="paymentSystem" className="form-select" value={form.paymentSystem} onChange={(event) => setForm({ ...form, paymentSystem: event.target.value as CardCreateRequest['paymentSystem'] })}>
-                  <option value="MIR">МИР</option>
-                </select>
+                <CustomSelect id="paymentSystem" value={form.paymentSystem} options={[{ value: 'MIR', label: 'МИР' }]} onChange={(paymentSystem) => setForm({ ...form, paymentSystem })} />
               </div>
               <div className="col-md-3">
                 <label className="form-label" htmlFor="currency">Валюта</label>
-                <select id="currency" className="form-select" value={form.currency} onChange={(event) => setForm({ ...form, currency: event.target.value })}>
-                  <option value="RUB">RUB</option><option value="USD">USD</option><option value="EUR">EUR</option>
-                </select>
+                <CustomSelect id="currency" value={form.currency} options={[{ value: 'RUB', label: 'RUB' }, { value: 'USD', label: 'USD' }, { value: 'EUR', label: 'EUR' }]} onChange={(currency) => setForm({ ...form, currency })} />
               </div>
               <div className="col-md-3">
                 <label className="form-label" htmlFor="balance">{form.type === 'CREDIT' ? 'Кредитный лимит' : 'Начальный баланс'}</label>
-                <input id="balance" type="number" min={form.type === 'CREDIT' ? '0.01' : '0'} step="0.01" className="form-control" value={form.balance} onChange={(event) => setForm({ ...form, balance: Number(event.target.value) })} required />
+                <input id="balance" type="number" min={form.type === 'CREDIT' ? '0.01' : '0'} step="0.01" className="form-control" value={form.balance} onFocus={(event) => { if (form.balance === 0) event.currentTarget.select() }} onChange={(event) => {
+                  const normalized = event.target.value.replace(/^0+(?=\d)/, '')
+                  setForm({ ...form, balance: normalized === '' ? 0 : Number(normalized) })
+                }} required />
               </div>
               <div className="col-md-3">
                 <label className="form-label" htmlFor="receiving">Получение</label>
-                <select id="receiving" className="form-select" value={form.receivingMethod} onChange={(event) => setForm({ ...form, receivingMethod: event.target.value as CardCreateRequest['receivingMethod'] })}>
-                  <option value="DIGITAL" disabled={form.type === 'DEBIT_PERSONAL'}>Цифровая карта</option><option value="OFFICE">В офисе</option><option value="DELIVERY_COURIER">Курьером</option>
-                </select>
+                <CustomSelect id="receiving" value={form.receivingMethod} options={[
+                  { value: 'DIGITAL', label: 'Цифровая карта', disabled: form.type === 'DEBIT_PERSONAL' },
+                  { value: 'OFFICE', label: 'В офисе' },
+                  { value: 'DELIVERY_COURIER', label: 'Курьером' },
+                ]} onChange={(receivingMethod) => setForm({ ...form, receivingMethod })} />
               </div>
               {requiresDelivery && (
                 <>
@@ -200,7 +202,7 @@ export default function CardsPage() {
                   </div>
                   <div className="col-md-8">
                     <label className="form-label" htmlFor="deliveryTime">Желаемое время получения</label>
-                    <input id="deliveryTime" type="datetime-local" className="form-control" min={deliveryDateOffset(1)} value={delivery.plannedDeliveryTime} onChange={(event) => setDelivery({ ...delivery, plannedDeliveryTime: event.target.value })} required />
+                    <DateTimePicker id="deliveryTime" min={deliveryDateOffset(1)} value={delivery.plannedDeliveryTime} onChange={(plannedDeliveryTime) => setDelivery({ ...delivery, plannedDeliveryTime })} required />
                   </div>
                 </>
               )}

@@ -46,6 +46,7 @@ class InvoiceCardActionServiceTest {
     private final InvoiceRepository invoices = mock(InvoiceRepository.class);
     private final InvoiceCardActionRepository actions = mock(InvoiceCardActionRepository.class);
     private final InvoiceCardActionService service = new InvoiceCardActionService(invoices, actions,
+            new com.github.seecret1.invoice_service.mapper.InvoiceCardActionMapper(),
             new com.github.seecret1.invoice_service.mapper.InvoiceMapper());
 
     private OrderInvoiceDto request(String action, InvoiceType type) {

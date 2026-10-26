@@ -49,11 +49,15 @@ function formatMoney(amount: number, currency: string) {
 }
 
 export default function BankCardView({ card, showDetailsLink = true, showFullNumber = false, onNumberToggle, accountStatus, fetchAccountStatus = true }: { card: BankCard; showDetailsLink?: boolean; showFullNumber?: boolean; onNumberToggle?: () => void; accountStatus?: Invoice['status'] | null; fetchAccountStatus?: boolean }) {
-  const [loadedAccountStatus, setLoadedAccountStatus] = useState<Invoice['status'] | undefined>()
-  const [accountStatusFailed, setAccountStatusFailed] = useState(false)
+  const [accountResult, setAccountResult] = useState<{ card: BankCard; invoice?: Invoice; failed?: boolean }>()
+  const currentAccountResult = accountResult?.card === card ? accountResult : undefined
+  const invoice = currentAccountResult?.invoice
+  const accountStatusFailed = currentAccountResult?.failed ?? false
+  const balance = fetchAccountStatus ? invoice?.balance : card.balance
+  const currency = fetchAccountStatus ? invoice?.currency : card.currency
   const displayedNumber = showFullNumber ? formatNumber(card.number) : maskNumber(card.number)
   const resolvedAccountStatus = card.invoiceId
-    ? accountStatus ?? loadedAccountStatus
+    ? accountStatus ?? invoice?.status
     : null
 
   useEffect(() => {
@@ -61,11 +65,11 @@ export default function BankCardView({ card, showDetailsLink = true, showFullNum
     if (!fetchAccountStatus || accountStatus !== undefined || !card.invoiceId) return () => { active = false }
 
     void fetchInvoice(card.invoiceId, card.type)
-      .then(invoice => { if (active) setLoadedAccountStatus(invoice.status) })
-      .catch(() => { if (active) setAccountStatusFailed(true) })
+      .then(invoice => { if (active) setAccountResult({ card, invoice }) })
+      .catch(() => { if (active) setAccountResult({ card, failed: true }) })
 
     return () => { active = false }
-  }, [accountStatus, card.invoiceId, card.type, fetchAccountStatus])
+  }, [accountStatus, card, fetchAccountStatus])
 
   return (
     <article className={`bank-card ${cardClass(card.type)}`}>
@@ -92,12 +96,16 @@ export default function BankCardView({ card, showDetailsLink = true, showFullNum
         </div>
         <div className="text-end">
           <div className="small opacity-75">{expiry(card.dateExpiry)}</div>
-          {card.balance !== undefined && card.currency && (
-            <div className="bank-card-balance">
+          <div className="bank-card-balance" aria-live="polite">
               <div className="small opacity-75">Баланс</div>
-              <div className="fw-bold">{formatMoney(card.balance, card.currency)}</div>
-            </div>
-          )}
+              <div className="fw-bold">{!card.invoiceId
+                ? 'Счёт не создан'
+                : accountStatusFailed
+                  ? 'Недоступен'
+                  : balance !== undefined && currency
+                    ? formatMoney(balance, currency)
+                    : 'Загрузка…'}</div>
+          </div>
         </div>
       </div>
       {showDetailsLink && card.id && <Link className="bank-card-details-link" to={`/app/cards/${encodeURIComponent(card.id)}`} aria-label={`Подробнее о карте ${card.number.slice(-4)}`}>Подробнее о карте →</Link>}

@@ -4,6 +4,7 @@ import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.entity.Invoice;
 import com.github.seecret1.invoice_service.entity.Operation;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
+import com.github.seecret1.invoice_service.entity.enums.OperationDirection;
 import com.github.seecret1.invoice_service.entity.enums.OperationType;
 import com.github.seecret1.invoice_service.entity.enums.PaymentStatus;
 import com.github.seecret1.invoice_service.repository.InvoiceRepository;
@@ -74,14 +75,16 @@ public class InvoicePaymentService {
                 debitPlan.amount(),
                 debitPlan.total(),
                 debitPlan.commission(),
-                debitPlan.percent()
+                debitPlan.percent(),
+                OperationDirection.EXPENSE
         );
         var destinationInvoiceOperation = createOperation(
                 operationType,
                 debitPlan.amount(),
                 debitPlan.amount(),
                 BigDecimal.ZERO,
-                BigDecimal.ZERO
+                BigDecimal.ZERO,
+                OperationDirection.INCOME
         );
 
         sourceOperation.debit(sourceInvoice, debitPlan, operationType);
@@ -171,10 +174,12 @@ public class InvoicePaymentService {
             BigDecimal amount,
             BigDecimal fullAmount,
             BigDecimal commissionAmount,
-            BigDecimal commissionPercent
+            BigDecimal commissionPercent,
+            OperationDirection direction
     ) {
         return Operation.builder()
                 .operationType(operationType)
+                .direction(direction)
                 .amount(amount)
                 .fullAmount(fullAmount)
                 .commissionAmount(commissionAmount)

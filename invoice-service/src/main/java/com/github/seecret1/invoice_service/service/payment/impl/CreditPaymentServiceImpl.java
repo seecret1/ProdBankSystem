@@ -8,6 +8,7 @@ import com.github.seecret1.invoice_service.entity.CreditInvoice;
 import com.github.seecret1.invoice_service.entity.Invoice;
 import com.github.seecret1.invoice_service.entity.Operation;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
+import com.github.seecret1.invoice_service.entity.enums.OperationDirection;
 import com.github.seecret1.invoice_service.entity.enums.OperationType;
 import com.github.seecret1.invoice_service.entity.enums.PaymentStatus;
 import com.github.seecret1.invoice_service.repository.InvoiceRepository;
@@ -59,8 +60,8 @@ public class CreditPaymentServiceImpl implements TransactionOperationService {
             );
             BigDecimal amount = message.getAmount();
 
-            Operation sourceOperation = createOperation(amount, operationType);
-            Operation creditOperation = createOperation(amount, operationType);
+            Operation sourceOperation = createOperation(amount, operationType, OperationDirection.EXPENSE);
+            Operation creditOperation = createOperation(amount, operationType, OperationDirection.INCOME);
             operationRepository.saveAll(List.of(sourceOperation, creditOperation));
 
             sourceInvoice.setBalance(sourceInvoice.getBalance().subtract(amount));
@@ -130,13 +131,14 @@ public class CreditPaymentServiceImpl implements TransactionOperationService {
         }
     }
 
-    private Operation createOperation(BigDecimal amount, OperationType type) {
+    private Operation createOperation(BigDecimal amount, OperationType type, OperationDirection direction) {
         return Operation.builder()
                 .amount(amount)
                 .fullAmount(amount)
                 .commissionAmount(BigDecimal.ZERO)
                 .commissionPercent(BigDecimal.ZERO)
                 .operationType(type)
+                .direction(direction)
                 .build();
     }
 

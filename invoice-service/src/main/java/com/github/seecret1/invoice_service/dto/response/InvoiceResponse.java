@@ -21,5 +21,25 @@ public record InvoiceResponse(
 
         BigDecimal balance,
 
-        Boolean deleted
-) { }
+        Boolean deleted,
+
+        BigDecimal availableAmount,
+
+        BigDecimal spendingLimit,
+
+        BigDecimal freeLimit
+) {
+    public InvoiceResponse(
+            String id,
+            String cardId,
+            InvoiceType productType,
+            String invoiceNumber,
+            String currency,
+            InvoiceStatus status,
+            BigDecimal balance,
+            Boolean deleted
+    ) {
+        this(id, cardId, productType, invoiceNumber, currency, status, balance, deleted,
+                balance, null, null);
+    }
+}
