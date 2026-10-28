@@ -38,7 +38,7 @@ public class OfficePublicController {
     ) {
         return officeService.findOfficesByCity(
                 city.trim(),
-                PageModel.builder().number(number).size(20).build()
+                number
         );
     }
 
