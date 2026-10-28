@@ -1,6 +1,7 @@
 package com.github.seecret1.delivery_service.kafka.consumer;
 
 import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
+import com.github.seecret1.delivery_service.kafka.producer.DeliveryKafkaProducerService;
 import com.github.seecret1.delivery_service.service.DeliveryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,7 +16,7 @@ public class DeliveryOrderConsumer {
 
     private final DeliveryService deliveryService;
 
-    private final com.github.seecret1.delivery_service.kafka.producer.DeliveryKafkaProducerService producer;
+    private final DeliveryKafkaProducerService producer;
 
     @KafkaListener(
             topics = "${app.kafka.topic}",

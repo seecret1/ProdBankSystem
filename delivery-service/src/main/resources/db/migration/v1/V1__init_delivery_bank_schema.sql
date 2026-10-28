@@ -41,6 +41,7 @@ CREATE TABLE delivery_bank.couriers
     last_name VARCHAR(64) NOT NULL,
     middle_name VARCHAR(64),
     busy boolean NOT NULL DEFAULT FALSE,
+    last_assigned_at TIMESTAMP WITHOUT TIME ZONE,
     contact_phone VARCHAR(32) NOT NULL UNIQUE
 );
 
@@ -64,6 +65,7 @@ CREATE TABLE delivery_bank.recipients
 CREATE TABLE delivery_bank.card_deliveries
 (
     id VARCHAR PRIMARY KEY DEFAULT uuid_generate_v4(),
+    trace_id VARCHAR UNIQUE,
     deleted boolean NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
     updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT (now() AT TIME ZONE 'utc'),

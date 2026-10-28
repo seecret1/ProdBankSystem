@@ -59,6 +59,7 @@ CREATE TABLE delivery_bank_history.couriers_history
     last_name VARCHAR(64) NOT NULL,
     middle_name VARCHAR(64),
     busy boolean NOT NULL DEFAULT FALSE,
+    last_assigned_at TIMESTAMP WITHOUT TIME ZONE,
     contact_phone VARCHAR(32) NOT NULL UNIQUE,
 
     CONSTRAINT pk_couriers_history PRIMARY KEY (id, rev),
@@ -96,6 +97,7 @@ CREATE TABLE delivery_bank_history.card_deliveries_history
     id VARCHAR NOT NULL,
     rev BIGINT NOT NULL,
     revtype SMALLINT NOT NULL,
+    trace_id VARCHAR,
     deleted boolean NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
     updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT (now() AT TIME ZONE 'utc'),

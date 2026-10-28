@@ -46,7 +46,7 @@ class DeliveryTransactionTest {
             when(context.getBean(RecipientProcessed.class).processDelivery(event)).thenReturn(recipient);
             when(context.getBean(DeliveryMapper.class).toEntity(any(), any(), any(), any())).thenReturn(delivery);
             when(context.getBean(DeliveryMapper.class).toMessage(any(), any())).thenReturn(new BaseMessage());
-            when(context.getBean(CourierRepository.class).findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
+            when(context.getBean(CourierRepository.class).findFirst())
                     .thenReturn(Optional.empty());
             when(context.getBean(DeliveryRepository.class).save(any())).thenAnswer(invocation -> {
                 CardDelivery saved = invocation.getArgument(0);
@@ -73,7 +73,7 @@ class DeliveryTransactionTest {
             when(context.getBean(RecipientProcessed.class).processDelivery(event)).thenReturn(recipient);
             when(context.getBean(DeliveryMapper.class).toEntity(any(), any(), any(), any()))
                     .thenReturn(DeliveryTestDataFactory.defaultCardDelivery(recipient));
-            when(context.getBean(CourierRepository.class).findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
+            when(context.getBean(CourierRepository.class).findFirst())
                     .thenThrow(new IllegalStateException("Database unavailable"));
 
             assertThatThrownBy(() -> context.getBean(DeliveryService.class).create(event))

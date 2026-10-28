@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 @Slf4j
@@ -52,7 +53,7 @@ public class CourierServiceImpl implements CourierService {
     @Override
     @Transactional
     public CourierDto findAvailable() {
-        return courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc()
+        return courierRepository.findFirst()
                 .map(courierMapper::toDto)
                 .orElseThrow(NotActiveCouriers::new);
     }
@@ -60,9 +61,10 @@ public class CourierServiceImpl implements CourierService {
     @Override
     @Transactional(noRollbackFor = NotActiveCouriers.class)
     public Courier assignFirstAvailable() {
-        var courier = courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc()
+        var courier = courierRepository.findFirst()
                 .orElseThrow(NotActiveCouriers::new);
         courier.setBusy(true);
+        courier.setLastAssignedAt(Instant.now());
         return courier;
     }
 
@@ -71,6 +73,7 @@ public class CourierServiceImpl implements CourierService {
     public CourierDto setBusy(String courierId, boolean busy) {
         Courier courier = findActive(courierId);
         courier.setBusy(busy);
+        if (busy) courier.setLastAssignedAt(Instant.now());
         log.info("Courier {} marked busy={}", courierId, busy);
         return courierMapper.toDto(courier);
     }

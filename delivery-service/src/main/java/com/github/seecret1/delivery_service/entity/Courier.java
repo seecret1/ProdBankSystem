@@ -29,6 +29,9 @@ public class Courier extends BaseEntity {
     @Column(name = "busy", nullable = false)
     private Boolean busy;
 
+    @Column(name = "last_assigned_at")
+    private Instant lastAssignedAt;
+
     @Column(name = "contact_phone", nullable = false, unique = true)
     private String contactPhone;
 
