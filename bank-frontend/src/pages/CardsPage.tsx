@@ -48,7 +48,8 @@ export default function CardsPage() {
   const [delivery, setDelivery] = useState<DeliveryForm>(initialDelivery)
   const [filter, setFilter] = useState('ALL')
   const visibleCards = cards.filter((card) => filter === 'ALL' || card.status === filter || (filter === 'ACTIVE' && card.status === 'EXTENDED'))
-  const requiresDelivery = form.receivingMethod === 'DELIVERY_COURIER' || form.type === 'DEBIT_PERSONAL'
+  const requiresReceivingDetails = form.receivingMethod === 'DELIVERY_COURIER'
+    || form.receivingMethod === 'OFFICE'
 
   const loadCards = useCallback(async () => {
     setLoading(true)
@@ -89,7 +90,7 @@ export default function CardsPage() {
     try {
       const card = await createCard({
         ...form,
-        cardDeliveryRequest: requiresDelivery
+        cardDeliveryRequest: requiresReceivingDetails
           ? {
               plannedDeliveryTime: new Date(delivery.plannedDeliveryTime).toISOString(),
               address: {
@@ -181,11 +182,22 @@ export default function CardsPage() {
                   { value: 'DELIVERY_COURIER', label: 'Курьером' },
                 ]} onChange={(receivingMethod) => setForm({ ...form, receivingMethod })} />
               </div>
-              {requiresDelivery && (
+              {requiresReceivingDetails && (
                 <>
-                  <div className="col-12"><div className="form-section-label">Данные доставки карты</div><p className="muted small mb-0">Если свободного курьера нет, заявка будет отклонена. Статус выпуска можно проверить в списке карт.</p></div>
+                  <div className="col-12">
+                    <div className="form-section-label">
+                      {form.receivingMethod === 'OFFICE' ? 'Данные офиса' : 'Данные доставки карты'}
+                    </div>
+                    <p className="muted small mb-0">
+                      {form.receivingMethod === 'OFFICE'
+                        ? 'Укажите адрес офиса, в котором хотите получить карту.'
+                        : 'Если свободного курьера нет, заявка будет отклонена. Статус выпуска можно проверить в списке карт.'}
+                    </p>
+                  </div>
                   <div className="col-md-6">
-                    <label className="form-label" htmlFor="deliveryAddress">Адрес</label>
+                    <label className="form-label" htmlFor="deliveryAddress">
+                      {form.receivingMethod === 'OFFICE' ? 'Адрес офиса' : 'Адрес доставки'}
+                    </label>
                     <input id="deliveryAddress" className="form-control" value={delivery.address} onChange={(event) => setDelivery({ ...delivery, address: event.target.value })} required />
                   </div>
                   <div className="col-md-3">
