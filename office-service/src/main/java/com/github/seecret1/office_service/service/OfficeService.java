@@ -20,12 +20,6 @@ public interface OfficeService {
 
     PageResponse<OfficeResponse> findOfficesByCity(String city, PageModel pageModel);
 
-    PageResponse<OfficeResponse> findAvailableOffices(
-            String countryCode,
-            String city,
-            PageModel pageModel
-    );
-
     OfficeMainResponse findMainOfficeNearestByCity(String apiKey);
 
     OfficeFullResponse create(String userId, OfficeCreateRequest request);

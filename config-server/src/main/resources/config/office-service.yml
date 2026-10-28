@@ -49,11 +49,3 @@ springdoc:
   show-actuator: true
   packages-to-scan: com.github.seecret1.office_service.controller
   paths-to-match: /api/v1/**
-
-app:
-  cache:
-    cache-names:
-      - citySearch
-    caches:
-      citySearch:
-        expiry: 10m

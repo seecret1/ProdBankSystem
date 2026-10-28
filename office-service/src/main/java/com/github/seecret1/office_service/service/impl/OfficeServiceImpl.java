@@ -16,8 +16,6 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -93,31 +91,10 @@ public class OfficeServiceImpl implements OfficeService {
         return findByCity(city, pageModel);
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public PageResponse<OfficeResponse> findAvailableOffices(
-            String countryCode,
-            String city,
-            PageModel pageModel
-    ) {
-        int pageSize = Math.min(pageModel.getSize(), 20);
-        var page = officeRepository.findAvailableByCity(
-                countryCode,
-                city,
-                PageRequest.of(pageModel.getNumber(), pageSize)
-        );
-        return new PageResponse<>(
-                page.getTotalElements(),
-                page.getTotalPages(),
-                officeMapper.toDto(page.getContent())
-        );
-    }
-
     // TODO: заменить на работу с Kafka и работой с order-service
     //  также работать с *_OWNER (владельцем)
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, propagation = Propagation.REQUIRES_NEW)
-    @CacheEvict(cacheNames = "citySearch", allEntries = true)
     public OfficeFullResponse create(String userId, OfficeCreateRequest request) {
         log.info("Create office by request: {}", request);
 
@@ -132,7 +109,6 @@ public class OfficeServiceImpl implements OfficeService {
     //  также работать с *_OWNER (владельцем)
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, propagation = Propagation.REQUIRES_NEW)
-    @CacheEvict(cacheNames = "citySearch", allEntries = true)
     public OfficeResponse updateOffice(String id, OfficeUpdateRequest request) {
         log.info("Update office by request: {}", request);
 
