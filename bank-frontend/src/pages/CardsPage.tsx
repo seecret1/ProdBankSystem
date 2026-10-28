@@ -2,11 +2,12 @@ import { Plus, RefreshCw, X } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { createCard, fetchYourCards } from '../api/cards'
 import { getApiErrorMessage } from '../api/client'
+import { fetchOfficesByCity, searchCities } from '../api/offices'
 import BankCardView from '../components/BankCardView'
 import CustomSelect from '../components/CustomSelect'
 import DateTimePicker from '../components/DateTimePicker'
 
-import type { AddressRequest, BankCard, CardCreateRequest } from '../types/bank'
+import type { AddressRequest, BankCard, CardCreateRequest, CityOption, OfficeOption } from '../types/bank'
 
 function deliveryDateOffset(days: number) {
   const date = new Date()
@@ -46,6 +47,16 @@ export default function CardsPage() {
   const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState<CardCreateRequest>(initialForm)
   const [delivery, setDelivery] = useState<DeliveryForm>(initialDelivery)
+  const [cityQuery, setCityQuery] = useState('')
+  const [cityOptions, setCityOptions] = useState<CityOption[]>([])
+  const [selectedCity, setSelectedCity] = useState('')
+  const [cityLoading, setCityLoading] = useState(false)
+  const [offices, setOffices] = useState<OfficeOption[]>([])
+  const [selectedOffice, setSelectedOffice] = useState<OfficeOption | null>(null)
+  const [officePage, setOfficePage] = useState(0)
+  const [officeTotalPages, setOfficeTotalPages] = useState(0)
+  const [officesLoading, setOfficesLoading] = useState(false)
+  const [officeError, setOfficeError] = useState('')
   const [filter, setFilter] = useState('ALL')
   const visibleCards = cards.filter((card) => filter === 'ALL' || card.status === filter || (filter === 'ACTIVE' && card.status === 'EXTENDED'))
   const requiresReceivingDetails = form.receivingMethod === 'DELIVERY_COURIER'
@@ -82,8 +93,62 @@ export default function CardsPage() {
     }
   }, [])
 
+  useEffect(() => {
+    if (form.receivingMethod !== 'OFFICE' || cityQuery.trim().length < 2 || cityQuery === selectedCity) {
+      return
+    }
+
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      setCityLoading(true)
+      setOfficeError('')
+      void searchCities(delivery.countryCode, cityQuery.trim(), controller.signal)
+        .then(setCityOptions)
+        .catch((requestError: unknown) => {
+          if (!controller.signal.aborted) {
+            setOfficeError(getApiErrorMessage(requestError, 'Не удалось найти города.'))
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setCityLoading(false)
+        })
+    }, 350)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [cityQuery, delivery.countryCode, form.receivingMethod, selectedCity])
+
+  useEffect(() => {
+    if (form.receivingMethod !== 'OFFICE' || !selectedCity) {
+      return
+    }
+
+    const controller = new AbortController()
+    void fetchOfficesByCity(delivery.countryCode, selectedCity, officePage, 6, controller.signal)
+      .then((page) => {
+        setOffices(page.data ?? [])
+        setOfficeTotalPages(page.totalPages)
+      })
+      .catch((requestError: unknown) => {
+        if (!controller.signal.aborted) {
+          setOfficeError(getApiErrorMessage(requestError, 'Не удалось загрузить офисы.'))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setOfficesLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [delivery.countryCode, form.receivingMethod, officePage, selectedCity])
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    if (form.receivingMethod === 'OFFICE' && !selectedOffice) {
+      setError('Выберите офис для получения карты.')
+      return
+    }
     setSubmitting(true)
     setError('')
     setSuccess('')
@@ -106,6 +171,11 @@ export default function CardsPage() {
       setHasLoaded(true)
       setForm(initialForm)
       setDelivery({ ...initialDelivery, plannedDeliveryTime: deliveryDateOffset(2) })
+      setCityQuery('')
+      setSelectedCity('')
+      setSelectedOffice(null)
+      setOffices([])
+      setOfficePage(0)
       setFilter('ALL')
       setShowForm(false)
       setSuccess('Заявка на выпуск карты создана. Статус обновится после обработки заказа.')
@@ -180,7 +250,15 @@ export default function CardsPage() {
                   { value: 'DIGITAL', label: 'Цифровая карта', disabled: form.type === 'DEBIT_PERSONAL' },
                   { value: 'OFFICE', label: 'В офисе' },
                   { value: 'DELIVERY_COURIER', label: 'Курьером' },
-                ]} onChange={(receivingMethod) => setForm({ ...form, receivingMethod })} />
+                ]} onChange={(receivingMethod) => {
+                  setForm({ ...form, receivingMethod })
+                  setCityQuery('')
+                  setSelectedCity('')
+                  setSelectedOffice(null)
+                  setOffices([])
+                  setOfficePage(0)
+                  setOfficeError('')
+                }} />
               </div>
               {requiresReceivingDetails && (
                 <>
@@ -190,28 +268,109 @@ export default function CardsPage() {
                     </div>
                     <p className="muted small mb-0">
                       {form.receivingMethod === 'OFFICE'
-                        ? 'Укажите адрес офиса, в котором хотите получить карту.'
+                        ? 'Сначала найдите город, затем выберите доступный офис.'
                         : 'Если свободного курьера нет, заявка будет отклонена. Статус выпуска можно проверить в списке карт.'}
                     </p>
                   </div>
-                  <div className="col-md-6">
-                    <label className="form-label" htmlFor="deliveryAddress">
-                      {form.receivingMethod === 'OFFICE' ? 'Адрес офиса' : 'Адрес доставки'}
-                    </label>
-                    <input id="deliveryAddress" className="form-control" value={delivery.address} onChange={(event) => setDelivery({ ...delivery, address: event.target.value })} required />
-                  </div>
-                  <div className="col-md-3">
-                    <label className="form-label" htmlFor="deliveryCity">Город</label>
-                    <input id="deliveryCity" className="form-control" value={delivery.city} onChange={(event) => setDelivery({ ...delivery, city: event.target.value })} required />
-                  </div>
-                  <div className="col-md-3">
-                    <label className="form-label" htmlFor="deliveryZip">Индекс</label>
-                    <input id="deliveryZip" className="form-control" value={delivery.zipCode} onChange={(event) => setDelivery({ ...delivery, zipCode: event.target.value })} required />
-                  </div>
-                  <div className="col-md-4">
-                    <label className="form-label" htmlFor="deliveryCountry">Код страны</label>
-                    <input id="deliveryCountry" className="form-control" minLength={3} maxLength={3} value={delivery.countryCode} onChange={(event) => setDelivery({ ...delivery, countryCode: event.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase() })} required />
-                  </div>
+                  {form.receivingMethod === 'OFFICE' ? (
+                    <>
+                      <div className="col-md-3">
+                        <label className="form-label" htmlFor="officeCountry">Код страны</label>
+                        <input id="officeCountry" className="form-control" minLength={3} maxLength={3} value={delivery.countryCode} onChange={(event) => {
+                          setDelivery({ ...delivery, countryCode: event.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase() })
+                          setSelectedCity('')
+                          setSelectedOffice(null)
+                          setOffices([])
+                          setCityOptions([])
+                          setOfficeTotalPages(0)
+                        }} required />
+                      </div>
+                      <div className="col-md-9 office-city-search">
+                        <label className="form-label" htmlFor="officeCity">Город</label>
+                        <input id="officeCity" className="form-control" autoComplete="off" value={cityQuery} placeholder="Начните вводить название города" onChange={(event) => {
+                          setCityQuery(event.target.value)
+                          setSelectedCity('')
+                          setSelectedOffice(null)
+                          setOfficePage(0)
+                          setCityOptions([])
+                          setOffices([])
+                          setOfficeTotalPages(0)
+                        }} required />
+                        {cityLoading && <span className="office-search-status muted small">Ищем города…</span>}
+                        {cityOptions.length > 0 && (
+                          <div className="office-city-options" role="listbox" aria-label="Найденные города">
+                            {cityOptions.map((city) => (
+                              <button key={city.id} type="button" className="office-city-option" onClick={() => {
+                                setCityQuery(city.name)
+                                setSelectedCity(city.name)
+                                setCityOptions([])
+                                setSelectedOffice(null)
+                                setOfficePage(0)
+                                setOfficesLoading(true)
+                                setOfficeError('')
+                              }}>
+                                <span>{city.name}</span>
+                                <small>{city.countryCode}</small>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div className="col-12">
+                        {officeError && <div className="alert alert-danger py-2 mb-2">{officeError}</div>}
+                        {officesLoading ? (
+                          <div className="muted small">Загружаем доступные офисы…</div>
+                        ) : selectedCity && offices.length === 0 && !officeError ? (
+                          <div className="muted small">В выбранном городе активных офисов не найдено.</div>
+                        ) : (
+                          <div className="office-options" role="radiogroup" aria-label="Доступные офисы">
+                            {offices.map((office) => (
+                              <button key={office.id} type="button" role="radio" aria-checked={selectedOffice?.id === office.id} className={`office-option ${selectedOffice?.id === office.id ? 'is-selected' : ''}`} onClick={() => {
+                                setSelectedOffice(office)
+                                setDelivery({
+                                  ...delivery,
+                                  address: office.address.address,
+                                  zipCode: office.address.zipCode,
+                                  city: office.address.city,
+                                  countryCode: office.address.countryCode,
+                                })
+                              }}>
+                                <strong>{office.name}</strong>
+                                <span>{office.address.address}</span>
+                                <small>{office.contactPhone}</small>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {officeTotalPages > 1 && (
+                          <div className="office-pagination mt-2">
+                            <button type="button" className="btn btn-ghost btn-sm" disabled={officePage === 0 || officesLoading} onClick={() => { setOfficesLoading(true); setOfficeError(''); setOfficePage((page) => page - 1) }}>Назад</button>
+                            <span className="muted small">Страница {officePage + 1} из {officeTotalPages}</span>
+                            <button type="button" className="btn btn-ghost btn-sm" disabled={officePage + 1 >= officeTotalPages || officesLoading} onClick={() => { setOfficesLoading(true); setOfficeError(''); setOfficePage((page) => page + 1) }}>Далее</button>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="col-md-6">
+                        <label className="form-label" htmlFor="deliveryAddress">Адрес доставки</label>
+                        <input id="deliveryAddress" className="form-control" value={delivery.address} onChange={(event) => setDelivery({ ...delivery, address: event.target.value })} required />
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label" htmlFor="deliveryCity">Город</label>
+                        <input id="deliveryCity" className="form-control" value={delivery.city} onChange={(event) => setDelivery({ ...delivery, city: event.target.value })} required />
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label" htmlFor="deliveryZip">Индекс</label>
+                        <input id="deliveryZip" className="form-control" value={delivery.zipCode} onChange={(event) => setDelivery({ ...delivery, zipCode: event.target.value })} required />
+                      </div>
+                      <div className="col-md-4">
+                        <label className="form-label" htmlFor="deliveryCountry">Код страны</label>
+                        <input id="deliveryCountry" className="form-control" minLength={3} maxLength={3} value={delivery.countryCode} onChange={(event) => setDelivery({ ...delivery, countryCode: event.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase() })} required />
+                      </div>
+                    </>
+                  )}
                   <div className="col-md-8">
                     <label className="form-label" htmlFor="deliveryTime">Желаемое время получения</label>
                     <DateTimePicker id="deliveryTime" min={deliveryDateOffset(1)} value={delivery.plannedDeliveryTime} onChange={(plannedDeliveryTime) => setDelivery({ ...delivery, plannedDeliveryTime })} required />
