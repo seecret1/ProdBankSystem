@@ -3,7 +3,7 @@ package com.github.seecret1.cardservice.kafka;
 import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
 import com.github.seecret1.cardservice.entity.enums.CardAction;
 import com.github.seecret1.cardservice.entity.enums.CardActionStatus;
-import com.github.seecret1.cardservice.service.CardActionService;
+import com.github.seecret1.cardservice.service.impl.CardActionServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,7 +23,7 @@ public class CardActionMessaging {
     @Value("${app.kafka.card-action-completed:card-action-completed}")
     private String completedTopic;
 
-    private final CardActionService service;
+    private final CardActionServiceImpl service;
 
     private final KafkaTemplate<String, OrderUpdateCardDto> cardActionKafkaTemplate;
 

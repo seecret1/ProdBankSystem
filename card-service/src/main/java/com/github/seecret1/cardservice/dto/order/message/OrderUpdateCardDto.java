@@ -6,6 +6,8 @@ import com.github.seecret1.cardservice.entity.enums.CardType;
 import jakarta.validation.ValidationException;
 import lombok.*;
 
+import java.time.LocalDate;
+
 @Getter
 @Setter
 @AllArgsConstructor
@@ -22,7 +24,7 @@ public class OrderUpdateCardDto extends OrderDto {
 
     private String invoiceId;
 
-    private java.time.LocalDate dateExpiry;
+    private LocalDate dateExpiry;
 
     private CardActionStatus status;
 

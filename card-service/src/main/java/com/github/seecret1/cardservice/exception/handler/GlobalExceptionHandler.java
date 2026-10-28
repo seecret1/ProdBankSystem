@@ -2,6 +2,7 @@ package com.github.seecret1.cardservice.exception.handler;
 
 import com.github.seecret1.cardservice.exception.*;
 import com.github.seecret1.common.dto.ErrorResponse;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -11,6 +12,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -20,14 +22,19 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
-    public ResponseEntity<ErrorResponse> handleStatus(org.springframework.web.server.ResponseStatusException ex) {
-        return buildResponse(HttpStatus.valueOf(ex.getStatusCode().value()), ex.getReason());
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleMethodArgumentTypeMismatchException(
+            EntityNotFoundException ex
+    ) {
+        log.error("GlobalRestControllerAdvice -> EntityNotFoundException: {}", ex.getMessage());
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ErrorResponse> handleTypeMismatch(
-            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ex) {
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleMethodArgumentTypeMismatchException(
+            MethodArgumentTypeMismatchException ex
+    ) {
+        log.error("GlobalRestControllerAdvice -> MethodArgumentTypeMismatchException: {}", ex.getMessage());
         return buildResponse(HttpStatus.BAD_REQUEST, "Invalid parameter: " + ex.getName());
     }
 
@@ -47,6 +54,30 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
+    @ExceptionHandler(CardActionNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleCardActionNotFoundException(
+            CardActionNotFoundException ex
+    ) {
+        log.warn("Card action was not found: {}", ex.getMessage());
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(CardActionConflictException.class)
+    public ResponseEntity<ErrorResponse> handleCardActionConflictException(
+            CardActionConflictException ex
+    ) {
+        log.warn("Card action conflict: {}", ex.getMessage());
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidCardActionException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidCardActionException(
+            InvalidCardActionException ex
+    ) {
+        log.warn("Invalid card action: {}", ex.getMessage());
+        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     @ExceptionHandler(CardStatusUpdateException.class)
     public ResponseEntity<ErrorResponse> handleCardStatusException(
             CardStatusUpdateException ex
@@ -60,7 +91,7 @@ public class GlobalExceptionHandler {
             ExtendedException ex
     ) {
         log.error("GlobalRestControllerAdvice -> ExtendedException: {}", ex.getMessage());
-        return buildResponse(HttpStatus.PAYMENT_REQUIRED, ex.getMessage());
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler(CardDeletedException.class)
@@ -138,8 +169,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleException(
             Exception ex
     ) {
-        log.error("GlobalRestControllerAdvice -> Exception: {}", ex.getMessage());
-        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
+        log.error("Unexpected exception", ex);
+        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
     }
 
     private ResponseEntity<ErrorResponse> buildResponse(
