@@ -3,12 +3,16 @@ package com.github.seecret1.delivery_service.controller;
 import com.github.seecret1.delivery_service.dto.CourierDto;
 import com.github.seecret1.delivery_service.service.CourierService;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
+import com.github.seecret1.jwt_common.security.UserPrincipal;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -31,11 +35,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("CourierController Web Tests")
 class CourierControllerTest {
 
+    private static final String ADMIN_USERNAME = "admin@example.com";
+
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
     private CourierService courierService;
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     @DisplayName("Should create courier")
@@ -115,11 +126,22 @@ class CourierControllerTest {
     @Test
     @DisplayName("Should delete courier")
     void shouldDeleteCourier() throws Exception {
-        doNothing().when(courierService).delete(COURIER_ID);
+        UserPrincipal principal = new UserPrincipal(
+                ADMIN_USERNAME,
+                "password",
+                List.of(),
+                "admin-user-id",
+                ADMIN_USERNAME,
+                "ROLE_ADMIN"
+        );
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities())
+        );
+        doNothing().when(courierService).delete(COURIER_ID, ADMIN_USERNAME);
 
         mockMvc.perform(delete("/api/v1/couriers/{courierId}", COURIER_ID))
                 .andExpect(status().isNoContent());
 
-        verify(courierService).delete(COURIER_ID);
+        verify(courierService).delete(COURIER_ID, ADMIN_USERNAME);
     }
 }

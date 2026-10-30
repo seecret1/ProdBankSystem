@@ -23,6 +23,8 @@ public class DeliveryMapper {
 
     private final AddressMapper addressMapper;
 
+    private final RecipientMapper recipientMapper;
+
     public CardDelivery toEntity(
             OrderCardDeliveryDto dto,
             Recipient recipient,
@@ -48,6 +50,19 @@ public class DeliveryMapper {
                 .status(cardDelivery.getStatus())
                 .courierId(courier != null ? courier.getId() : null)
                 .recipient(recipient)
+                .courierContactPhone(courier != null ? courier.getContactPhone() : null)
+                .originAddress(addressMapper.fromAddress(cardDelivery.getOriginAddress()))
+                .destinationAddress(addressMapper.fromAddress(cardDelivery.getDestinationAddress()))
+                .createdAt(cardDelivery.getCreatedAt())
+                .build();
+    }
+
+    public DeliveryResponse toResponse(CardDelivery cardDelivery) {
+        Courier courier = cardDelivery.getCourier();
+        return DeliveryResponse.builder()
+                .status(cardDelivery.getStatus())
+                .courierId(courier != null ? courier.getId() : null)
+                .recipient(recipientMapper.toDto(cardDelivery.getRecipient()))
                 .courierContactPhone(courier != null ? courier.getContactPhone() : null)
                 .originAddress(addressMapper.fromAddress(cardDelivery.getOriginAddress()))
                 .destinationAddress(addressMapper.fromAddress(cardDelivery.getDestinationAddress()))

@@ -21,5 +21,5 @@ public interface CourierService {
 
     void release(Courier courier);
 
-    void delete(String courierId);
+    void delete(String courierId, String username);
 }

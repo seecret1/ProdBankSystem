@@ -109,7 +109,7 @@ class CourierServiceIT extends SpringBootApplicationTest {
         CourierDto created = courierService.create(DeliveryTestDataFactory.defaultCourierDto());
         Courier stored = courierRepository.findByUserId(created.userId()).orElseThrow();
 
-        courierService.delete(stored.getId());
+        courierService.delete(stored.getId(), "test-author");
 
         assertThat(courierRepository.findByIdAndDeletedFalse(stored.getId())).isEmpty();
         assertThatThrownBy(() -> courierService.findAvailable())

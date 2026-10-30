@@ -21,6 +21,8 @@ public interface CourierRepository extends JpaRepository<Courier, String> {
 
     Optional<Courier> findByUserId(String userId);
 
+    Optional<Courier> findByUserIdAndDeletedFalse(String userId);
+
     Optional<Courier> findByIdAndDeletedFalse(String id);
 
     boolean existsByUserId(String userId);

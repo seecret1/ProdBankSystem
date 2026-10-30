@@ -10,6 +10,7 @@ import com.github.seecret1.delivery_service.service.CourierService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -51,7 +52,7 @@ public class CourierServiceImpl implements CourierService {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public CourierDto findAvailable() {
         return courierRepository.findFirst()
                 .map(courierMapper::toDto)
@@ -59,7 +60,7 @@ public class CourierServiceImpl implements CourierService {
     }
 
     @Override
-    @Transactional(noRollbackFor = NotActiveCouriers.class)
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = NotActiveCouriers.class)
     public Courier assignFirstAvailable() {
         var courier = courierRepository.findFirst()
                 .orElseThrow(NotActiveCouriers::new);
@@ -69,7 +70,7 @@ public class CourierServiceImpl implements CourierService {
     }
 
     @Override
-    @Transactional
+    @Transactional //TODO: написать реализацию принятия заказа
     public CourierDto setBusy(String courierId, boolean busy) {
         Courier courier = findActive(courierId);
         courier.setBusy(busy);
@@ -87,9 +88,9 @@ public class CourierServiceImpl implements CourierService {
 
     @Override
     @Transactional
-    public void delete(String courierId) {
+    public void delete(String courierId, String username) {
         Courier courier = findActive(courierId);
-        courier.softDelete("system");
+        courier.softDelete(username);
         log.info("Courier {} soft deleted", courierId);
     }
 

@@ -184,10 +184,10 @@ class CourierServiceImplTest {
 
         when(courierRepository.findByIdAndDeletedFalse(COURIER_ID)).thenReturn(Optional.of(courier));
 
-        courierService.delete(COURIER_ID);
+        courierService.delete(COURIER_ID, "test-author");
 
         assertThat(courier.getDeleted()).isTrue();
         assertThat(courier.getDeletedAt()).isNotNull();
-        assertThat(courier.getDeletedBy()).isEqualTo("system");
+        assertThat(courier.getDeletedBy()).isEqualTo("test-author");
     }
 }

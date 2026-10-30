@@ -2,6 +2,7 @@ package com.github.seecret1.delivery_service.dto;
 
 import com.github.seecret1.delivery_service.dto.address.AddressResponse;
 import com.github.seecret1.delivery_service.dto.user.RecipientDto;
+import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,7 +16,7 @@ import java.time.Instant;
 @NoArgsConstructor
 public class DeliveryResponse {
 
-    private com.github.seecret1.delivery_service.entity.enums.DeliveryStatus status;
+    private DeliveryStatus status;
 
     private String courierId;
 

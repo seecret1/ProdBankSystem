@@ -2,23 +2,19 @@ package com.github.seecret1.delivery_service.controller;
 
 import com.github.seecret1.delivery_service.dto.CourierDto;
 import com.github.seecret1.delivery_service.service.CourierService;
+import com.github.seecret1.jwt_common.security.UserPrincipal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Validated
 @RestController
 @RequestMapping("/api/v1/private/couriers")
 @RequiredArgsConstructor
@@ -27,13 +23,21 @@ public class CourierController {
     private final CourierService courierService;
 
     @PostMapping
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ROLE_ADMIN')") //TODO: добавить роль руководителя
     public ResponseEntity<CourierDto> create(
             @Valid @RequestBody CourierDto dto
     ) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(courierService.create(dto));
+    }
+
+    @PatchMapping("/busy/{id}")
+    @PreAuthorize("hasRole('ROLE_USER')")
+    public ResponseEntity<CourierDto> closeBusy(
+            @PathVariable String id
+    ) {
+        return ResponseEntity.ok(courierService.setBusy(id, false));
     }
 
     @GetMapping
@@ -50,8 +54,11 @@ public class CourierController {
 
     @DeleteMapping("/{courierId}")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
-    public ResponseEntity<Void> delete(@PathVariable String courierId) {
-        courierService.delete(courierId);
+    public ResponseEntity<Void> delete(
+            @PathVariable String courierId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal
+    ) {
+        courierService.delete(courierId, userPrincipal.getUsername());
         return ResponseEntity.noContent().build();
     }
 }
