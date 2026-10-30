@@ -6,6 +6,8 @@ import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
 import com.github.seecret1.delivery_service.service.DeliveryOrderWorkflowService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -25,34 +27,39 @@ class DeliveryOrderWorkflowControllerTest {
     @InjectMocks
     private DeliveryOrderWorkflowController controller;
 
-    @Test
-    void shouldUpdateDeliveryStatus() {
-        DeliveryResponse response = DeliveryResponse.builder()
-                .status(DeliveryStatus.PICKING_UP)
-                .build();
-        when(deliveryOrderWorkflowService.updateStatusOrders(
-                DELIVERY_ID,
-                DeliveryStatus.PICKING_UP
-        )).thenReturn(response);
+    @ParameterizedTest
+    @EnumSource(
+            value = DeliveryStatus.class,
+            names = {"PICKING_UP", "PICKED_UP", "IN_TRANSIT", "DELIVERED", "FAILED", "CANCELLED"}
+    )
+    void shouldExecuteDeliveryCommand(DeliveryStatus status) {
+        DeliveryResponse response = DeliveryResponse.builder().status(status).build();
+        when(deliveryOrderWorkflowService.updateStatusOrders(DELIVERY_ID, status))
+                .thenReturn(response);
 
-        var result = controller.updateStatusOrders(DELIVERY_ID, DeliveryStatus.PICKING_UP);
+        var result = execute(status);
 
         assertThat(result.getBody()).isSameAs(response);
         assertThat(result.getStatusCode().is2xxSuccessful()).isTrue();
-        verify(deliveryOrderWorkflowService).updateStatusOrders(
-                DELIVERY_ID,
-                DeliveryStatus.PICKING_UP
-        );
+        verify(deliveryOrderWorkflowService).updateStatusOrders(DELIVERY_ID, status);
     }
 
     @Test
-    void shouldRestrictStatusUpdateToCourier() throws NoSuchMethodException {
-        var method = DeliveryOrderWorkflowController.class.getMethod(
-                "updateStatusOrders",
-                String.class,
-                DeliveryStatus.class
-        );
-
-        assertThat(method.isAnnotationPresent(CourierOnly.class)).isTrue();
+    void shouldRestrictControllerToAssignedCourier() {
+        assertThat(DeliveryOrderWorkflowController.class)
+                .hasAnnotation(CourierOnly.class);
     }
+
+    private org.springframework.http.ResponseEntity<DeliveryResponse> execute(DeliveryStatus status) {
+        return switch (status) {
+            case PICKING_UP -> controller.startPickup(DELIVERY_ID);
+            case PICKED_UP -> controller.confirmPickup(DELIVERY_ID);
+            case IN_TRANSIT -> controller.startTransit(DELIVERY_ID);
+            case DELIVERED -> controller.complete(DELIVERY_ID);
+            case FAILED -> controller.fail(DELIVERY_ID);
+            case CANCELLED -> controller.cancel(DELIVERY_ID);
+            default -> throw new IllegalArgumentException("Unsupported status: " + status);
+        };
+    }
+
 }
