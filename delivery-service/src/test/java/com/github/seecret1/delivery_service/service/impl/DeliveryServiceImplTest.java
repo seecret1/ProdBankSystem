@@ -101,10 +101,10 @@ class DeliveryServiceImplTest {
         InOrder inOrder = inOrder(
                 addressProcessed, recipientProcessed, deliveryMapper, deliveryRepository, deliveryMapper
         );
+        inOrder.verify(recipientProcessed).processDelivery(orderDto);
         inOrder.verify(addressProcessed).processOriginalAndDestinationAddresses(
                 orderDto.getOriginAddress(), orderDto.getDestinationAddress()
         );
-        inOrder.verify(recipientProcessed).processDelivery(orderDto);
         inOrder.verify(deliveryMapper).toEntity(
                 orderDto, recipient, addressPair.origin(), addressPair.destination()
         );
@@ -198,6 +198,7 @@ class DeliveryServiceImplTest {
     @Test
     @DisplayName("Should propagate exception from address processing")
     void shouldPropagateExceptionFromAddressProcessing() {
+        when(recipientProcessed.processDelivery(orderDto)).thenReturn(recipient);
         when(addressProcessed.processOriginalAndDestinationAddresses(any(), any()))
                 .thenThrow(new RuntimeException("Address error"));
 
@@ -205,15 +206,13 @@ class DeliveryServiceImplTest {
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Address error");
 
-        verify(recipientProcessed, never()).processDelivery(any());
+        verify(recipientProcessed).processDelivery(orderDto);
         verify(deliveryRepository, never()).save(any());
     }
 
     @Test
     @DisplayName("Should propagate exception from recipient processing")
     void shouldPropagateExceptionFromRecipientProcessing() {
-        when(addressProcessed.processOriginalAndDestinationAddresses(any(), any()))
-                .thenReturn(DeliveryTestDataFactory.defaultAddressPair());
         when(recipientProcessed.processDelivery(orderDto))
                 .thenThrow(new RuntimeException("Recipient error"));
 
@@ -221,6 +220,7 @@ class DeliveryServiceImplTest {
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Recipient error");
 
+        verify(addressProcessed, never()).processOriginalAndDestinationAddresses(any(), any());
         verify(deliveryRepository, never()).save(any());
     }
 

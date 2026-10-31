@@ -104,7 +104,7 @@ CREATE TABLE delivery_bank_history.card_deliveries_history
     deleted_at TIMESTAMP WITHOUT TIME ZONE,
     deleted_by VARCHAR(255),
     planned_delivery_time TIMESTAMP WITHOUT TIME ZONE,
-    order_id VARCHAR NOT NULL,
+    order_id VARCHAR NOT NULL UNIQUE,
     card_type VARCHAR NOT NULL,
     recipient_id BIGINT NOT NULL,
     courier_id VARCHAR,
@@ -117,6 +117,7 @@ CREATE TABLE delivery_bank_history.card_deliveries_history
     delivered_at TIMESTAMP WITHOUT TIME ZONE,
 
     CONSTRAINT pk_card_deliveries_history PRIMARY KEY (id, rev),
+    CONSTRAINT uk_card_deliveries_history_recipient_rev UNIQUE (recipient_id, rev),
     CONSTRAINT fk_card_deliveries_history_rev FOREIGN KEY (rev) REFERENCES delivery_bank_history.revinfo (rev)
 );
 

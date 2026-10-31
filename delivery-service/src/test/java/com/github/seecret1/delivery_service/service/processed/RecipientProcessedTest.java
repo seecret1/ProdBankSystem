@@ -3,6 +3,8 @@ package com.github.seecret1.delivery_service.service.processed;
 import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
 import com.github.seecret1.delivery_service.entity.Recipient;
 import com.github.seecret1.delivery_service.entity.enums.PersonType;
+import com.github.seecret1.delivery_service.exception.DeliveryException;
+import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.repository.RecipientRepository;
 import com.github.seecret1.delivery_service.service.RecipientService;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
@@ -23,6 +25,7 @@ import java.util.stream.Stream;
 
 import static com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory.USER_ID;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -34,6 +37,9 @@ class RecipientProcessedTest {
 
     @Mock
     private RecipientRepository recipientRepository;
+
+    @Mock
+    private DeliveryRepository deliveryRepository;
 
     @Mock
     private RecipientService recipientService;
@@ -65,6 +71,20 @@ class RecipientProcessedTest {
 
         assertThat(result).isEqualTo(createdRecipient);
         verify(recipientService).createNewRecipient(any());
+        verify(recipientService, never()).updateByUserId(any());
+    }
+
+    @Test
+    @DisplayName("Should reject a new delivery when user already has one")
+    void shouldRejectWhenUserAlreadyHasDelivery() {
+        when(deliveryRepository.existsByRecipientUserId(USER_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> recipientProcessed.processDelivery(orderDto))
+                .isInstanceOf(DeliveryException.class)
+                .hasMessageContaining("already has a delivery");
+
+        verify(recipientRepository, never()).findByUserId(any());
+        verify(recipientService, never()).createNewRecipient(any());
         verify(recipientService, never()).updateByUserId(any());
     }
 

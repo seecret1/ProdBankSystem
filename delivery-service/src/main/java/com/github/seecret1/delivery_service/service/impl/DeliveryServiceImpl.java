@@ -57,11 +57,11 @@ public class DeliveryServiceImpl implements DeliveryService {
                 return result(delivery, event.getTraceId());
             }
 
+            var recipient = recipientProcessed.processDelivery(event);
+
             AddressPair addressPair = addressProcessed.processOriginalAndDestinationAddresses(
                     event.getOriginAddress(), event.getDestinationAddress()
             );
-
-            var recipient = recipientProcessed.processDelivery(event);
             var delivery = deliveryMapper.toEntity(
                     event,
                     recipient,

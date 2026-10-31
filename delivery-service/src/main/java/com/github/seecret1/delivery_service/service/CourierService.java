@@ -9,7 +9,7 @@ public interface CourierService {
 
     CourierDto create(CourierDto dto);
 
-    CourierDto register(CourierDto dto);
+    //TODO: добавить метод register, будет рассмотрение заявки на регистрацию и взаимодействие с мс аналитики
 
     List<CourierDto> findAll();
 

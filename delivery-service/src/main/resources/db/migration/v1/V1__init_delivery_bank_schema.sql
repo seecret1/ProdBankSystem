@@ -72,7 +72,7 @@ CREATE TABLE delivery_bank.card_deliveries
     deleted_at TIMESTAMP WITHOUT TIME ZONE,
     deleted_by VARCHAR(255),
     planned_delivery_time TIMESTAMP WITHOUT TIME ZONE,
-    order_id VARCHAR NOT NULL,
+    order_id VARCHAR NOT NULL UNIQUE,
     card_type VARCHAR NOT NULL,
     recipient_id BIGINT NOT NULL REFERENCES delivery_bank.recipients (id),
     courier_id VARCHAR REFERENCES delivery_bank.couriers (id),
@@ -82,5 +82,7 @@ CREATE TABLE delivery_bank.card_deliveries
     status VARCHAR(20) NOT NULL,
     delivery_duration VARCHAR,
     pickup_date TIMESTAMP WITHOUT TIME ZONE,
-    delivered_at TIMESTAMP WITHOUT TIME ZONE
+    delivered_at TIMESTAMP WITHOUT TIME ZONE,
+
+    CONSTRAINT uk_card_deliveries_recipient UNIQUE (recipient_id)
 );

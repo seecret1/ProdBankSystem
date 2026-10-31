@@ -3,6 +3,8 @@ package com.github.seecret1.delivery_service.service.processed;
 import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
 import com.github.seecret1.delivery_service.dto.user.RecipientDto;
 import com.github.seecret1.delivery_service.entity.Recipient;
+import com.github.seecret1.delivery_service.exception.DeliveryException;
+import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.repository.RecipientRepository;
 import com.github.seecret1.delivery_service.service.RecipientService;
 import lombok.RequiredArgsConstructor;
@@ -18,10 +20,13 @@ public class RecipientProcessed {
 
     private final RecipientRepository recipientRepository;
 
+    private final DeliveryRepository deliveryRepository;
+
     private final RecipientService recipientService;
 
     public Recipient processDelivery(OrderCardDeliveryDto dto) {
         log.info("Process delivery recipient: {}", dto);
+        ensureUserHasNoDelivery(dto.getUserId());
         var recipientDto = getRecipientDto(dto);
 
         var recipient = recipientRepository.findByUserId(dto.getUserId())
@@ -36,6 +41,14 @@ public class RecipientProcessed {
         }
         log.info("Data unchanged for userId: {}, reusing", dto.getUserId());
         return recipient;
+    }
+
+    private void ensureUserHasNoDelivery(String userId) {
+        if (deliveryRepository.existsByRecipientUserId(userId)) {
+            throw new DeliveryException(
+                    "User with userId: %s already has a delivery", userId
+            );
+        }
     }
 
     private boolean hasDataChanged(Recipient recipient, RecipientDto dto) {

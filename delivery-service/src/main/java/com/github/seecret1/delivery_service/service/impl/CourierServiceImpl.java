@@ -37,14 +37,6 @@ public class CourierServiceImpl implements CourierService {
     }
 
     @Override
-    @Transactional
-    public CourierDto register(CourierDto dto) {
-        return create(dto); //TODO: временная обработка, далее нужно добавить:
-                            // рассмотрение заявки на регистрацию
-                            // взаимодействие с мс аналитики
-    }
-
-    @Override
     @Transactional(readOnly = true)
     public List<CourierDto> findAll() {
         return courierRepository.findAllByDeletedFalseOrderByCreatedAtAsc().stream()
@@ -89,7 +81,7 @@ public class CourierServiceImpl implements CourierService {
     }
 
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = NotActiveCouriers.class)
+    @Transactional(noRollbackFor = NotActiveCouriers.class)
     public Courier assignFirstAvailable() {
         var courier = courierRepository.findFirst()
                 .orElseThrow(NotActiveCouriers::new);

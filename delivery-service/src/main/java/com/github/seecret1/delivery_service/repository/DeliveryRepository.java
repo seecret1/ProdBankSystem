@@ -12,5 +12,7 @@ public interface DeliveryRepository extends JpaRepository<CardDelivery, String> 
 
     boolean existsByOrderIdAndRecipientUserIdAndDeletedFalse(String orderId, String userId);
 
+    boolean existsByRecipientUserId(String userId);
+
     boolean existsByIdAndCourierUserId(String id, String userId);
 }
