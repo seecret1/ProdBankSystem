@@ -4,20 +4,16 @@ import com.github.seecret1.delivery_service.dto.BaseMessage;
 import com.github.seecret1.delivery_service.dto.DeliveryResponse;
 import com.github.seecret1.delivery_service.dto.address.AddressResponse;
 import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
-import com.github.seecret1.delivery_service.dto.user.FullNameDto;
 import com.github.seecret1.delivery_service.dto.user.RecipientDto;
 import com.github.seecret1.delivery_service.entity.CardDelivery;
-import com.github.seecret1.delivery_service.entity.FullName;
 import com.github.seecret1.delivery_service.entity.Recipient;
 import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
 import com.github.seecret1.delivery_service.entity.enums.OrderStatus;
-import com.github.seecret1.delivery_service.entity.enums.PersonType;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -34,7 +30,9 @@ class DeliveryMapperTest {
     @Mock
     private AddressMapper addressMapper;
 
-    @InjectMocks
+    @Mock
+    private RecipientMapper recipientMapper;
+
     private DeliveryMapper deliveryMapper;
 
     private OrderCardDeliveryDto orderDto;
@@ -43,6 +41,7 @@ class DeliveryMapperTest {
 
     @BeforeEach
     void setUp() {
+        deliveryMapper = new DeliveryMapperImpl(addressMapper, recipientMapper);
         orderDto = DeliveryTestDataFactory.validOrderCardDeliveryDto();
         recipient = DeliveryTestDataFactory.defaultRecipient();
         cardDelivery = DeliveryTestDataFactory.defaultCardDelivery(recipient);
@@ -98,65 +97,14 @@ class DeliveryMapperTest {
 
         when(addressMapper.fromAddress(cardDelivery.getOriginAddress())).thenReturn(originResponse);
         when(addressMapper.fromAddress(cardDelivery.getDestinationAddress())).thenReturn(destinationResponse);
+        when(recipientMapper.toDto(cardDelivery.getRecipient())).thenReturn(recipientDto);
 
-        DeliveryResponse result = deliveryMapper.toResponse(cardDelivery, recipientDto);
+        DeliveryResponse result = deliveryMapper.toResponse(cardDelivery);
 
         assertThat(result.getRecipient()).isEqualTo(recipientDto);
         assertThat(result.getOriginAddress()).isEqualTo(originResponse);
         assertThat(result.getDestinationAddress()).isEqualTo(destinationResponse);
         assertThat(result.getCreatedAt()).isEqualTo(cardDelivery.getCreatedAt());
-    }
-
-    @Test
-    @DisplayName("Should map RecipientDto to Recipient entity")
-    void shouldMapRecipientDtoToEntity() {
-        RecipientDto dto = DeliveryTestDataFactory.defaultRecipientDto();
-
-        Recipient result = deliveryMapper.toRecipientEntity(dto);
-
-        assertThat(result.getUserId()).isEqualTo(USER_ID);
-        assertThat(result.getContactPhone()).isEqualTo(dto.getContactPhone());
-        assertThat(result.getOfficeId()).isEqualTo(dto.getOfficeId());
-        assertThat(result.getPersonType()).isEqualTo(PersonType.PHYSICAL);
-        assertThat(result.getFullName().getFirstName()).isEqualTo("Ivan");
-        assertThat(result.getFullName().getLastName()).isEqualTo("Petrov");
-        assertThat(result.getFullName().getMiddleName()).isEqualTo("Sergeevich");
-    }
-
-    @Test
-    @DisplayName("Should map Recipient entity to RecipientDto")
-    void shouldMapRecipientEntityToDto() {
-        RecipientDto result = deliveryMapper.toRecipientDto(recipient);
-
-        assertThat(result.getUserId()).isEqualTo(USER_ID);
-        assertThat(result.getContactPhone()).isEqualTo(recipient.getContactPhone());
-        assertThat(result.getOfficeId()).isEqualTo(recipient.getOfficeId());
-        assertThat(result.getPersonType()).isEqualTo(PersonType.PHYSICAL);
-        assertThat(result.getFullName().getFirstName()).isEqualTo("Ivan");
-    }
-
-    @Test
-    @DisplayName("Should map FullNameDto to FullName entity")
-    void shouldMapFullNameDtoToEntity() {
-        FullNameDto dto = DeliveryTestDataFactory.defaultFullNameDto();
-
-        FullName result = deliveryMapper.toFullNameEntity(dto);
-
-        assertThat(result.getFirstName()).isEqualTo("Ivan");
-        assertThat(result.getLastName()).isEqualTo("Petrov");
-        assertThat(result.getMiddleName()).isEqualTo("Sergeevich");
-    }
-
-    @Test
-    @DisplayName("Should map FullName entity to FullNameDto")
-    void shouldMapFullNameEntityToDto() {
-        FullName entity = DeliveryTestDataFactory.defaultFullName();
-
-        FullNameDto result = deliveryMapper.toFullNameDto(entity);
-
-        assertThat(result.getFirstName()).isEqualTo("Ivan");
-        assertThat(result.getLastName()).isEqualTo("Petrov");
-        assertThat(result.getMiddleName()).isEqualTo("Sergeevich");
     }
 
     @Test
@@ -171,8 +119,9 @@ class DeliveryMapperTest {
         when(addressMapper.fromAddress(cardDelivery.getDestinationAddress())).thenReturn(
                 new AddressResponse(false, null, null, null, null, "a", "z", "c")
         );
+        when(recipientMapper.toDto(cardDelivery.getRecipient())).thenReturn(recipientDto);
 
-        DeliveryResponse result = deliveryMapper.toResponse(cardDelivery, recipientDto);
+        DeliveryResponse result = deliveryMapper.toResponse(cardDelivery);
 
         assertThat(result.getCourierId()).isEqualTo(DeliveryTestDataFactory.COURIER_ID);
         assertThat(result.getCourierContactPhone()).isEqualTo(DeliveryTestDataFactory.COURIER_CONTACT_PHONE);
