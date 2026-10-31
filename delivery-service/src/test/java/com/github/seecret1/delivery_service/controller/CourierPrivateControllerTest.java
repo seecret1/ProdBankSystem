@@ -1,5 +1,6 @@
 package com.github.seecret1.delivery_service.controller;
 
+import com.github.seecret1.delivery_service.controller.privates.CourierPrivateController;
 import com.github.seecret1.delivery_service.dto.CourierDto;
 import com.github.seecret1.delivery_service.service.CourierService;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
@@ -27,13 +28,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(CourierController.class)
+@WebMvcTest(CourierPrivateController.class)
 @AutoConfigureMockMvc(addFilters = false)
 @DisplayName("CourierController Web Tests")
-class CourierControllerTest {
+class CourierPrivateControllerTest {
 
     private static final String ADMIN_USERNAME = "admin@example.com";
 
@@ -55,7 +57,7 @@ class CourierControllerTest {
 
         when(courierService.create(dto)).thenReturn(dto);
 
-        mockMvc.perform(post("/api/v1/couriers")
+        mockMvc.perform(post("/api/v1/private/couriers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -73,7 +75,7 @@ class CourierControllerTest {
     @Test
     @DisplayName("Should return 400 when courier body is invalid")
     void shouldReturnBadRequestWhenBodyInvalid() throws Exception {
-        mockMvc.perform(post("/api/v1/couriers")
+        mockMvc.perform(post("/api/v1/private/couriers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -91,7 +93,7 @@ class CourierControllerTest {
 
         when(courierService.findAll()).thenReturn(List.of(dto));
 
-        mockMvc.perform(get("/api/v1/couriers"))
+        mockMvc.perform(get("/api/v1/private/couriers"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].userId").value(COURIER_USER_ID));
     }
@@ -103,9 +105,44 @@ class CourierControllerTest {
 
         when(courierService.findAvailable()).thenReturn(dto);
 
-        mockMvc.perform(get("/api/v1/couriers/available"))
+        mockMvc.perform(get("/api/v1/private/couriers/available"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").value(COURIER_USER_ID));
+    }
+
+    @Test
+    @DisplayName("Should return courier by id")
+    void shouldFindById() throws Exception {
+        CourierDto dto = DeliveryTestDataFactory.defaultCourierDto();
+        when(courierService.findById(COURIER_ID)).thenReturn(dto);
+
+        mockMvc.perform(get("/api/v1/private/couriers/{courierId}", COURIER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value(COURIER_USER_ID));
+
+        verify(courierService).findById(COURIER_ID);
+    }
+
+    @Test
+    @DisplayName("Should update courier")
+    void shouldUpdateCourier() throws Exception {
+        CourierDto dto = DeliveryTestDataFactory.defaultCourierDto();
+        when(courierService.update(COURIER_ID, dto)).thenReturn(dto);
+
+        mockMvc.perform(put("/api/v1/private/couriers/{courierId}", COURIER_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "userId": "%s",
+                                  "fullName": {"firstName": "Ivan", "lastName": "Petrov", "middleName": "Sergeevich"},
+                                  "busy": false,
+                                  "contactPhone": "+79998887766"
+                                }
+                                """.formatted(COURIER_USER_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value(COURIER_USER_ID));
+
+        verify(courierService).update(COURIER_ID, dto);
     }
 
     @Test
@@ -115,7 +152,7 @@ class CourierControllerTest {
 
         when(courierService.setBusy(COURIER_ID, true)).thenReturn(dto);
 
-        mockMvc.perform(patch("/api/v1/couriers/{courierId}/availability", COURIER_ID)
+        mockMvc.perform(patch("/api/v1/private/couriers/{courierId}/availability", COURIER_ID)
                         .param("busy", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").value(COURIER_USER_ID));
@@ -139,7 +176,7 @@ class CourierControllerTest {
         );
         doNothing().when(courierService).delete(COURIER_ID, ADMIN_USERNAME);
 
-        mockMvc.perform(delete("/api/v1/couriers/{courierId}", COURIER_ID))
+        mockMvc.perform(delete("/api/v1/private/couriers/{courierId}", COURIER_ID))
                 .andExpect(status().isNoContent());
 
         verify(courierService).delete(COURIER_ID, ADMIN_USERNAME);

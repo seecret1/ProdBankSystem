@@ -1,6 +1,7 @@
 package com.github.seecret1.delivery_service.service.impl;
 
 import com.github.seecret1.delivery_service.dto.BaseMessage;
+import com.github.seecret1.delivery_service.dto.DeliveryResponse;
 import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
 import com.github.seecret1.delivery_service.entity.CardDelivery;
 import com.github.seecret1.delivery_service.entity.Recipient;
@@ -14,6 +15,7 @@ import com.github.seecret1.delivery_service.service.processed.AddressProcessed;
 import com.github.seecret1.delivery_service.service.processed.RecipientProcessed;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
 import jakarta.validation.ValidationException;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -316,5 +318,34 @@ class DeliveryServiceImplTest {
                 .hasMessageContaining("Phone must not be blank");
 
         verify(deliveryRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldReturnDeliveryTrackingByOrderId() {
+        String orderId = orderDto.getOrderId();
+        DeliveryResponse response = DeliveryResponse.builder()
+                .deliveryId(cardDelivery.getId())
+                .orderId(orderId)
+                .status(cardDelivery.getStatus())
+                .build();
+        when(deliveryRepository.findFirstByOrderIdAndDeletedFalse(orderId))
+                .thenReturn(java.util.Optional.of(cardDelivery));
+        when(deliveryMapper.toResponse(cardDelivery)).thenReturn(response);
+
+        DeliveryResponse result = deliveryService.track(orderId);
+
+        assertThat(result).isSameAs(response);
+        verify(deliveryMapper).toResponse(cardDelivery);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenTrackingDeliveryDoesNotExist() {
+        String orderId = "missing-order";
+        when(deliveryRepository.findFirstByOrderIdAndDeletedFalse(orderId))
+                .thenReturn(java.util.Optional.empty());
+
+        assertThatThrownBy(() -> deliveryService.track(orderId))
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessageContaining(orderId);
     }
 }

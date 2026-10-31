@@ -1,5 +1,6 @@
 package com.github.seecret1.delivery_service.controller;
 
+import com.github.seecret1.delivery_service.controller.privates.CourierPrivateController;
 import com.github.seecret1.delivery_service.exception.handler.GlobalExceptionHandler;
 import com.github.seecret1.delivery_service.mapper.CourierMapper;
 import com.github.seecret1.delivery_service.repository.CourierRepository;
@@ -15,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CourierAvailabilityHttpTest {
     private final CourierRepository repository = mock(CourierRepository.class);
     private final CourierMapper mapper = mock(CourierMapper.class);
-    private final CourierController controller = new CourierController(new CourierServiceImpl(repository, mapper));
+    private final CourierPrivateController controller = new CourierPrivateController(new CourierServiceImpl(repository, mapper));
 
     @Test
     void noFreeCourierReturns503WithRetryExplanation() throws Exception {

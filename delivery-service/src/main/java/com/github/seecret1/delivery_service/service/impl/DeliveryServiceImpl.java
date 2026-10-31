@@ -1,15 +1,15 @@
 package com.github.seecret1.delivery_service.service.impl;
 
 import com.github.seecret1.delivery_service.dto.BaseMessage;
+import com.github.seecret1.delivery_service.dto.DeliveryResponse;
 import com.github.seecret1.delivery_service.dto.address.AddressPair;
 import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
 import com.github.seecret1.delivery_service.entity.CardDelivery;
 import com.github.seecret1.delivery_service.entity.Courier;
+import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
 import com.github.seecret1.delivery_service.entity.enums.OrderStatus;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
 import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
-import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
-import java.util.Objects;
 import com.github.seecret1.delivery_service.mapper.DeliveryMapper;
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
@@ -17,10 +17,13 @@ import com.github.seecret1.delivery_service.service.DeliveryService;
 import com.github.seecret1.delivery_service.service.processed.AddressProcessed;
 import com.github.seecret1.delivery_service.service.processed.RecipientProcessed;
 import com.github.seecret1.delivery_service.utils.PhoneUtils;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -75,6 +78,16 @@ public class DeliveryServiceImpl implements DeliveryService {
             log.error("Error create delivery: {}", e.getMessage());
             throw e;
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DeliveryResponse track(String orderId) {
+        CardDelivery delivery = deliveryRepository.findFirstByOrderIdAndDeletedFalse(orderId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Delivery for order %s not found".formatted(orderId)
+                ));
+        return deliveryMapper.toResponse(delivery);
     }
 
     private void assignCourier(CardDelivery delivery) {

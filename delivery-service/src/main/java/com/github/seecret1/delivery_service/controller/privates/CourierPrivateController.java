@@ -1,4 +1,4 @@
-package com.github.seecret1.delivery_service.controller;
+package com.github.seecret1.delivery_service.controller.privates;
 
 import com.github.seecret1.delivery_service.dto.CourierDto;
 import com.github.seecret1.delivery_service.service.CourierService;
@@ -18,7 +18,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/private/couriers")
 @RequiredArgsConstructor
-public class CourierController {
+public class CourierPrivateController {
 
     private final CourierService courierService;
 
@@ -32,18 +32,34 @@ public class CourierController {
                 .body(courierService.create(dto));
     }
 
-    @PatchMapping("/busy/{id}")
-    @PreAuthorize("hasRole('ROLE_USER')")
-    public ResponseEntity<CourierDto> closeBusy(
-            @PathVariable String id
-    ) {
-        return ResponseEntity.ok(courierService.setBusy(id, false));
-    }
-
     @GetMapping
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_MANAGER')")
     public ResponseEntity<List<CourierDto>> findAll() {
         return ResponseEntity.ok(courierService.findAll());
+    }
+
+    @GetMapping("/{courierId}")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_MANAGER')")
+    public ResponseEntity<CourierDto> findById(@PathVariable String courierId) {
+        return ResponseEntity.ok(courierService.findById(courierId));
+    }
+
+    @PutMapping("/{courierId}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    public ResponseEntity<CourierDto> update(
+            @PathVariable String courierId,
+            @Valid @RequestBody CourierDto dto
+    ) {
+        return ResponseEntity.ok(courierService.update(courierId, dto));
+    }
+
+    @PatchMapping("/{courierId}/availability")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_MANAGER')")
+    public ResponseEntity<CourierDto> setAvailability(
+            @PathVariable String courierId,
+            @RequestParam boolean busy
+    ) {
+        return ResponseEntity.ok(courierService.setBusy(courierId, busy));
     }
 
     @GetMapping("/available")

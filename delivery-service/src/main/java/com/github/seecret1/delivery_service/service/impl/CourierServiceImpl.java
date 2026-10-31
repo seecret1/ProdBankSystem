@@ -2,6 +2,7 @@ package com.github.seecret1.delivery_service.service.impl;
 
 import com.github.seecret1.delivery_service.dto.CourierDto;
 import com.github.seecret1.delivery_service.entity.Courier;
+import com.github.seecret1.delivery_service.entity.FullName;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
 import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
 import com.github.seecret1.delivery_service.mapper.CourierMapper;
@@ -53,6 +54,34 @@ public class CourierServiceImpl implements CourierService {
 
     @Override
     @Transactional(readOnly = true)
+    public CourierDto findById(String courierId) {
+        return courierMapper.toDto(findActive(courierId));
+    }
+
+    @Override
+    @Transactional
+    public CourierDto update(String courierId, CourierDto dto) {
+        Courier courier = findActive(courierId);
+        if (!courier.getUserId().equals(dto.userId())) {
+            existsByUserId(dto.userId());
+        }
+        courier.setUserId(dto.userId());
+        courier.setFullName(FullName.builder()
+                .firstName(dto.fullName().getFirstName())
+                .lastName(dto.fullName().getLastName())
+                .middleName(dto.fullName().getMiddleName())
+                .build());
+        courier.setContactPhone(dto.contactPhone());
+        if (dto.busy() != null) {
+            courier.setBusy(dto.busy());
+        }
+        log.info("Courier {} updated", courierId);
+        courierRepository.save(courier);
+        return courierMapper.toDto(courier);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public CourierDto findAvailable() {
         return courierRepository.findFirst()
                 .map(courierMapper::toDto)
@@ -66,6 +95,7 @@ public class CourierServiceImpl implements CourierService {
                 .orElseThrow(NotActiveCouriers::new);
         courier.setBusy(true);
         courier.setLastAssignedAt(Instant.now());
+        courierRepository.save(courier);
         return courier;
     }
 
@@ -75,8 +105,18 @@ public class CourierServiceImpl implements CourierService {
         Courier courier = findActive(courierId);
         courier.setBusy(busy);
         if (busy) courier.setLastAssignedAt(Instant.now());
+        courierRepository.save(courier);
         log.info("Courier {} marked busy={}", courierId, busy);
         return courierMapper.toDto(courier);
+    }
+
+    @Override
+    @Transactional
+    public void setBusy(Courier courier) {
+        courier.setBusy(false);
+        courier.setLastAssignedAt(Instant.now());
+        courierRepository.save(courier);
+        log.info("Courier {} marked busy=false", courier.getId());
     }
 
     @Override
@@ -84,6 +124,7 @@ public class CourierServiceImpl implements CourierService {
     public void release(Courier courier) {
         courier.setBusy(false);
         log.info("Courier {} released", courier.getId());
+        courierRepository.save(courier);
     }
 
     @Override

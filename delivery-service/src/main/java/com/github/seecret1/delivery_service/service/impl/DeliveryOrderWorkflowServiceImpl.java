@@ -60,11 +60,11 @@ public class DeliveryOrderWorkflowServiceImpl implements DeliveryOrderWorkflowSe
                             Duration.between(orderDelivery.getPickupDate(), deliveredAt).toString()
                     );
                 }
-                releaseCourier(orderDelivery);
+                courierService.setBusy(orderDelivery.getCourier());
             }
             case FAILED, CANCELLED -> releaseCourier(orderDelivery);
             case PICKING_UP, IN_TRANSIT -> {
-                // Status update is sufficient for these transitions.
+                //TODO: добавить логику если потребуется
             }
             default -> throw new DeliveryStatusException("Invalid status: " + status);
         }

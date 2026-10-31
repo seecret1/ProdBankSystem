@@ -13,11 +13,17 @@ public interface CourierService {
 
     List<CourierDto> findAll();
 
+    CourierDto findById(String courierId);
+
+    CourierDto update(String courierId, CourierDto dto);
+
     CourierDto findAvailable();
 
     Courier assignFirstAvailable();
 
     CourierDto setBusy(String courierId, boolean busy);
+
+    void setBusy(Courier courier);
 
     void release(Courier courier);
 

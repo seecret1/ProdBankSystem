@@ -1,4 +1,4 @@
-package com.github.seecret1.delivery_service.controller;
+package com.github.seecret1.delivery_service.controller.privates;
 
 import com.github.seecret1.delivery_service.aop.CourierOnly;
 import com.github.seecret1.delivery_service.dto.DeliveryResponse;

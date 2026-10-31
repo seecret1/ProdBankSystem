@@ -47,6 +47,8 @@ public class DeliveryMapper {
     public DeliveryResponse toResponse(CardDelivery cardDelivery, RecipientDto recipient) {
         Courier courier = cardDelivery.getCourier();
         return DeliveryResponse.builder()
+                .deliveryId(cardDelivery.getId())
+                .orderId(cardDelivery.getOrderId())
                 .status(cardDelivery.getStatus())
                 .courierId(courier != null ? courier.getId() : null)
                 .recipient(recipient)
@@ -54,12 +56,18 @@ public class DeliveryMapper {
                 .originAddress(addressMapper.fromAddress(cardDelivery.getOriginAddress()))
                 .destinationAddress(addressMapper.fromAddress(cardDelivery.getDestinationAddress()))
                 .createdAt(cardDelivery.getCreatedAt())
+                .updatedAt(cardDelivery.getUpdatedAt())
+                .plannedDeliveryTime(cardDelivery.getPlannedDeliveryTime())
+                .pickupDate(cardDelivery.getPickupDate())
+                .deliveredAt(cardDelivery.getDeliveredAt())
                 .build();
     }
 
     public DeliveryResponse toResponse(CardDelivery cardDelivery) {
         Courier courier = cardDelivery.getCourier();
         return DeliveryResponse.builder()
+                .deliveryId(cardDelivery.getId())
+                .orderId(cardDelivery.getOrderId())
                 .status(cardDelivery.getStatus())
                 .courierId(courier != null ? courier.getId() : null)
                 .recipient(recipientMapper.toDto(cardDelivery.getRecipient()))
@@ -67,6 +75,10 @@ public class DeliveryMapper {
                 .originAddress(addressMapper.fromAddress(cardDelivery.getOriginAddress()))
                 .destinationAddress(addressMapper.fromAddress(cardDelivery.getDestinationAddress()))
                 .createdAt(cardDelivery.getCreatedAt())
+                .updatedAt(cardDelivery.getUpdatedAt())
+                .plannedDeliveryTime(cardDelivery.getPlannedDeliveryTime())
+                .pickupDate(cardDelivery.getPickupDate())
+                .deliveredAt(cardDelivery.getDeliveredAt())
                 .build();
     }
 
