@@ -18,8 +18,8 @@ public class DeliveryOwnerAccessAspect {
 
     private final DeliveryRepository deliveryRepository;
 
-    @Before("@annotation(com.github.seecret1.delivery_service.aop.DeliveryOwnerOnly)")
-    public void checkOwnership(JoinPoint joinPoint) {
+    @Before("@annotation(deliveryOwnerOnly)")
+    public void checkOwnership(JoinPoint joinPoint, DeliveryOwnerOnly deliveryOwnerOnly) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
             throw new AccessDeniedException("Authenticated user is required");

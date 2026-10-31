@@ -33,6 +33,9 @@ class DeliveryOwnerAccessAspectTest {
     @Mock
     private JoinPoint joinPoint;
 
+    @Mock
+    private DeliveryOwnerOnly deliveryOwnerOnly;
+
     @InjectMocks
     private DeliveryOwnerAccessAspect aspect;
 
@@ -48,7 +51,7 @@ class DeliveryOwnerAccessAspectTest {
         when(deliveryRepository.existsByOrderIdAndRecipientUserIdAndDeletedFalse(ORDER_ID, USER_ID))
                 .thenReturn(true);
 
-        assertThatNoException().isThrownBy(() -> aspect.checkOwnership(joinPoint));
+        assertThatNoException().isThrownBy(() -> aspect.checkOwnership(joinPoint, deliveryOwnerOnly));
 
         verify(deliveryRepository)
                 .existsByOrderIdAndRecipientUserIdAndDeletedFalse(ORDER_ID, USER_ID);
@@ -61,14 +64,14 @@ class DeliveryOwnerAccessAspectTest {
         when(deliveryRepository.existsByOrderIdAndRecipientUserIdAndDeletedFalse(ORDER_ID, USER_ID))
                 .thenReturn(false);
 
-        assertThatThrownBy(() -> aspect.checkOwnership(joinPoint))
+        assertThatThrownBy(() -> aspect.checkOwnership(joinPoint, deliveryOwnerOnly))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessage("Delivery does not belong to authenticated user");
     }
 
     @Test
     void rejectsMissingAuthentication() {
-        assertThatThrownBy(() -> aspect.checkOwnership(joinPoint))
+        assertThatThrownBy(() -> aspect.checkOwnership(joinPoint, deliveryOwnerOnly))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessage("Authenticated user is required");
 
