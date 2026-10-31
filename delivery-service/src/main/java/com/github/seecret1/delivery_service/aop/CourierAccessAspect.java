@@ -21,10 +21,7 @@ public class CourierAccessAspect {
 
     private final DeliveryRepository deliveryRepository;
 
-    @Before("""
-            @within(courierOnly)
-            || @annotation(courierOnly)
-            """)
+    @Before("@within(courierOnly) || @annotation(courierOnly)")
     public void checkCourierAccess(JoinPoint joinPoint, CourierOnly courierOnly) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
