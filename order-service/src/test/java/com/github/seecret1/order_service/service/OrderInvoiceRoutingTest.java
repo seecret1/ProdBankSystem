@@ -2,13 +2,13 @@ package com.github.seecret1.order_service.service;
 
 import com.github.seecret1.order_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.order_service.dto.BaseMessage;
-import com.github.seecret1.order_service.dto.invoice.OrderInvoiceDto;
 import com.github.seecret1.order_service.entity.OrderCredit;
 import com.github.seecret1.order_service.entity.OrderCard;
 import com.github.seecret1.order_service.entity.enums.*;
 import com.github.seecret1.order_service.kafka.producer.*;
 import com.github.seecret1.order_service.mapper.*;
 import com.github.seecret1.order_service.repository.*;
+import com.github.seecret1.order_service.service.impl.AddressServiceImpl;
 import com.github.seecret1.order_service.service.impl.OrderBaseMessageServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -27,7 +27,7 @@ class OrderInvoiceRoutingTest {
     private final OrderCreditRepository credits = mock(OrderCreditRepository.class);
     private final KafkaProperties properties = new KafkaProperties();
     private final OrderBaseMessageServiceImpl service = new OrderBaseMessageServiceImpl(cardInner, creditInner, responses,
-            properties, orders, cards, credits, new OrderCardManualMapper(mock(AddressManualMapper.class), mock(AddressService.class)), new OrderCreditManualMapper());
+            properties, orders, cards, credits, new OrderCardManualMapper(mock(AddressManualMapper.class), mock(AddressServiceImpl.class)), new OrderCreditManualMapper());
 
     private OrderCredit credit() {
         var credit = OrderCredit.builder().id("order").traceId("trace").userId("user")

@@ -42,7 +42,7 @@ public record CardRequest (
     @AssertTrue(message = "Delivery request must be set for courier delivery and personal cards")
     public boolean isDeliveryRequestValid() {
         boolean deliveryRequired = receivingMethod == CardReceivingMethod.DELIVERY_COURIER
-                || type == CardType.DEBIT_PERSONAL;
+                || receivingMethod == CardReceivingMethod.OFFICE;
         return !deliveryRequired || cardDeliveryRequest != null;
     }
 }

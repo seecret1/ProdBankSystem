@@ -6,7 +6,7 @@ import com.github.seecret1.cardservice.aop.CardResource;
 import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
 import com.github.seecret1.cardservice.entity.enums.CardAction;
 import com.github.seecret1.cardservice.kafka.CardActionMessaging;
-import com.github.seecret1.cardservice.service.CardActionService;
+import com.github.seecret1.cardservice.service.impl.CardActionServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
 public class CardActionController {
 
-    private final CardActionService actions;
+    private final CardActionServiceImpl actions;
 
     private final CardActionMessaging messaging;
 
@@ -50,6 +50,6 @@ public class CardActionController {
     public OrderUpdateCardDto get(
             @PathVariable String id
     ) {
-        return actions.get(id);
+        return actions.findById(id);
     }
 }

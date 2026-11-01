@@ -5,6 +5,7 @@ import com.github.seecret1.cardservice.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.cardservice.config.kafka.properties.RetryProperties;
 import com.github.seecret1.cardservice.dto.order.message.OrderCardDto;
 import com.github.seecret1.cardservice.dto.order.message.BaseMessage;
+import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -12,12 +13,15 @@ import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
+import org.apache.kafka.common.TopicPartition;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.*;
+import org.springframework.kafka.core.KafkaAdmin.NewTopics;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
@@ -46,29 +50,29 @@ public class KafkaConfig {
     private final ObjectMapper objectMapper;
 
     @Bean
-    public KafkaTemplate<String, com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto> cardActionKafkaTemplate() {
+    public KafkaTemplate<String, OrderUpdateCardDto> cardActionKafkaTemplate() {
         return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(getBaseProducerConfig(),
                 new StringSerializer(), new JsonSerializer<>(objectMapper)));
     }
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto>
+    public ConcurrentKafkaListenerContainerFactory<String, OrderUpdateCardDto>
             cardActionKafkaListenerContainerFactory() {
-        var factory = new ConcurrentKafkaListenerContainerFactory<String, com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto>();
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, OrderUpdateCardDto>();
         var config = getBaseConsumerConfig(kafkaProperties.getGroupId());
         config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
         factory.setConsumerFactory(getDefaultKafkaConsumerFactory(config,
-                com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto.class));
+                OrderUpdateCardDto.class));
         factory.setCommonErrorHandler(new DefaultErrorHandler(new FixedBackOff(5000L, FixedBackOff.UNLIMITED_ATTEMPTS)));
         return factory;
     }
 
     @Bean
-    public org.springframework.kafka.core.KafkaAdmin.NewTopics cardActionTopics(
-            @org.springframework.beans.factory.annotation.Value("${app.kafka.orders-update-card:orders-update-card}") String requests,
-            @org.springframework.beans.factory.annotation.Value("${app.kafka.card-action-results:card-action-results}") String results,
-            @org.springframework.beans.factory.annotation.Value("${app.kafka.card-action-completed:card-action-completed}") String completed) {
-        return new org.springframework.kafka.core.KafkaAdmin.NewTopics(
+    public NewTopics cardActionTopics(
+            @Value("${app.kafka.orders-update-card:orders-update-card}") String requests,
+            @Value("${app.kafka.card-action-results:card-action-results}") String results,
+            @Value("${app.kafka.card-action-completed:card-action-completed}") String completed) {
+        return new NewTopics(
                 TopicBuilder.name(requests).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build(),
                 TopicBuilder.name(results).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build(),
                 TopicBuilder.name(completed).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build());
@@ -189,7 +193,7 @@ public class KafkaConfig {
 
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 orderCardKafkaTemplate,
-                (record, exception) -> new org.apache.kafka.common.TopicPartition(
+                (record, exception) -> new TopicPartition(
                         kafkaProperties.getRetryTopic(),
                         record.partition()
                 )
@@ -215,7 +219,7 @@ public class KafkaConfig {
 
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 orderCardKafkaTemplate,
-                (record, exception) -> new org.apache.kafka.common.TopicPartition(
+                (record, exception) -> new TopicPartition(
                         kafkaProperties.getDltTopic(),
                         record.partition()
                 )

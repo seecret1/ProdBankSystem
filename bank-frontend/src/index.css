@@ -1463,6 +1463,23 @@ a:hover {
 .card-details-list dt { font-weight: 500; }
 .card-details-list dd { margin: 0; }
 .card-number { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.office-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem; }
+.office-option {
+  display: grid;
+  gap: .25rem;
+  padding: 1rem;
+  border: 1px solid var(--grey-mid);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, .03);
+  color: inherit;
+  text-align: left;
+  transition: border-color .2s ease, background-color .2s ease, transform .2s ease;
+}
+.office-option:hover { transform: translateY(-2px); border-color: #a3a3a3; }
+.office-option.is-selected { border-color: #eeeeee; background: rgba(255, 255, 255, .1); }
+.office-option span, .office-option small { color: var(--muted-color, #a3a3a3); }
+.office-address-match { padding: 0 .1em; border-radius: .2rem; background: #eeeeee; color: #111111; }
+.office-pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; }
 @media (max-width: 575px) {
   .cards-heading { flex-direction: column; align-items: stretch !important; }
   .cards-heading > .d-flex { justify-content: space-between; }

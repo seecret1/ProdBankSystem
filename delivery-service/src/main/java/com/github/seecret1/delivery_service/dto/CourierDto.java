@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 
 public record CourierDto(
 
+        String id,
+
         @NotBlank
         String userId,
 
@@ -18,4 +20,13 @@ public record CourierDto(
 
         @NotBlank
         String contactPhone
-) { }
+) {
+    public CourierDto(
+            String userId,
+            FullNameDto fullName,
+            Boolean busy,
+            String contactPhone
+    ) {
+        this(null, userId, fullName, busy, contactPhone);
+    }
+}

@@ -4,6 +4,7 @@ import com.github.seecret1.cardservice.client.UserServiceClient;
 import com.github.seecret1.cardservice.dto.request.CardRequest;
 import com.github.seecret1.cardservice.dto.response.CardResponse;
 import com.github.seecret1.cardservice.entity.Card;
+import com.github.seecret1.cardservice.entity.enums.CardActionStatus;
 import com.github.seecret1.cardservice.entity.enums.CardStatus;
 import com.github.seecret1.cardservice.entity.enums.CardType;
 import com.github.seecret1.cardservice.exception.*;
@@ -11,9 +12,10 @@ import com.github.seecret1.cardservice.kafka.producer.OrderKafkaProducerService;
 import com.github.seecret1.cardservice.mapper.CardMapper;
 import com.github.seecret1.cardservice.model.CardFilterModel;
 import com.github.seecret1.cardservice.repository.CardRepository;
+import com.github.seecret1.cardservice.repository.CardActionRequestRepository;
 import com.github.seecret1.cardservice.repository.specification.CardSpecification;
 import com.github.seecret1.cardservice.service.CardService;
-import com.github.seecret1.cardservice.service.CardNumberGenerator;
+import com.github.seecret1.cardservice.utils.CardNumberGenerator;
 import com.github.seecret1.cardservice.utils.CardHashUtils;
 import com.github.seecret1.cardservice.utils.CardMaskUtils;
 import com.github.seecret1.cardservice.utils.CardValidateUtils;
@@ -48,7 +50,7 @@ public class CardServiceImpl implements CardService {
 
     private final CardNumberGenerator cardNumberGenerator;
 
-    private final com.github.seecret1.cardservice.repository.CardActionRequestRepository cardActionRequests;
+    private final CardActionRequestRepository cardActionRequests;
 
     @Override
     @Transactional(readOnly = true)
@@ -257,9 +259,9 @@ public class CardServiceImpl implements CardService {
     @CachePut(value = "${app.cache.cache-names.cardById}", key = "#id")
     public CardResponse updateStatus(String id, CardStatus status) {
         if (status == CardStatus.BLOCKED || status == CardStatus.FREEZE) {
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.BAD_REQUEST,
-                    "Use invoice-service to block or freeze the account");
+            throw new CardStatusUpdateException(
+                    "Use invoice-service to block or freeze the account"
+            );
         }
         log.info("Update status for card: {}", id);
 
@@ -366,9 +368,11 @@ public class CardServiceImpl implements CardService {
 
     private void checkNoPendingAction(String cardId) {
         if (cardActionRequests.existsByCardIdAndStatus(
-                cardId, com.github.seecret1.cardservice.entity.enums.CardActionStatus.PENDING)) {
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.CONFLICT, "Card action is in progress");
+                cardId, CardActionStatus.PENDING)
+        ) {
+            throw new CardActionConflictException(
+                    "Card action is in progress"
+            );
         }
     }
 

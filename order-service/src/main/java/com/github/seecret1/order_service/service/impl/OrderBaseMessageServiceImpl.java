@@ -131,7 +131,7 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
         if (message.getTraceId().equals(order.getTraceId())) {
             if (order.getStatus() == OrderStatus.REJECTED || order.getStatus() == OrderStatus.ERROR) return;
             if (order.requiresDelivery() && (order.getOrderDelivery() == null
-                    || !"ASSIGNED".equals(order.getOrderDelivery().getResultStatus()))) {
+                    || !"SUCCESS".equals(order.getOrderDelivery().getResultStatus()))) {
                 throw new IllegalStateException("Invoice response arrived before courier assignment");
             }
             order.setStatus(message.getStatus());

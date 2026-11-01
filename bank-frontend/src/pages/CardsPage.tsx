@@ -2,11 +2,12 @@ import { Plus, RefreshCw, X } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { createCard, fetchYourCards } from '../api/cards'
 import { getApiErrorMessage } from '../api/client'
+import { fetchOfficesByCity } from '../api/offices'
 import BankCardView from '../components/BankCardView'
 import CustomSelect from '../components/CustomSelect'
 import DateTimePicker from '../components/DateTimePicker'
 
-import type { AddressRequest, BankCard, CardCreateRequest } from '../types/bank'
+import type { AddressRequest, BankCard, CardCreateRequest, OfficeOption } from '../types/bank'
 
 function deliveryDateOffset(days: number) {
   const date = new Date()
@@ -46,9 +47,26 @@ export default function CardsPage() {
   const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState<CardCreateRequest>(initialForm)
   const [delivery, setDelivery] = useState<DeliveryForm>(initialDelivery)
+  const [cityQuery, setCityQuery] = useState('')
+  const [addressQuery, setAddressQuery] = useState('')
+  const [offices, setOffices] = useState<OfficeOption[]>([])
+  const [selectedOffice, setSelectedOffice] = useState<OfficeOption | null>(null)
+  const [officePage, setOfficePage] = useState(0)
+  const [officeTotalPages, setOfficeTotalPages] = useState(0)
+  const [officesLoading, setOfficesLoading] = useState(false)
+  const [officeError, setOfficeError] = useState('')
   const [filter, setFilter] = useState('ALL')
   const visibleCards = cards.filter((card) => filter === 'ALL' || card.status === filter || (filter === 'ACTIVE' && card.status === 'EXTENDED'))
-  const requiresDelivery = form.receivingMethod === 'DELIVERY_COURIER' || form.type === 'DEBIT_PERSONAL'
+  const requiresReceivingDetails = form.receivingMethod === 'DELIVERY_COURIER'
+    || form.receivingMethod === 'OFFICE'
+  const normalizedAddressQuery = addressQuery.trim().toLocaleLowerCase('ru-RU')
+  const displayedOffices = normalizedAddressQuery
+    ? [...offices].sort((left, right) => {
+        const leftMatches = left.address.address.toLocaleLowerCase('ru-RU').includes(normalizedAddressQuery)
+        const rightMatches = right.address.address.toLocaleLowerCase('ru-RU').includes(normalizedAddressQuery)
+        return Number(rightMatches) - Number(leftMatches)
+      })
+    : offices
 
   const loadCards = useCallback(async () => {
     setLoading(true)
@@ -81,15 +99,47 @@ export default function CardsPage() {
     }
   }, [])
 
+  useEffect(() => {
+    if (form.receivingMethod !== 'OFFICE' || cityQuery.trim().length < 2) {
+      return
+    }
+
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      void fetchOfficesByCity(cityQuery.trim(), officePage, controller.signal)
+        .then((page) => {
+          setOffices(page.data ?? [])
+          setOfficeTotalPages(page.totalPages)
+        })
+        .catch((requestError: unknown) => {
+          if (!controller.signal.aborted) {
+            setOfficeError(getApiErrorMessage(requestError, 'Не удалось загрузить офисы.'))
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setOfficesLoading(false)
+        })
+    }, 350)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [cityQuery, form.receivingMethod, officePage])
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    if (form.receivingMethod === 'OFFICE' && !selectedOffice) {
+      setError('Выберите офис для получения карты.')
+      return
+    }
     setSubmitting(true)
     setError('')
     setSuccess('')
     try {
       const card = await createCard({
         ...form,
-        cardDeliveryRequest: requiresDelivery
+        cardDeliveryRequest: requiresReceivingDetails
           ? {
               plannedDeliveryTime: new Date(delivery.plannedDeliveryTime).toISOString(),
               address: {
@@ -105,6 +155,11 @@ export default function CardsPage() {
       setHasLoaded(true)
       setForm(initialForm)
       setDelivery({ ...initialDelivery, plannedDeliveryTime: deliveryDateOffset(2) })
+      setCityQuery('')
+      setAddressQuery('')
+      setSelectedOffice(null)
+      setOffices([])
+      setOfficePage(0)
       setFilter('ALL')
       setShowForm(false)
       setSuccess('Заявка на выпуск карты создана. Статус обновится после обработки заказа.')
@@ -179,27 +234,104 @@ export default function CardsPage() {
                   { value: 'DIGITAL', label: 'Цифровая карта', disabled: form.type === 'DEBIT_PERSONAL' },
                   { value: 'OFFICE', label: 'В офисе' },
                   { value: 'DELIVERY_COURIER', label: 'Курьером' },
-                ]} onChange={(receivingMethod) => setForm({ ...form, receivingMethod })} />
+                ]} onChange={(receivingMethod) => {
+                  setForm({ ...form, receivingMethod })
+                  setCityQuery('')
+                  setAddressQuery('')
+                  setSelectedOffice(null)
+                  setOffices([])
+                  setOfficePage(0)
+                  setOfficeTotalPages(0)
+                  setOfficesLoading(false)
+                  setOfficeError('')
+                }} />
               </div>
-              {requiresDelivery && (
+              {requiresReceivingDetails && (
                 <>
-                  <div className="col-12"><div className="form-section-label">Данные доставки карты</div><p className="muted small mb-0">Если свободного курьера нет, заявка будет отклонена. Статус выпуска можно проверить в списке карт.</p></div>
-                  <div className="col-md-6">
-                    <label className="form-label" htmlFor="deliveryAddress">Адрес</label>
-                    <input id="deliveryAddress" className="form-control" value={delivery.address} onChange={(event) => setDelivery({ ...delivery, address: event.target.value })} required />
+                  <div className="col-12">
+                    <div className="form-section-label">
+                      {form.receivingMethod === 'OFFICE' ? 'Данные офиса' : 'Данные доставки карты'}
+                    </div>
+                    <p className="muted small mb-0">
+                      {form.receivingMethod === 'OFFICE'
+                        ? 'Сначала найдите город, затем выберите доступный офис.'
+                        : 'Если свободного курьера нет, заявка будет отклонена. Статус выпуска можно проверить в списке карт.'}
+                    </p>
                   </div>
-                  <div className="col-md-3">
-                    <label className="form-label" htmlFor="deliveryCity">Город</label>
-                    <input id="deliveryCity" className="form-control" value={delivery.city} onChange={(event) => setDelivery({ ...delivery, city: event.target.value })} required />
-                  </div>
-                  <div className="col-md-3">
-                    <label className="form-label" htmlFor="deliveryZip">Индекс</label>
-                    <input id="deliveryZip" className="form-control" value={delivery.zipCode} onChange={(event) => setDelivery({ ...delivery, zipCode: event.target.value })} required />
-                  </div>
-                  <div className="col-md-4">
-                    <label className="form-label" htmlFor="deliveryCountry">Код страны</label>
-                    <input id="deliveryCountry" className="form-control" minLength={3} maxLength={3} value={delivery.countryCode} onChange={(event) => setDelivery({ ...delivery, countryCode: event.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase() })} required />
-                  </div>
+                  {form.receivingMethod === 'OFFICE' ? (
+                    <>
+                      <div className="col-md-6">
+                        <label className="form-label" htmlFor="officeCity">Город</label>
+                        <input id="officeCity" className="form-control" autoComplete="off" value={cityQuery} placeholder="Начните вводить название города" onChange={(event) => {
+                          setCityQuery(event.target.value)
+                          setAddressQuery('')
+                          setSelectedOffice(null)
+                          setOfficePage(0)
+                          setOffices([])
+                          setOfficeTotalPages(0)
+                          setOfficesLoading(event.target.value.trim().length >= 2)
+                          setOfficeError('')
+                        }} required />
+                      </div>
+                      <div className="col-md-6">
+                        <label className="form-label" htmlFor="officeAddressSearch">Адрес на текущей странице</label>
+                        <input id="officeAddressSearch" className="form-control" value={addressQuery} placeholder="Например, Тверская" onChange={(event) => setAddressQuery(event.target.value)} disabled={offices.length === 0} />
+                      </div>
+                      <div className="col-12">
+                        {officeError && <div className="alert alert-danger py-2 mb-2">{officeError}</div>}
+                        {officesLoading ? (
+                          <div className="muted small">Загружаем доступные офисы…</div>
+                        ) : cityQuery.trim().length >= 2 && offices.length === 0 && !officeError ? (
+                          <div className="muted small">В указанном городе активных офисов не найдено.</div>
+                        ) : (
+                          <div className="office-options" role="radiogroup" aria-label="Доступные офисы">
+                            {displayedOffices.map((office) => (
+                              <button key={office.id} type="button" role="radio" aria-checked={selectedOffice?.id === office.id} className={`office-option ${selectedOffice?.id === office.id ? 'is-selected' : ''}`} onClick={() => {
+                                setSelectedOffice(office)
+                                setDelivery({
+                                  ...delivery,
+                                  address: office.address.address,
+                                  zipCode: office.address.zipCode,
+                                  city: office.address.city,
+                                  countryCode: office.address.countryCode,
+                                })
+                              }}>
+                                <strong>{office.name}</strong>
+                                <span><HighlightedText text={office.address.address} query={addressQuery} /></span>
+                                <small>{office.contactPhone}</small>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {officeTotalPages > 1 && (
+                          <div className="office-pagination mt-2">
+                            <button type="button" className="btn btn-ghost btn-sm" disabled={officePage === 0 || officesLoading} onClick={() => { setOfficesLoading(true); setOfficeError(''); setOfficePage((page) => page - 1) }}>Назад</button>
+                            <span className="muted small">Страница {officePage + 1} из {officeTotalPages}</span>
+                            <button type="button" className="btn btn-ghost btn-sm" disabled={officePage + 1 >= officeTotalPages || officesLoading} onClick={() => { setOfficesLoading(true); setOfficeError(''); setOfficePage((page) => page + 1) }}>Далее</button>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="col-md-6">
+                        <label className="form-label" htmlFor="deliveryAddress">Адрес доставки</label>
+                        <input id="deliveryAddress" className="form-control" value={delivery.address} onChange={(event) => setDelivery({ ...delivery, address: event.target.value })} required />
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label" htmlFor="deliveryCity">Город</label>
+                        <input id="deliveryCity" className="form-control" value={delivery.city} onChange={(event) => setDelivery({ ...delivery, city: event.target.value })} required />
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label" htmlFor="deliveryZip">Индекс</label>
+                        <input id="deliveryZip" className="form-control" value={delivery.zipCode} onChange={(event) => setDelivery({ ...delivery, zipCode: event.target.value })} required />
+                      </div>
+                      <div className="col-md-4">
+                        <label className="form-label" htmlFor="deliveryCountry">Код страны</label>
+                        <input id="deliveryCountry" className="form-control" minLength={3} maxLength={3} value={delivery.countryCode} onChange={(event) => setDelivery({ ...delivery, countryCode: event.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase() })} required />
+                      </div>
+                    </>
+                  )}
                   <div className="col-md-8">
                     <label className="form-label" htmlFor="deliveryTime">Желаемое время получения</label>
                     <DateTimePicker id="deliveryTime" min={deliveryDateOffset(1)} value={delivery.plannedDeliveryTime} onChange={(plannedDeliveryTime) => setDelivery({ ...delivery, plannedDeliveryTime })} required />
@@ -240,4 +372,21 @@ export default function CardsPage() {
 
 function CreditCardPlaceholder() {
   return <div className="brand-mark mx-auto">+</div>
+}
+
+function HighlightedText({ text, query }: { text: string; query: string }) {
+  const normalizedQuery = query.trim().toLocaleLowerCase('ru-RU')
+  if (!normalizedQuery) return text
+
+  const matchIndex = text.toLocaleLowerCase('ru-RU').indexOf(normalizedQuery)
+  if (matchIndex < 0) return text
+
+  const matchEnd = matchIndex + normalizedQuery.length
+  return (
+    <>
+      {text.slice(0, matchIndex)}
+      <mark className="office-address-match">{text.slice(matchIndex, matchEnd)}</mark>
+      {text.slice(matchEnd)}
+    </>
+  )
 }

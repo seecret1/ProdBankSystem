@@ -1,7 +1,9 @@
 package com.github.seecret1.delivery_service.kafka.consumer;
 
 import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
+import com.github.seecret1.delivery_service.kafka.producer.DeliveryKafkaProducerService;
 import com.github.seecret1.delivery_service.service.DeliveryService;
+import com.github.seecret1.delivery_service.service.processed.DeliveryProcessed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -13,9 +15,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class DeliveryOrderConsumer {
 
-    private final DeliveryService deliveryService;
+    private final DeliveryProcessed deliveryProcessed;
 
-    private final com.github.seecret1.delivery_service.kafka.producer.DeliveryKafkaProducerService producer;
+    private final DeliveryKafkaProducerService producer;
 
     @KafkaListener(
             topics = "${app.kafka.topic}",
@@ -31,7 +33,7 @@ public class DeliveryOrderConsumer {
         log.debug("Message details: partition={}, offset={}, timestamp={}", 
                 event.partition(), event.offset(), event.timestamp());
         try {
-            producer.sendWithWait(deliveryService.create(dto));
+            producer.sendWithWait(deliveryProcessed.process(dto));
             log.info("Order delivery processed successfully: traceId={}", dto.getTraceId());
         } catch (Exception ex) {
             log.error("Order delivery processing failed: traceId={}, sending to retry topic", dto.getTraceId(), ex);

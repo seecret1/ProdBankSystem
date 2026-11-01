@@ -4,6 +4,7 @@ import com.github.seecret1.delivery_service.dto.address.AddressPair;
 import com.github.seecret1.delivery_service.dto.address.AddressRequest;
 import com.github.seecret1.delivery_service.entity.Address;
 import com.github.seecret1.delivery_service.service.AddressService;
+import com.github.seecret1.delivery_service.service.processed.impl.AddressProcessedImpl;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,13 +21,13 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("AddressProcessed Unit Tests")
-class AddressProcessedTest {
+class AddressProcessedImplTest {
 
     @Mock
     private AddressService addressService;
 
     @InjectMocks
-    private AddressProcessed addressProcessed;
+    private AddressProcessedImpl addressProcessedImpl;
 
     private AddressRequest originRequest;
     private AddressRequest destinationRequest;
@@ -47,7 +48,7 @@ class AddressProcessedTest {
         when(addressService.findOrCreate(originRequest)).thenReturn(originAddress);
         when(addressService.findOrCreate(destinationRequest)).thenReturn(destinationAddress);
 
-        AddressPair result = addressProcessed.processOriginalAndDestinationAddresses(
+        AddressPair result = addressProcessedImpl.processOriginalAndDestinationAddresses(
                 originRequest, destinationRequest
         );
 
@@ -63,7 +64,7 @@ class AddressProcessedTest {
         when(addressService.findOrCreate(originRequest)).thenReturn(originAddress);
         when(addressService.findOrCreate(destinationRequest)).thenReturn(destinationAddress);
 
-        addressProcessed.processOriginalAndDestinationAddresses(originRequest, destinationRequest);
+        addressProcessedImpl.processOriginalAndDestinationAddresses(originRequest, destinationRequest);
 
         verify(addressService).findOrCreate(originRequest);
         verify(addressService).findOrCreate(destinationRequest);
@@ -74,7 +75,7 @@ class AddressProcessedTest {
     void shouldHandleSameAddressForOriginAndDestination() {
         when(addressService.findOrCreate(originRequest)).thenReturn(originAddress);
 
-        AddressPair result = addressProcessed.processOriginalAndDestinationAddresses(
+        AddressPair result = addressProcessedImpl.processOriginalAndDestinationAddresses(
                 originRequest, originRequest
         );
 

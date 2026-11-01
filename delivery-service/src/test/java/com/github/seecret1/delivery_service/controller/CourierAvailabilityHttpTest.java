@@ -1,5 +1,6 @@
 package com.github.seecret1.delivery_service.controller;
 
+import com.github.seecret1.delivery_service.controller.privates.CourierPrivateController;
 import com.github.seecret1.delivery_service.exception.handler.GlobalExceptionHandler;
 import com.github.seecret1.delivery_service.mapper.CourierMapper;
 import com.github.seecret1.delivery_service.repository.CourierRepository;
@@ -15,11 +16,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CourierAvailabilityHttpTest {
     private final CourierRepository repository = mock(CourierRepository.class);
     private final CourierMapper mapper = mock(CourierMapper.class);
-    private final CourierController controller = new CourierController(new CourierServiceImpl(repository, mapper));
+    private final CourierPrivateController controller = new CourierPrivateController(new CourierServiceImpl(repository, mapper));
 
     @Test
     void noFreeCourierReturns503WithRetryExplanation() throws Exception {
-        when(repository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc()).thenReturn(Optional.empty());
+        when(repository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc()).thenReturn(Optional.empty());
         MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new GlobalExceptionHandler()).build()
                 .perform(get("/api/v1/private/couriers/available"))
                 .andExpect(status().isServiceUnavailable())
@@ -30,7 +31,7 @@ class CourierAvailabilityHttpTest {
     @Test
     void availableCourierReturns200() throws Exception {
         var courier = DeliveryTestDataFactory.defaultCourier();
-        when(repository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc()).thenReturn(Optional.of(courier));
+        when(repository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc()).thenReturn(Optional.of(courier));
         when(mapper.toDto(courier)).thenReturn(DeliveryTestDataFactory.defaultCourierDto());
         MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new GlobalExceptionHandler()).build()
                 .perform(get("/api/v1/private/couriers/available"))

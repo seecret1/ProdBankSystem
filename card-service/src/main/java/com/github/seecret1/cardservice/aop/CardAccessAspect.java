@@ -6,15 +6,15 @@ import com.github.seecret1.cardservice.repository.CardActionRequestRepository;
 import com.github.seecret1.cardservice.repository.CardRepository;
 import com.github.seecret1.cardservice.utils.CardHashUtils;
 import com.github.seecret1.jwt_common.security.UserPrincipal;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
-import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Objects;
 
@@ -39,7 +39,7 @@ public class CardAccessAspect {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         if (!hasAccess(ownerId, authentication, access.mode())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
+            throw new AccessDeniedException("Access denied");
         }
     }
 
@@ -53,7 +53,7 @@ public class CardAccessAspect {
                     .orElseThrow(() -> new CardNotFoundException("Card not found by number"))
                     .getUserId();
             case ACTION_ID -> actionRepository.findById(resourceId)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Card action not found"))
+                    .orElseThrow(() -> new EntityNotFoundException("Card action not found"))
                     .getUserId();
             case PRINCIPAL -> {
                 if (!(argument instanceof UserPrincipal principal)) {

@@ -141,6 +141,7 @@ app:
       CREDIT:
         year-expiry-limit: 3
         year-extend-limit: 2
+    limit-min-after-years: 1
     number-generate:
       MIR:
         prefix: "2200"

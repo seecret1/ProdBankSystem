@@ -2,6 +2,7 @@ package com.github.seecret1.office_service.service.impl;
 
 import com.github.seecret1.common.dto.PageResponse;
 import com.github.seecret1.common.model.PageModel;
+import com.github.seecret1.office_service.config.OfficePageableProperty;
 import com.github.seecret1.office_service.dto.request.OfficeCreateRequest;
 import com.github.seecret1.office_service.dto.request.OfficeUpdateRequest;
 import com.github.seecret1.office_service.dto.response.OfficeFullResponse;
@@ -30,6 +31,8 @@ public class OfficeServiceImpl implements OfficeService {
 
     @Value("${services.api-key}")
     private String internalApiKey;
+
+    private final OfficePageableProperty officePageableProperty;
 
     private final UserServiceFeignClient userServiceFeignClient;
 
@@ -88,6 +91,15 @@ public class OfficeServiceImpl implements OfficeService {
             String city,
             PageModel pageModel
     ) {
+        return findByCity(city, pageModel);
+    }
+
+    @Override
+    public PageResponse<OfficeResponse> findOfficesByCity(String city, int number) {
+        PageModel pageModel = PageModel.builder()
+                .number(number)
+                .size(officePageableProperty.getDefaultPageSize())
+                .build();
         return findByCity(city, pageModel);
     }
 

@@ -49,7 +49,7 @@ class AddressServiceImplTest {
     @Test
     @DisplayName("Should return existing address when found")
     void shouldReturnExistingAddress() {
-        when(addressRepository.findByCityAndAddressAndCountryCode(
+        when(addressRepository.findByCityAndAddressAndCountryCodeAndDeletedFalse(
                 addressRequest.city(), addressRequest.address(), addressRequest.countryCode()
         )).thenReturn(Optional.of(existingAddress));
 
@@ -63,7 +63,7 @@ class AddressServiceImplTest {
     @Test
     @DisplayName("Should create and save new address when not found")
     void shouldCreateNewAddressWhenNotFound() {
-        when(addressRepository.findByCityAndAddressAndCountryCode(
+        when(addressRepository.findByCityAndAddressAndCountryCodeAndDeletedFalse(
                 addressRequest.city(), addressRequest.address(), addressRequest.countryCode()
         )).thenReturn(Optional.empty());
         when(addressMapper.toAddress(addressRequest)).thenReturn(newAddress);
@@ -79,7 +79,7 @@ class AddressServiceImplTest {
     @Test
     @DisplayName("Should search by city, address and country code")
     void shouldSearchByCityAddressAndCountryCode() {
-        when(addressRepository.findByCityAndAddressAndCountryCode(
+        when(addressRepository.findByCityAndAddressAndCountryCodeAndDeletedFalse(
                 "Moscow", "Lenina 1", "RU"
         )).thenReturn(Optional.of(existingAddress));
 
@@ -87,13 +87,13 @@ class AddressServiceImplTest {
 
         assertThat(result.getCity()).isEqualTo("Moscow");
         assertThat(result.getAddress()).isEqualTo("Lenina 1");
-        verify(addressRepository).findByCityAndAddressAndCountryCode("Moscow", "Lenina 1", "RU");
+        verify(addressRepository).findByCityAndAddressAndCountryCodeAndDeletedFalse("Moscow", "Lenina 1", "RU");
     }
 
     @Test
     @DisplayName("Should not save when address already exists")
     void shouldNotSaveWhenAddressExists() {
-        when(addressRepository.findByCityAndAddressAndCountryCode(
+        when(addressRepository.findByCityAndAddressAndCountryCodeAndDeletedFalse(
                 addressRequest.city(), addressRequest.address(), addressRequest.countryCode()
         )).thenReturn(Optional.of(existingAddress));
 

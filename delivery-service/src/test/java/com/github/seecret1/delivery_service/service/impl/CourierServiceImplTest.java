@@ -98,7 +98,7 @@ class CourierServiceImplTest {
         Courier courier = DeliveryTestDataFactory.defaultCourier();
         CourierDto dto = DeliveryTestDataFactory.defaultCourierDto();
 
-        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
+        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc())
                 .thenReturn(Optional.of(courier));
         when(courierMapper.toDto(courier)).thenReturn(dto);
 
@@ -110,7 +110,7 @@ class CourierServiceImplTest {
     @Test
     @DisplayName("Should throw when no available courier")
     void shouldThrowWhenNoAvailableCourier() {
-        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
+        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc())
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> courierService.findAvailable())
@@ -123,7 +123,7 @@ class CourierServiceImplTest {
     void shouldAssignFirstAvailable() {
         Courier courier = DeliveryTestDataFactory.defaultCourier();
 
-        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
+        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc())
                 .thenReturn(Optional.of(courier));
 
         Courier result = courierService.assignFirstAvailable();
@@ -135,7 +135,7 @@ class CourierServiceImplTest {
     @Test
     @DisplayName("Should reject assignment when no courier is available")
     void shouldRejectAssignmentWhenNoCourierAvailable() {
-        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
+        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc())
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> courierService.assignFirstAvailable()).isInstanceOf(NotActiveCouriers.class);
@@ -184,10 +184,10 @@ class CourierServiceImplTest {
 
         when(courierRepository.findByIdAndDeletedFalse(COURIER_ID)).thenReturn(Optional.of(courier));
 
-        courierService.delete(COURIER_ID);
+        courierService.delete(COURIER_ID, "test-author");
 
         assertThat(courier.getDeleted()).isTrue();
         assertThat(courier.getDeletedAt()).isNotNull();
-        assertThat(courier.getDeletedBy()).isEqualTo("system");
+        assertThat(courier.getDeletedBy()).isEqualTo("test-author");
     }
 }

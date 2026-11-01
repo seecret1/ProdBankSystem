@@ -41,6 +41,7 @@ CREATE TABLE delivery_bank.couriers
     last_name VARCHAR(64) NOT NULL,
     middle_name VARCHAR(64),
     busy boolean NOT NULL DEFAULT FALSE,
+    last_assigned_at TIMESTAMP WITHOUT TIME ZONE,
     contact_phone VARCHAR(32) NOT NULL UNIQUE
 );
 
@@ -64,13 +65,14 @@ CREATE TABLE delivery_bank.recipients
 CREATE TABLE delivery_bank.card_deliveries
 (
     id VARCHAR PRIMARY KEY DEFAULT uuid_generate_v4(),
+    trace_id VARCHAR UNIQUE,
     deleted boolean NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
     updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT (now() AT TIME ZONE 'utc'),
     deleted_at TIMESTAMP WITHOUT TIME ZONE,
     deleted_by VARCHAR(255),
     planned_delivery_time TIMESTAMP WITHOUT TIME ZONE,
-    order_id VARCHAR NOT NULL,
+    order_id VARCHAR NOT NULL UNIQUE,
     card_type VARCHAR NOT NULL,
     recipient_id BIGINT NOT NULL REFERENCES delivery_bank.recipients (id),
     courier_id VARCHAR REFERENCES delivery_bank.couriers (id),
@@ -80,5 +82,7 @@ CREATE TABLE delivery_bank.card_deliveries
     status VARCHAR(20) NOT NULL,
     delivery_duration VARCHAR,
     pickup_date TIMESTAMP WITHOUT TIME ZONE,
-    delivered_at TIMESTAMP WITHOUT TIME ZONE
+    delivered_at TIMESTAMP WITHOUT TIME ZONE,
+
+    CONSTRAINT uk_card_deliveries_recipient UNIQUE (recipient_id)
 );

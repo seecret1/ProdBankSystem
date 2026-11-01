@@ -1,106 +1,47 @@
 package com.github.seecret1.delivery_service.mapper;
 
-import com.github.seecret1.delivery_service.dto.BaseMessage;
 import com.github.seecret1.delivery_service.dto.DeliveryResponse;
 import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
-import com.github.seecret1.delivery_service.dto.user.FullNameDto;
-import com.github.seecret1.delivery_service.dto.user.RecipientDto;
 import com.github.seecret1.delivery_service.entity.Address;
 import com.github.seecret1.delivery_service.entity.CardDelivery;
-import com.github.seecret1.delivery_service.entity.Courier;
-import com.github.seecret1.delivery_service.entity.FullName;
 import com.github.seecret1.delivery_service.entity.Recipient;
-import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
-import com.github.seecret1.delivery_service.entity.enums.OrderStatus;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
-import java.time.Instant;
+import static org.mapstruct.InjectionStrategy.CONSTRUCTOR;
+import static org.mapstruct.MappingConstants.ComponentModel.SPRING;
 
-@Component
-@RequiredArgsConstructor
-public class DeliveryMapper {
+@Mapper(
+        componentModel = SPRING,
+        injectionStrategy = CONSTRUCTOR,
+        uses = {AddressMapper.class, RecipientMapper.class}
+)
+public interface DeliveryMapper {
 
-    private final AddressMapper addressMapper;
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "traceId", source = "dto.traceId")
+    @Mapping(target = "orderId", source = "dto.orderId")
+    @Mapping(target = "recipient", source = "recipient")
+    @Mapping(target = "originAddress", source = "originalAddress")
+    @Mapping(target = "destinationAddress", source = "destinationAddress")
+    @Mapping(target = "plannedDeliveryTime", source = "dto.plannedDeliveryTime")
+    @Mapping(target = "cardType", source = "dto.cardType")
+    @Mapping(target = "status", constant = "CREATED")
+    @Mapping(target = "deleted", constant = "false")
+    @Mapping(target = "courier", ignore = true)
+    @Mapping(target = "deliveryDuration", ignore = true)
+    @Mapping(target = "pickupDate", ignore = true)
+    @Mapping(target = "deliveredAt", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "deletedAt", ignore = true)
+    @Mapping(target = "deletedBy", ignore = true)
+    CardDelivery toEntity(OrderCardDeliveryDto dto, Recipient recipient, Address originalAddress, Address destinationAddress);
 
-    public CardDelivery toEntity(
-            OrderCardDeliveryDto dto,
-            Recipient recipient,
-            Address originalAddress,
-            Address destinationAddress
-    ) {
-        return CardDelivery.builder()
-                .traceId(dto.getTraceId())
-                .orderId(dto.getOrderId())
-                .recipient(recipient)
-                .originAddress(originalAddress)
-                .destinationAddress(destinationAddress)
-                .plannedDeliveryTime(dto.getPlannedDeliveryTime())
-                .cardType(dto.getCardType())
-                .status(DeliveryStatus.CREATED)
-                .deleted(false)
-                .build();
-    }
-
-    public DeliveryResponse toResponse(CardDelivery cardDelivery, RecipientDto recipient) {
-        Courier courier = cardDelivery.getCourier();
-        return DeliveryResponse.builder()
-                .status(cardDelivery.getStatus())
-                .courierId(courier != null ? courier.getId() : null)
-                .recipient(recipient)
-                .courierContactPhone(courier != null ? courier.getContactPhone() : null)
-                .originAddress(addressMapper.fromAddress(cardDelivery.getOriginAddress()))
-                .destinationAddress(addressMapper.fromAddress(cardDelivery.getDestinationAddress()))
-                .createdAt(cardDelivery.getCreatedAt())
-                .build();
-    }
-
-    public BaseMessage toMessage(CardDelivery cardDelivery, String traceId) {
-        return BaseMessage.builder()
-                .traceId(traceId)
-                .orderId(cardDelivery.getOrderId())
-                .userId(cardDelivery.getRecipient().getUserId())
-                .productId(cardDelivery.getId())
-                .status(OrderStatus.PENDING)
-                .data(toResponse(cardDelivery, toRecipientDto(cardDelivery.getRecipient())))
-                .message("Delivery request accepted")
-                .timestamp(Instant.now())
-                .build();
-    }
-
-    public Recipient toRecipientEntity(RecipientDto dto) {
-        return Recipient.builder()
-                .userId(dto.getUserId())
-                .fullName(toFullNameEntity(dto.getFullName()))
-                .contactPhone(dto.getContactPhone())
-                .personType(dto.getPersonType())
-                .officeId(dto.getOfficeId())
-                .build();
-    }
-
-    public RecipientDto toRecipientDto(Recipient entity) {
-        return RecipientDto.builder()
-                .userId(entity.getUserId())
-                .fullName(toFullNameDto(entity.getFullName()))
-                .contactPhone(entity.getContactPhone())
-                .personType(entity.getPersonType())
-                .officeId(entity.getOfficeId())
-                .build();
-    }
-
-    public FullName toFullNameEntity(FullNameDto dto) {
-        return FullName.builder()
-                .firstName(dto.getFirstName())
-                .lastName(dto.getLastName())
-                .middleName(dto.getMiddleName())
-                .build();
-    }
-
-    public FullNameDto toFullNameDto(FullName entity) {
-        return FullNameDto.builder()
-                .firstName(entity.getFirstName())
-                .lastName(entity.getLastName())
-                .middleName(entity.getMiddleName())
-                .build();
-    }
+    @Mapping(target = "deliveryId", source = "id")
+    @Mapping(target = "courierId", source = "courier.id")
+    @Mapping(target = "courierContactPhone", source = "courier.contactPhone")
+    @Mapping(target = "originAddress", source = "originAddress", qualifiedByName = "fromAddress")
+    @Mapping(target = "destinationAddress", source = "destinationAddress", qualifiedByName = "fromAddress")
+    DeliveryResponse toResponse(CardDelivery cardDelivery);
 }

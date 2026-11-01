@@ -13,6 +13,7 @@ public interface CourierMapper {
 
     CourierDto toDto(Courier courier);
 
+    @Mapping(target = "id", ignore = true)
     @Mapping(target = "deleted", constant = "false")
     @Mapping(target = "busy", constant = "false")
     Courier toEntity(CourierDto courierDto);

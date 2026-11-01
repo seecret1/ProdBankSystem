@@ -18,6 +18,8 @@ public interface RecipientMapper {
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
     @Mapping(target = "deletedBy", ignore = true)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "deliveries", ignore = true)
     @Mapping(target = "deleted", constant = "false")
     @Mapping(target = "fullName", source = "fullName", qualifiedByName = "toFullName")
     Recipient toEntity(RecipientDto dto);

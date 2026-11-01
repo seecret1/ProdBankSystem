@@ -13,6 +13,7 @@ import com.github.seecret1.order_service.feign.*;
 import com.github.seecret1.order_service.kafka.producer.*;
 import com.github.seecret1.order_service.mapper.*;
 import com.github.seecret1.order_service.repository.OrderCardRepository;
+import com.github.seecret1.order_service.service.impl.AddressServiceImpl;
 import com.github.seecret1.order_service.service.impl.OrderCardProcessingServiceImpl;
 import com.github.seecret1.order_service.service.processed.OrderCardDeliveryService;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,7 @@ class CardOrderCreationTest {
     private final OrderCardDeliveryService delivery = mock(OrderCardDeliveryService.class);
     private final OrderCardProcessingServiceImpl service = new OrderCardProcessingServiceImpl(invoices, messages,
             delivery, new KafkaProperties(), repository, users,
-            offices, new OrderCardManualMapper(mock(AddressManualMapper.class), mock(AddressService.class)));
+            offices, new OrderCardManualMapper(mock(AddressManualMapper.class), mock(AddressServiceImpl.class)));
 
     private OrderCardDto request(CardType type, CardReceivingMethod method) {
         var request = new OrderCardDto();
