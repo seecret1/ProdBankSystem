@@ -9,9 +9,13 @@ public interface CourierService {
 
     CourierDto create(CourierDto dto);
 
-    CourierDto register(CourierDto dto);
+    //TODO: добавить метод register, будет рассмотрение заявки на регистрацию и взаимодействие с мс аналитики
 
     List<CourierDto> findAll();
+
+    CourierDto findById(String courierId);
+
+    CourierDto update(String courierId, CourierDto dto);
 
     CourierDto findAvailable();
 
@@ -19,7 +23,9 @@ public interface CourierService {
 
     CourierDto setBusy(String courierId, boolean busy);
 
+    void setBusy(Courier courier);
+
     void release(Courier courier);
 
-    void delete(String courierId);
+    void delete(String courierId, String username);
 }

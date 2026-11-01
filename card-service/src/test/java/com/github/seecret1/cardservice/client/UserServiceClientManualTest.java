@@ -21,6 +21,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.lang.reflect.Type;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
@@ -53,7 +54,7 @@ class UserServiceClientManualTest {
 
         Encoder encoder = new Encoder() {
             @Override
-            public void encode(Object object, java.lang.reflect.Type bodyType, RequestTemplate template) throws EncodeException {
+            public void encode(Object object, Type bodyType, RequestTemplate template) throws EncodeException {
                 try {
                     String json = mapper.writeValueAsString(object);
                     template.body(json);

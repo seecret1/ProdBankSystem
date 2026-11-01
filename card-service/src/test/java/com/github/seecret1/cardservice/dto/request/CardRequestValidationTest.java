@@ -6,6 +6,7 @@ import com.github.seecret1.cardservice.entity.enums.CardType;
 import com.github.seecret1.cardservice.entity.enums.PaymentSystem;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CardRequestValidationTest {
 
-    private static jakarta.validation.ValidatorFactory validatorFactory;
+    private static ValidatorFactory validatorFactory;
     private static Validator validator;
 
     @BeforeAll

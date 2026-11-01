@@ -68,6 +68,15 @@ export interface AddressRequest {
   countryCode: string
 }
 
+export interface OfficeOption {
+  id: string
+  name: string
+  contactPhone: string
+  scheduleJson: string
+  active: boolean
+  address: AddressRequest
+}
+
 export interface IndividualRequest {
   passportNumber: string
   phoneNumber: string

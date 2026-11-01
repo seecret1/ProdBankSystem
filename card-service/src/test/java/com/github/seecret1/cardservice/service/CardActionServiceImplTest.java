@@ -1,10 +1,11 @@
 package com.github.seecret1.cardservice.service;
 
 import com.github.seecret1.cardservice.config.custom.DateExpiryProperties;
-import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
 import com.github.seecret1.cardservice.entity.*;
 import com.github.seecret1.cardservice.entity.enums.*;
 import com.github.seecret1.cardservice.repository.*;
+import com.github.seecret1.cardservice.service.impl.CardActionServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -17,11 +18,12 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-class CardActionServiceTest {
+@RequiredArgsConstructor
+class CardActionServiceImplTest {
     private final CardRepository cards = mock(CardRepository.class);
     private final CardActionRequestRepository requests = mock(CardActionRequestRepository.class);
     private final DateExpiryProperties properties = mock(DateExpiryProperties.class);
-    private final CardActionService service = new CardActionService(cards, requests, properties);
+    private final CardActionService service;
     private Card card;
 
     @BeforeEach void setup() {

@@ -1,17 +1,18 @@
 package com.github.seecret1.delivery_service;
 
+import com.github.seecret1.delivery_service.client.UserServiceClient;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.context.annotation.ComponentScan;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 
-@ComponentScan(basePackages = {
+@SpringBootApplication(scanBasePackages = {
 		"com.github.seecret1.delivery_service",
 		"com.github.seecret1.common",
 		"com.github.seecret1.jwt_common.security"
 })
 @EnableConfigurationProperties
-@SpringBootApplication
+@EnableFeignClients(basePackageClasses = UserServiceClient.class)
 public class DeliveryServiceApplication {
 
 	public static void main(String[] args) {

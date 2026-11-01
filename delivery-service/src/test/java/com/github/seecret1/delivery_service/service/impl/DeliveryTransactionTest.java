@@ -1,6 +1,6 @@
 package com.github.seecret1.delivery_service.service.impl;
 
-import com.github.seecret1.delivery_service.dto.BaseMessage;
+import com.github.seecret1.delivery_service.client.UserServiceClient;
 import com.github.seecret1.delivery_service.entity.CardDelivery;
 import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
 import com.github.seecret1.delivery_service.mapper.CourierMapper;
@@ -9,8 +9,8 @@ import com.github.seecret1.delivery_service.repository.CourierRepository;
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
 import com.github.seecret1.delivery_service.service.DeliveryService;
-import com.github.seecret1.delivery_service.service.processed.AddressProcessed;
-import com.github.seecret1.delivery_service.service.processed.RecipientProcessed;
+import com.github.seecret1.delivery_service.service.processed.impl.AddressProcessedImpl;
+import com.github.seecret1.delivery_service.service.processed.impl.RecipientProcessedImpl;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -41,12 +41,16 @@ class DeliveryTransactionTest {
             var event = DeliveryTestDataFactory.validOrderCardDeliveryDto();
             var recipient = DeliveryTestDataFactory.defaultRecipient();
             var delivery = DeliveryTestDataFactory.defaultCardDelivery(recipient);
-            when(context.getBean(AddressProcessed.class).processOriginalAndDestinationAddresses(any(), any()))
+            when(context.getBean(AddressProcessedImpl.class).processOriginalAndDestinationAddresses(any(), any()))
                     .thenReturn(DeliveryTestDataFactory.defaultAddressPair());
-            when(context.getBean(RecipientProcessed.class).processDelivery(event)).thenReturn(recipient);
+            when(context.getBean(RecipientProcessedImpl.class).processDelivery(event)).thenReturn(recipient);
             when(context.getBean(DeliveryMapper.class).toEntity(any(), any(), any(), any())).thenReturn(delivery);
-            when(context.getBean(DeliveryMapper.class).toMessage(any(), any())).thenReturn(new BaseMessage());
-            when(context.getBean(CourierRepository.class).findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
+            when(context.getBean(DeliveryMapper.class).toResponse(delivery)).thenReturn(
+                    com.github.seecret1.delivery_service.dto.DeliveryResponse.builder()
+                            .status(DeliveryStatus.NOT_COURIER)
+                            .build()
+            );
+            when(context.getBean(CourierRepository.class).findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc())
                     .thenReturn(Optional.empty());
             when(context.getBean(DeliveryRepository.class).save(any())).thenAnswer(invocation -> {
                 CardDelivery saved = invocation.getArgument(0);
@@ -55,7 +59,7 @@ class DeliveryTransactionTest {
             });
 
             var result = context.getBean(DeliveryService.class).create(event);
-            assertThat(result.getStatus()).isEqualTo(com.github.seecret1.delivery_service.entity.enums.OrderStatus.REJECTED);
+            assertThat(result.getStatus()).isEqualTo(DeliveryStatus.NOT_COURIER);
 
             assertThat(delivery.getCourier()).isNull();
             assertThat(jdbc.queryForObject("select status from saved_delivery", String.class))
@@ -68,12 +72,12 @@ class DeliveryTransactionTest {
         try (var context = new AnnotationConfigApplicationContext(Config.class)) {
             var event = DeliveryTestDataFactory.validOrderCardDeliveryDto();
             var recipient = DeliveryTestDataFactory.defaultRecipient();
-            when(context.getBean(AddressProcessed.class).processOriginalAndDestinationAddresses(any(), any()))
+            when(context.getBean(AddressProcessedImpl.class).processOriginalAndDestinationAddresses(any(), any()))
                     .thenReturn(DeliveryTestDataFactory.defaultAddressPair());
-            when(context.getBean(RecipientProcessed.class).processDelivery(event)).thenReturn(recipient);
+            when(context.getBean(RecipientProcessedImpl.class).processDelivery(event)).thenReturn(recipient);
             when(context.getBean(DeliveryMapper.class).toEntity(any(), any(), any(), any()))
                     .thenReturn(DeliveryTestDataFactory.defaultCardDelivery(recipient));
-            when(context.getBean(CourierRepository.class).findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
+            when(context.getBean(CourierRepository.class).findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc())
                     .thenThrow(new IllegalStateException("Database unavailable"));
 
             assertThatThrownBy(() -> context.getBean(DeliveryService.class).create(event))
@@ -96,13 +100,19 @@ class DeliveryTransactionTest {
         @Bean CourierRepository courierRepository() { return mock(CourierRepository.class); }
         @Bean DeliveryRepository deliveryRepository() { return mock(DeliveryRepository.class); }
         @Bean DeliveryMapper deliveryMapper() { return mock(DeliveryMapper.class); }
-        @Bean AddressProcessed addressProcessed() { return mock(AddressProcessed.class); }
-        @Bean RecipientProcessed recipientProcessed() { return mock(RecipientProcessed.class); }
+        @Bean
+        AddressProcessedImpl addressProcessed() { return mock(AddressProcessedImpl.class); }
+        @Bean
+        RecipientProcessedImpl recipientProcessed() { return mock(RecipientProcessedImpl.class); }
         @Bean CourierService courierService(CourierRepository repository) {
-            return new CourierServiceImpl(repository, mock(CourierMapper.class));
+            return new CourierServiceImpl(
+                    repository,
+                    mock(CourierMapper.class),
+                    mock(UserServiceClient.class)
+            );
         }
-        @Bean DeliveryService deliveryService(RecipientProcessed recipient, DeliveryRepository repository,
-                                             DeliveryMapper mapper, AddressProcessed addresses, CourierService courier) {
+        @Bean DeliveryService deliveryService(RecipientProcessedImpl recipient, DeliveryRepository repository,
+                                              DeliveryMapper mapper, AddressProcessedImpl addresses, CourierService courier) {
             return new DeliveryServiceImpl(recipient, repository, mapper, addresses, courier);
         }
     }

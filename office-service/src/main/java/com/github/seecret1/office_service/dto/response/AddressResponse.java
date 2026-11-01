@@ -18,7 +18,9 @@ public record AddressResponse(
 
         String zipCode,
 
-        String city
+        String city,
+
+        String countryCode
 
 ) {
 }

@@ -15,6 +15,8 @@ public class DateExpiryProperties {
 
     private Map<CardType, CardLimit> limits;
 
+    private Integer limitMinAfterYears;
+
     public Integer getExpiryLimit(CardType cardType) {
         CardLimit limit = limits.get(cardType);
         if (limit == null) {

@@ -2,8 +2,10 @@ package com.github.seecret1.delivery_service.exception.handler;
 
 import com.github.seecret1.common.dto.ErrorResponse;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
+import com.github.seecret1.delivery_service.exception.DeliveryStatusException;
 import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
 import com.github.seecret1.delivery_service.exception.RecipientUpdateException;
+import com.github.seecret1.delivery_service.exception.UserServiceUnavailableException;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +24,22 @@ import java.util.Map;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(UserServiceUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleUserServiceUnavailableException(
+            UserServiceUnavailableException ex
+    ) {
+        log.error("GlobalRestControllerAdvice -> UserServiceUnavailableException: {}", ex.getMessage());
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
+    @ExceptionHandler(DeliveryStatusException.class)
+    public ResponseEntity<ErrorResponse> handleDeliveryStatusException(
+            DeliveryStatusException ex
+    ) {
+        log.error("GlobalRestControllerAdvice -> DeliveryStatusException: {}", ex.getMessage());
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
+    }
 
     @ExceptionHandler(NotActiveCouriers.class)
     public ResponseEntity<ErrorResponse> handleNotActiveCouriers(

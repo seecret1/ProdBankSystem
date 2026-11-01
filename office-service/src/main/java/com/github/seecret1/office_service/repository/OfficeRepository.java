@@ -33,4 +33,5 @@ public interface OfficeRepository extends JpaRepository<Office, String> {
             AND o.active = true AND o.deleted = false
     """)
     Page<Office> findOfficeByCity(String city, Pageable pageable);
+
 }

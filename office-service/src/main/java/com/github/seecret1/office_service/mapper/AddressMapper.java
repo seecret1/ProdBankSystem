@@ -38,6 +38,7 @@ public abstract class AddressMapper {
     @Mapping(target = "updatedAt", source = "updatedAt")
     @Mapping(target = "deletedAt", source = "deletedAt")
     @Mapping(target = "deletedBy", source = "deletedBy")
+    @Mapping(target = "countryCode", source = "country.code")
     public abstract AddressResponse fromAddress(Address address);
 
     @Named("fromBaseAddress")

@@ -5,7 +5,6 @@ import com.github.seecret1.order_service.dto.card.OrderCardDto;
 import com.github.seecret1.order_service.dto.office.OfficeResponse;
 import com.github.seecret1.order_service.dto.user.PersonInfo;
 import com.github.seecret1.order_service.entity.OrderCard;
-import com.github.seecret1.order_service.entity.enums.CardReceivingMethod;
 import com.github.seecret1.order_service.entity.enums.CardType;
 import com.github.seecret1.order_service.entity.enums.InvoiceType;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;
@@ -104,7 +103,9 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
     }
 
     private OrderCard processReceivingMethod(OrderCard order, OrderCardDto event, PersonInfo personInfo) {
-        String city = personInfo.address() != null ? personInfo.address().city() : null;
+        String city = event.getDeliveryRequest() != null
+                ? event.getDeliveryRequest().address().city()
+                : personInfo.address().city();
 
         switch (event.getCardReceivingMethod()) {
             case OFFICE:
@@ -122,8 +123,12 @@ public class OrderCardProcessingServiceImpl implements OrderCardProcessingServic
         }
     }
 
-    private OrderCard processOfficeMethod(String city, OrderCard order, OrderCardDto event, PersonInfo personInfo) {
-
+    private OrderCard processOfficeMethod(
+            String city,
+            OrderCard order,
+            OrderCardDto event,
+            PersonInfo personInfo
+    ) {
         CardType cardType = event.getCardType();
         switch (cardType) {
             case DEBIT:

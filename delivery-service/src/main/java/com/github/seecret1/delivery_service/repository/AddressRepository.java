@@ -7,5 +7,5 @@ import java.util.Optional;
 
 public interface AddressRepository extends JpaRepository<Address, String> {
 
-    Optional<Address> findByCityAndAddressAndCountryCode(String city, String address, String countryCode);
+    Optional<Address> findByCityAndAddressAndCountryCodeAndDeletedFalse(String city, String address, String countryCode);
 }
