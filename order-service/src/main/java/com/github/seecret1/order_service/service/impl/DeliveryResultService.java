@@ -1,7 +1,5 @@
 package com.github.seecret1.order_service.service.impl;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.order_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.entity.enums.InvoiceType;
@@ -19,28 +17,23 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 public class DeliveryResultService {
-    private final OrderCardRepository repository;
-    private final OrderCardManualMapper mapper;
-    private final ObjectMapper objectMapper;
-    private final OrderInvoiceRequestKafkaProducerService invoices;
-    private final OrderMessageKafkaProducerService cards;
-    private final KafkaProperties properties;
 
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Result(String status, String courierId) {}
+    private final OrderCardRepository orderCardRepository;
+
+    private final OrderCardManualMapper orderCardMapper;
+
+    private final OrderInvoiceRequestKafkaProducerService orderInvoiceRequestKafkaProducerService;
+
+    private final OrderMessageKafkaProducerService orderMessageKafkaProducerService;
+
+    private final KafkaProperties properties;
 
     @Transactional
     public void process(BaseMessage message) {
-        var result = objectMapper.convertValue(message.getData(), Result.class);
-        boolean assigned = result != null && "ASSIGNED".equals(result.status());
-        boolean rejected = result != null && "NOT_COURIER".equals(result.status());
-        if ((!assigned && !rejected)
-                || (assigned && (message.getStatus() != OrderStatus.SUCCESS
-                || result.courierId() == null || result.courierId().isBlank()))
-                || (rejected && message.getStatus() != OrderStatus.REJECTED)) {
-            throw new IllegalArgumentException("Invalid delivery result");
-        }
-        var order = repository.findByIdForUpdate(message.getOrderId())
+        OrderStatus deliveryStatus = message.getStatus();
+        boolean rejected = deliveryStatus == OrderStatus.REJECTED;
+
+        var order = orderCardRepository.findByIdForUpdate(message.getOrderId())
                 .orElseThrow(() -> new EntityNotFoundException("Card order not found"));
         if (!Objects.equals(order.getTraceId(), message.getTraceId())
                 || !Objects.equals(order.getUserId(), message.getUserId())
@@ -48,23 +41,31 @@ public class DeliveryResultService {
             throw new IllegalArgumentException("Delivery result does not match order");
         }
         String previous = order.getOrderDelivery().getResultStatus();
-        if (previous != null && !previous.equals(result.status())) {
+        if (previous != null && !previous.equals(deliveryStatus.name())) {
             throw new IllegalArgumentException("Conflicting delivery result");
         }
-        if (assigned && previous != null) return;
-        order.getOrderDelivery().setResultStatus(result.status());
+        if (previous != null) return;
+        order.getOrderDelivery().setResultStatus(deliveryStatus.name());
         if (rejected) {
             order.setStatus(OrderStatus.REJECTED);
             order.setComment(message.getMessage());
-            repository.save(order);
-            cards.sendWithWait(properties.getCardsTopic(), mapper.toMessage(order));
+            orderCardRepository.save(order);
+            orderMessageKafkaProducerService.sendWithWait(properties.getCardsTopic(), orderCardMapper.toMessage(order));
             return;
         }
-        if (order.getStatus() == OrderStatus.REJECTED || order.getStatus() == OrderStatus.ERROR
-                || order.getInvoiceId() != null) return;
+        if (order.getStatus() == OrderStatus.REJECTED
+                || order.getStatus() == OrderStatus.ERROR
+                || order.getInvoiceId() != null) {
+            return;
+        }
         order.setStatus(OrderStatus.PENDING);
-        repository.save(order);
-        invoices.sendWithWaitToInvoiceTopic(mapper.toInvoiceDto(mapper.toDto(order),
-                InvoiceType.valueOf(order.getCardType().name()), order.getId()));
+        orderCardRepository.save(order);
+        orderInvoiceRequestKafkaProducerService.sendWithWaitToInvoiceTopic(
+                orderCardMapper.toInvoiceDto(
+                        orderCardMapper.toDto(order),
+                        InvoiceType.valueOf(order.getCardType().name()),
+                        order.getId()
+                )
+        );
     }
 }

@@ -144,7 +144,7 @@ public class CardActionServiceImpl implements CardActionService {
 
     private void validateCard(Card card, CardAction action) {
         if (action == CardAction.EXTENDING) {
-            Integer minAfterYears = expiryProperties.getMinAfterYears();
+            Integer minAfterYears = expiryProperties.getLimitMinAfterYears();
             if (minAfterYears == null || minAfterYears < 0) {
                 throw new LimitException("Invalid minimum period for card extension");
             }

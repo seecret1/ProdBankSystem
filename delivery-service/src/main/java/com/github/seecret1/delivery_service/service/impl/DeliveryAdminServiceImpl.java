@@ -51,7 +51,8 @@ public class DeliveryAdminServiceImpl implements DeliveryAdminService {
     @Override
     @Transactional(readOnly = true)
     public DeliveryResponse findByUserId(String userId) {
-        CardDelivery delivery = deliveryRepository.findByRecipientUserIdAndDeletedFalse(userId)
+        CardDelivery delivery = deliveryRepository
+                .findFirstByRecipientUserIdAndDeletedFalseOrderByCreatedAtDescIdDesc(userId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Delivery not found for userId: " + userId
                 ));

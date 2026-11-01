@@ -1,6 +1,5 @@
 package com.github.seecret1.delivery_service.mapper;
 
-import com.github.seecret1.delivery_service.dto.BaseMessage;
 import com.github.seecret1.delivery_service.dto.DeliveryResponse;
 import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
 import com.github.seecret1.delivery_service.entity.Address;
@@ -45,14 +44,4 @@ public interface DeliveryMapper {
     @Mapping(target = "originAddress", source = "originAddress", qualifiedByName = "fromAddress")
     @Mapping(target = "destinationAddress", source = "destinationAddress", qualifiedByName = "fromAddress")
     DeliveryResponse toResponse(CardDelivery cardDelivery);
-
-    @Mapping(target = "traceId", source = "traceId")
-    @Mapping(target = "orderId", source = "cardDelivery.orderId")
-    @Mapping(target = "userId", source = "cardDelivery.recipient.userId")
-    @Mapping(target = "productId", source = "cardDelivery.id")
-    @Mapping(target = "status", constant = "PENDING")
-    @Mapping(target = "data", expression = "java(toResponse(cardDelivery))")
-    @Mapping(target = "message", constant = "Delivery request accepted")
-    @Mapping(target = "timestamp", expression = "java(java.time.Instant.now())")
-    BaseMessage toMessage(CardDelivery cardDelivery, String traceId);
 }

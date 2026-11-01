@@ -1,7 +1,7 @@
 package com.github.seecret1.order_service.kafka.consumer;
 
 import com.github.seecret1.order_service.dto.BaseMessage;
-import com.github.seecret1.order_service.service.impl.DeliveryResultService;
+import com.github.seecret1.order_service.service.processed.DeliveryResultProcessed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
@@ -9,7 +9,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class DeliveryResultConsumer {
-    private final DeliveryResultService service;
+
+    private final DeliveryResultProcessed deliveryResultProcessed;
 
     @KafkaListener(
             topics = "${app.kafka.delivery-result-topic:delivery-results}",
@@ -17,6 +18,6 @@ public class DeliveryResultConsumer {
             containerFactory = "deliveryResultKafkaListenerContainerFactory"
     )
     public void receive(BaseMessage message) {
-        service.process(message);
+        deliveryResultProcessed.processDelivery(message);
     }
 }

@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
+import java.util.Set;
 
 public interface DeliveryRepository extends JpaRepository<CardDelivery, String> {
     Optional<CardDelivery> findByTraceId(String traceId);
@@ -18,7 +19,10 @@ public interface DeliveryRepository extends JpaRepository<CardDelivery, String> 
 
     boolean existsByOrderIdAndRecipientUserIdAndDeletedFalse(String orderId, String userId);
 
-    boolean existsByRecipientUserId(String userId);
+    boolean existsByRecipientUserIdAndStatusNotInAndDeletedFalse(
+            String userId,
+            Set<DeliveryStatus> terminalStatuses
+    );
 
     boolean existsByIdAndCourierUserId(String id, String userId);
 
@@ -54,5 +58,5 @@ public interface DeliveryRepository extends JpaRepository<CardDelivery, String> 
             "originAddress", "originAddress.country",
             "destinationAddress", "destinationAddress.country"
     })
-    Optional<CardDelivery> findByRecipientUserIdAndDeletedFalse(String userId);
+    Optional<CardDelivery> findFirstByRecipientUserIdAndDeletedFalseOrderByCreatedAtDescIdDesc(String userId);
 }

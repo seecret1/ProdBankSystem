@@ -20,7 +20,7 @@ class CourierAvailabilityHttpTest {
 
     @Test
     void noFreeCourierReturns503WithRetryExplanation() throws Exception {
-        when(repository.findFirst()).thenReturn(Optional.empty());
+        when(repository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc()).thenReturn(Optional.empty());
         MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new GlobalExceptionHandler()).build()
                 .perform(get("/api/v1/private/couriers/available"))
                 .andExpect(status().isServiceUnavailable())
@@ -31,7 +31,7 @@ class CourierAvailabilityHttpTest {
     @Test
     void availableCourierReturns200() throws Exception {
         var courier = DeliveryTestDataFactory.defaultCourier();
-        when(repository.findFirst()).thenReturn(Optional.of(courier));
+        when(repository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc()).thenReturn(Optional.of(courier));
         when(mapper.toDto(courier)).thenReturn(DeliveryTestDataFactory.defaultCourierDto());
         MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new GlobalExceptionHandler()).build()
                 .perform(get("/api/v1/private/couriers/available"))

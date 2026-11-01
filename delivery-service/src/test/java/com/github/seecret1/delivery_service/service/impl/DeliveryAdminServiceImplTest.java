@@ -71,12 +71,13 @@ class DeliveryAdminServiceImplTest {
                 DeliveryTestDataFactory.defaultRecipient()
         );
         DeliveryResponse response = DeliveryResponse.builder().deliveryId(delivery.getId()).build();
-        when(deliveryRepository.findByRecipientUserIdAndDeletedFalse("user-1"))
+        when(deliveryRepository.findFirstByRecipientUserIdAndDeletedFalseOrderByCreatedAtDescIdDesc("user-1"))
                 .thenReturn(Optional.of(delivery));
         when(deliveryMapper.toResponse(delivery)).thenReturn(response);
 
         assertThat(service.findByUserId("user-1")).isSameAs(response);
-        verify(deliveryRepository).findByRecipientUserIdAndDeletedFalse("user-1");
+        verify(deliveryRepository)
+                .findFirstByRecipientUserIdAndDeletedFalseOrderByCreatedAtDescIdDesc("user-1");
     }
 
     @Test

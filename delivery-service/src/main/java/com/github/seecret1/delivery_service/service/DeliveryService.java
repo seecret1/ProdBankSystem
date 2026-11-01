@@ -6,7 +6,7 @@ import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
 
 public interface DeliveryService {
 
-    BaseMessage create(OrderCardDeliveryDto event);
+    DeliveryResponse create(OrderCardDeliveryDto event);
 
     DeliveryResponse track(String orderId);
 

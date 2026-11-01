@@ -3,7 +3,8 @@ package com.github.seecret1.delivery_service.service.processed;
 import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
 import com.github.seecret1.delivery_service.dto.user.RecipientDto;
 import com.github.seecret1.delivery_service.entity.Recipient;
-import com.github.seecret1.delivery_service.exception.DeliveryException;
+import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
+import com.github.seecret1.delivery_service.exception.ActiveDeliveryExistsException;
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.repository.RecipientRepository;
 import com.github.seecret1.delivery_service.service.RecipientService;
@@ -12,11 +13,19 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
+import java.util.Set;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class RecipientProcessed {
+
+    private static final Set<DeliveryStatus> TERMINAL_STATUSES = Set.of(
+            DeliveryStatus.DELIVERED,
+            DeliveryStatus.FAILED,
+            DeliveryStatus.CANCELLED,
+            DeliveryStatus.NOT_COURIER
+    );
 
     private final RecipientRepository recipientRepository;
 
@@ -44,9 +53,12 @@ public class RecipientProcessed {
     }
 
     private void ensureUserHasNoDelivery(String userId) {
-        if (deliveryRepository.existsByRecipientUserId(userId)) {
-            throw new DeliveryException(
-                    "User with userId: %s already has a delivery", userId
+        if (deliveryRepository.existsByRecipientUserIdAndStatusNotInAndDeletedFalse(
+                userId,
+                TERMINAL_STATUSES
+        )) {
+            throw new ActiveDeliveryExistsException(
+                    "User with userId: %s already has an active delivery", userId
             );
         }
     }

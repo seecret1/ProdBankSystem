@@ -1,6 +1,5 @@
 package com.github.seecret1.delivery_service.mapper;
 
-import com.github.seecret1.delivery_service.dto.BaseMessage;
 import com.github.seecret1.delivery_service.dto.DeliveryResponse;
 import com.github.seecret1.delivery_service.dto.address.AddressResponse;
 import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
@@ -8,7 +7,6 @@ import com.github.seecret1.delivery_service.dto.user.RecipientDto;
 import com.github.seecret1.delivery_service.entity.CardDelivery;
 import com.github.seecret1.delivery_service.entity.Recipient;
 import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
-import com.github.seecret1.delivery_service.entity.enums.OrderStatus;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,8 +16,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory.ORDER_ID;
-import static com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory.TRACE_ID;
-import static com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory.USER_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
@@ -63,21 +59,6 @@ class DeliveryMapperTest {
         assertThat(result.getCardType()).isEqualTo(orderDto.getCardType());
         assertThat(result.getStatus()).isEqualTo(DeliveryStatus.CREATED);
         assertThat(result.getDeleted()).isFalse();
-    }
-
-    @Test
-    @DisplayName("Should map CardDelivery to BaseMessage")
-    void shouldMapToMessage() {
-        BaseMessage result = deliveryMapper.toMessage(cardDelivery, TRACE_ID);
-
-        assertThat(result.getTraceId()).isEqualTo(TRACE_ID);
-        assertThat(result.getOrderId()).isEqualTo(ORDER_ID);
-        assertThat(result.getUserId()).isEqualTo(USER_ID);
-        assertThat(result.getProductId()).isEqualTo(cardDelivery.getId());
-        assertThat(result.getStatus()).isEqualTo(OrderStatus.PENDING);
-        assertThat(result.getMessage()).isEqualTo("Delivery request accepted");
-        assertThat(result.getTimestamp()).isNotNull();
-        assertThat(result.getData()).isInstanceOf(DeliveryResponse.class);
     }
 
     @Test

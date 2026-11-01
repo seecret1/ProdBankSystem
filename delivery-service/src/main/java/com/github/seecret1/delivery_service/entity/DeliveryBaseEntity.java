@@ -32,7 +32,7 @@ public abstract class DeliveryBaseEntity implements Serializable {
     private String orderId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "recipient_id", nullable = false, unique = true)
+    @JoinColumn(name = "recipient_id", nullable = false)
     private Recipient recipient;
 
     @ManyToOne(fetch = FetchType.LAZY)

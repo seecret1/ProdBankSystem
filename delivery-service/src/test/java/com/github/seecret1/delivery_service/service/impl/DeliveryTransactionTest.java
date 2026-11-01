@@ -1,6 +1,5 @@
 package com.github.seecret1.delivery_service.service.impl;
 
-import com.github.seecret1.delivery_service.dto.BaseMessage;
 import com.github.seecret1.delivery_service.entity.CardDelivery;
 import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
 import com.github.seecret1.delivery_service.mapper.CourierMapper;
@@ -45,8 +44,12 @@ class DeliveryTransactionTest {
                     .thenReturn(DeliveryTestDataFactory.defaultAddressPair());
             when(context.getBean(RecipientProcessed.class).processDelivery(event)).thenReturn(recipient);
             when(context.getBean(DeliveryMapper.class).toEntity(any(), any(), any(), any())).thenReturn(delivery);
-            when(context.getBean(DeliveryMapper.class).toMessage(any(), any())).thenReturn(new BaseMessage());
-            when(context.getBean(CourierRepository.class).findFirst())
+            when(context.getBean(DeliveryMapper.class).toResponse(delivery)).thenReturn(
+                    com.github.seecret1.delivery_service.dto.DeliveryResponse.builder()
+                            .status(DeliveryStatus.NOT_COURIER)
+                            .build()
+            );
+            when(context.getBean(CourierRepository.class).findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc())
                     .thenReturn(Optional.empty());
             when(context.getBean(DeliveryRepository.class).save(any())).thenAnswer(invocation -> {
                 CardDelivery saved = invocation.getArgument(0);
@@ -55,7 +58,7 @@ class DeliveryTransactionTest {
             });
 
             var result = context.getBean(DeliveryService.class).create(event);
-            assertThat(result.getStatus()).isEqualTo(com.github.seecret1.delivery_service.entity.enums.OrderStatus.REJECTED);
+            assertThat(result.getStatus()).isEqualTo(DeliveryStatus.NOT_COURIER);
 
             assertThat(delivery.getCourier()).isNull();
             assertThat(jdbc.queryForObject("select status from saved_delivery", String.class))
@@ -73,7 +76,7 @@ class DeliveryTransactionTest {
             when(context.getBean(RecipientProcessed.class).processDelivery(event)).thenReturn(recipient);
             when(context.getBean(DeliveryMapper.class).toEntity(any(), any(), any(), any()))
                     .thenReturn(DeliveryTestDataFactory.defaultCardDelivery(recipient));
-            when(context.getBean(CourierRepository.class).findFirst())
+            when(context.getBean(CourierRepository.class).findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc())
                     .thenThrow(new IllegalStateException("Database unavailable"));
 
             assertThatThrownBy(() -> context.getBean(DeliveryService.class).create(event))

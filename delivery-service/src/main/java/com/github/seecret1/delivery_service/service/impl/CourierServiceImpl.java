@@ -75,7 +75,7 @@ public class CourierServiceImpl implements CourierService {
     @Override
     @Transactional(readOnly = true)
     public CourierDto findAvailable() {
-        return courierRepository.findFirst()
+        return courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc()
                 .map(courierMapper::toDto)
                 .orElseThrow(NotActiveCouriers::new);
     }
@@ -83,7 +83,7 @@ public class CourierServiceImpl implements CourierService {
     @Override
     @Transactional(noRollbackFor = NotActiveCouriers.class)
     public Courier assignFirstAvailable() {
-        var courier = courierRepository.findFirst()
+        var courier = courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc()
                 .orElseThrow(NotActiveCouriers::new);
         courier.setBusy(true);
         courier.setLastAssignedAt(Instant.now());
