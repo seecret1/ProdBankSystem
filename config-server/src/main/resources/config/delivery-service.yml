@@ -50,6 +50,11 @@ spring:
           identification:
             algorithm: ${KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM:https}
 
+user-service:
+  client:
+    api-key: ${USER_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
+    x-internal-key: ${USER_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
+
 springdoc:
   api-docs:
     path: /api-docs
