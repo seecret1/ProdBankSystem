@@ -8,6 +8,7 @@ import com.github.seecret1.delivery_service.exception.ActiveDeliveryExistsExcept
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.repository.RecipientRepository;
 import com.github.seecret1.delivery_service.service.RecipientService;
+import com.github.seecret1.delivery_service.service.processed.impl.RecipientProcessedImpl;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +37,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("RecipientProcessed Unit Tests")
-class RecipientProcessedTest {
+class RecipientProcessedImplTest {
 
     @Mock
     private RecipientRepository recipientRepository;
@@ -48,7 +49,7 @@ class RecipientProcessedTest {
     private RecipientService recipientService;
 
     @InjectMocks
-    private RecipientProcessed recipientProcessed;
+    private RecipientProcessedImpl recipientProcessedImpl;
 
     private OrderCardDeliveryDto orderDto;
     private Recipient existingRecipient;
@@ -70,7 +71,7 @@ class RecipientProcessedTest {
         when(recipientRepository.findByUserId(USER_ID)).thenReturn(Optional.empty());
         when(recipientService.createNewRecipient(any())).thenReturn(createdRecipient);
 
-        Recipient result = recipientProcessed.processDelivery(orderDto);
+        Recipient result = recipientProcessedImpl.processDelivery(orderDto);
 
         assertThat(result).isEqualTo(createdRecipient);
         verify(recipientService).createNewRecipient(any());
@@ -90,7 +91,7 @@ class RecipientProcessedTest {
                 ))
         )).thenReturn(true);
 
-        assertThatThrownBy(() -> recipientProcessed.processDelivery(orderDto))
+        assertThatThrownBy(() -> recipientProcessedImpl.processDelivery(orderDto))
                 .isInstanceOf(ActiveDeliveryExistsException.class)
                 .hasMessageContaining("already has an active delivery");
 
@@ -104,7 +105,7 @@ class RecipientProcessedTest {
     void shouldReuseExistingRecipientWhenDataUnchanged() {
         when(recipientRepository.findByUserId(USER_ID)).thenReturn(Optional.of(existingRecipient));
 
-        Recipient result = recipientProcessed.processDelivery(orderDto);
+        Recipient result = recipientProcessedImpl.processDelivery(orderDto);
 
         assertThat(result).isEqualTo(existingRecipient);
         verify(recipientService, never()).createNewRecipient(any());
@@ -118,7 +119,7 @@ class RecipientProcessedTest {
         when(recipientRepository.findByUserId(USER_ID)).thenReturn(Optional.of(existingRecipient));
         when(recipientService.updateByUserId(any())).thenReturn(updatedRecipient);
 
-        Recipient result = recipientProcessed.processDelivery(orderDto);
+        Recipient result = recipientProcessedImpl.processDelivery(orderDto);
 
         assertThat(result).isEqualTo(updatedRecipient);
         verify(recipientService).updateByUserId(any());
@@ -132,7 +133,7 @@ class RecipientProcessedTest {
         when(recipientRepository.findByUserId(USER_ID)).thenReturn(Optional.of(existingRecipient));
         when(recipientService.updateByUserId(any())).thenReturn(updatedRecipient);
 
-        Recipient result = recipientProcessed.processDelivery(orderDto);
+        Recipient result = recipientProcessedImpl.processDelivery(orderDto);
 
         assertThat(result).isEqualTo(updatedRecipient);
         verify(recipientService).updateByUserId(any());
@@ -145,7 +146,7 @@ class RecipientProcessedTest {
         when(recipientRepository.findByUserId(USER_ID)).thenReturn(Optional.of(existingRecipient));
         when(recipientService.updateByUserId(any())).thenReturn(updatedRecipient);
 
-        Recipient result = recipientProcessed.processDelivery(orderDto);
+        Recipient result = recipientProcessedImpl.processDelivery(orderDto);
 
         assertThat(result).isEqualTo(updatedRecipient);
         verify(recipientService).updateByUserId(any());
@@ -158,7 +159,7 @@ class RecipientProcessedTest {
         when(recipientRepository.findByUserId(USER_ID)).thenReturn(Optional.of(existingRecipient));
         when(recipientService.updateByUserId(any())).thenReturn(updatedRecipient);
 
-        Recipient result = recipientProcessed.processDelivery(orderDto);
+        Recipient result = recipientProcessedImpl.processDelivery(orderDto);
 
         assertThat(result).isEqualTo(updatedRecipient);
         verify(recipientService).updateByUserId(any());
@@ -171,7 +172,7 @@ class RecipientProcessedTest {
         when(recipientRepository.findByUserId(USER_ID)).thenReturn(Optional.of(existingRecipient));
         when(recipientService.updateByUserId(any())).thenReturn(updatedRecipient);
 
-        Recipient result = recipientProcessed.processDelivery(orderDto);
+        Recipient result = recipientProcessedImpl.processDelivery(orderDto);
 
         assertThat(result).isEqualTo(updatedRecipient);
         verify(recipientService).updateByUserId(any());
@@ -184,7 +185,7 @@ class RecipientProcessedTest {
         when(recipientRepository.findByUserId(USER_ID)).thenReturn(Optional.of(existingRecipient));
         when(recipientService.updateByUserId(any())).thenReturn(updatedRecipient);
 
-        Recipient result = recipientProcessed.processDelivery(orderDto);
+        Recipient result = recipientProcessedImpl.processDelivery(orderDto);
 
         assertThat(result).isEqualTo(updatedRecipient);
         verify(recipientService).updateByUserId(any());
@@ -197,7 +198,7 @@ class RecipientProcessedTest {
         orderDto.getFullName().setMiddleName(null);
         when(recipientRepository.findByUserId(USER_ID)).thenReturn(Optional.of(existingRecipient));
 
-        Recipient result = recipientProcessed.processDelivery(orderDto);
+        Recipient result = recipientProcessedImpl.processDelivery(orderDto);
 
         assertThat(result).isEqualTo(existingRecipient);
         verify(recipientService, never()).updateByUserId(any());
@@ -211,7 +212,7 @@ class RecipientProcessedTest {
         when(recipientRepository.findByUserId(USER_ID)).thenReturn(Optional.of(existingRecipient));
         when(recipientService.updateByUserId(any())).thenReturn(updatedRecipient);
 
-        Recipient result = recipientProcessed.processDelivery(orderDto);
+        Recipient result = recipientProcessedImpl.processDelivery(orderDto);
 
         assertThat(result).isEqualTo(updatedRecipient);
         verify(recipientService).updateByUserId(any());
@@ -225,7 +226,7 @@ class RecipientProcessedTest {
         when(recipientRepository.findByUserId(USER_ID)).thenReturn(Optional.of(existingRecipient));
         when(recipientService.updateByUserId(any())).thenReturn(updatedRecipient);
 
-        Recipient result = recipientProcessed.processDelivery(orderDto);
+        Recipient result = recipientProcessedImpl.processDelivery(orderDto);
 
         assertThat(result).isEqualTo(updatedRecipient);
         verify(recipientService).updateByUserId(any());

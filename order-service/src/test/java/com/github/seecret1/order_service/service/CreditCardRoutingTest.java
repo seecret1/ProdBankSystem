@@ -11,6 +11,7 @@ import com.github.seecret1.order_service.entity.enums.*;
 import com.github.seecret1.order_service.kafka.producer.*;
 import com.github.seecret1.order_service.mapper.*;
 import com.github.seecret1.order_service.repository.*;
+import com.github.seecret1.order_service.service.impl.AddressServiceImpl;
 import com.github.seecret1.order_service.service.impl.OrderBaseMessageServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,7 +32,7 @@ class CreditCardRoutingTest {
     private final KafkaProperties properties = new KafkaProperties();
     private final OrderBaseMessageServiceImpl service = new OrderBaseMessageServiceImpl(cards, credits, messages,
             properties, orders, cardRepository, creditRepository,
-            new OrderCardManualMapper(mock(AddressManualMapper.class), mock(AddressService.class)), new OrderCreditManualMapper());
+            new OrderCardManualMapper(mock(AddressManualMapper.class), mock(AddressServiceImpl.class)), new OrderCreditManualMapper());
 
     private BaseMessage message(OrderType type) {
         properties.setCardsTopic("cards");

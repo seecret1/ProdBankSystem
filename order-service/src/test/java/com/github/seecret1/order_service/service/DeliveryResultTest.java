@@ -22,7 +22,7 @@ class DeliveryResultTest {
     private final OrderInvoiceRequestKafkaProducerService invoices = mock(OrderInvoiceRequestKafkaProducerService.class);
     private final OrderMessageKafkaProducerService cards = mock(OrderMessageKafkaProducerService.class);
     private final KafkaProperties properties = new KafkaProperties();
-    private final OrderCardManualMapper mapper = new OrderCardManualMapper(mock(AddressManualMapper.class), mock(AddressService.class));
+    private final OrderCardManualMapper mapper = new OrderCardManualMapper(mock(AddressManualMapper.class), mock(AddressServiceImpl.class));
     private final DeliveryResultService service = new DeliveryResultService(orders, mapper, invoices, cards, properties);
     private final DeliveryResultProcessedImpl processed = new DeliveryResultProcessedImpl(service);
     private final OrderBaseMessageServiceImpl invoiceResponses = new OrderBaseMessageServiceImpl(

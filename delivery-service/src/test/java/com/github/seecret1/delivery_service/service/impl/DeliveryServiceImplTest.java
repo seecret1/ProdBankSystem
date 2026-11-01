@@ -9,8 +9,8 @@ import com.github.seecret1.delivery_service.exception.ActiveDeliveryExistsExcept
 import com.github.seecret1.delivery_service.mapper.DeliveryMapper;
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
-import com.github.seecret1.delivery_service.service.processed.AddressProcessed;
-import com.github.seecret1.delivery_service.service.processed.RecipientProcessed;
+import com.github.seecret1.delivery_service.service.processed.impl.AddressProcessedImpl;
+import com.github.seecret1.delivery_service.service.processed.impl.RecipientProcessedImpl;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +37,7 @@ import static org.mockito.Mockito.when;
 class DeliveryServiceImplTest {
 
     @Mock
-    private RecipientProcessed recipientProcessed;
+    private RecipientProcessedImpl recipientProcessedImpl;
 
     @Mock
     private DeliveryRepository deliveryRepository;
@@ -46,7 +46,7 @@ class DeliveryServiceImplTest {
     private DeliveryMapper deliveryMapper;
 
     @Mock
-    private AddressProcessed addressProcessed;
+    private AddressProcessedImpl addressProcessedImpl;
 
     @Mock
     private CourierService courierService;
@@ -78,10 +78,10 @@ class DeliveryServiceImplTest {
     @DisplayName("Should create delivery successfully")
     void shouldCreateDeliverySuccessfully() {
         var addressPair = DeliveryTestDataFactory.defaultAddressPair();
-        when(addressProcessed.processOriginalAndDestinationAddresses(
+        when(addressProcessedImpl.processOriginalAndDestinationAddresses(
                 orderDto.getOriginAddress(), orderDto.getDestinationAddress()
         )).thenReturn(addressPair);
-        when(recipientProcessed.processDelivery(orderDto)).thenReturn(recipient);
+        when(recipientProcessedImpl.processDelivery(orderDto)).thenReturn(recipient);
         when(deliveryMapper.toEntity(
                 orderDto, recipient, addressPair.origin(), addressPair.destination()
         )).thenReturn(cardDelivery);
@@ -95,10 +95,10 @@ class DeliveryServiceImplTest {
         assertThat(result.getDeliveryId()).isEqualTo(cardDelivery.getId());
 
         InOrder inOrder = inOrder(
-                addressProcessed, recipientProcessed, deliveryMapper, deliveryRepository, deliveryMapper
+                addressProcessedImpl, recipientProcessedImpl, deliveryMapper, deliveryRepository, deliveryMapper
         );
-        inOrder.verify(recipientProcessed).processDelivery(orderDto);
-        inOrder.verify(addressProcessed).processOriginalAndDestinationAddresses(
+        inOrder.verify(recipientProcessedImpl).processDelivery(orderDto);
+        inOrder.verify(addressProcessedImpl).processOriginalAndDestinationAddresses(
                 orderDto.getOriginAddress(), orderDto.getDestinationAddress()
         );
         inOrder.verify(deliveryMapper).toEntity(
@@ -111,7 +111,7 @@ class DeliveryServiceImplTest {
     @Test
     @DisplayName("Should return rejection when user already has an active delivery")
     void shouldReturnRejectionWhenUserAlreadyHasActiveDelivery() {
-        when(recipientProcessed.processDelivery(orderDto))
+        when(recipientProcessedImpl.processDelivery(orderDto))
                 .thenThrow(new ActiveDeliveryExistsException(
                         "User with userId: %s already has an active delivery",
                         orderDto.getUserId()
@@ -120,36 +120,36 @@ class DeliveryServiceImplTest {
         assertThatThrownBy(() -> deliveryService.create(orderDto))
                 .isInstanceOf(ActiveDeliveryExistsException.class)
                 .hasMessageContaining("already has an active delivery");
-        verify(addressProcessed, never()).processOriginalAndDestinationAddresses(any(), any());
+        verify(addressProcessedImpl, never()).processOriginalAndDestinationAddresses(any(), any());
         verify(deliveryRepository, never()).save(any());
     }
 
     @Test
     @DisplayName("Should propagate exception from address processing")
     void shouldPropagateExceptionFromAddressProcessing() {
-        when(recipientProcessed.processDelivery(orderDto)).thenReturn(recipient);
-        when(addressProcessed.processOriginalAndDestinationAddresses(any(), any()))
+        when(recipientProcessedImpl.processDelivery(orderDto)).thenReturn(recipient);
+        when(addressProcessedImpl.processOriginalAndDestinationAddresses(any(), any()))
                 .thenThrow(new RuntimeException("Address error"));
 
         assertThatThrownBy(() -> deliveryService.create(orderDto))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Address error");
 
-        verify(recipientProcessed).processDelivery(orderDto);
+        verify(recipientProcessedImpl).processDelivery(orderDto);
         verify(deliveryRepository, never()).save(any());
     }
 
     @Test
     @DisplayName("Should propagate exception from recipient processing")
     void shouldPropagateExceptionFromRecipientProcessing() {
-        when(recipientProcessed.processDelivery(orderDto))
+        when(recipientProcessedImpl.processDelivery(orderDto))
                 .thenThrow(new RuntimeException("Recipient error"));
 
         assertThatThrownBy(() -> deliveryService.create(orderDto))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("Recipient error");
 
-        verify(addressProcessed, never()).processOriginalAndDestinationAddresses(any(), any());
+        verify(addressProcessedImpl, never()).processOriginalAndDestinationAddresses(any(), any());
         verify(deliveryRepository, never()).save(any());
     }
 
@@ -157,8 +157,8 @@ class DeliveryServiceImplTest {
     @DisplayName("Should propagate exception from repository save")
     void shouldPropagateExceptionFromRepositorySave() {
         var addressPair = DeliveryTestDataFactory.defaultAddressPair();
-        when(addressProcessed.processOriginalAndDestinationAddresses(any(), any())).thenReturn(addressPair);
-        when(recipientProcessed.processDelivery(orderDto)).thenReturn(recipient);
+        when(addressProcessedImpl.processOriginalAndDestinationAddresses(any(), any())).thenReturn(addressPair);
+        when(recipientProcessedImpl.processDelivery(orderDto)).thenReturn(recipient);
         when(deliveryMapper.toEntity(
                 eq(orderDto), eq(recipient), eq(addressPair.origin()), eq(addressPair.destination())
         )).thenReturn(cardDelivery);
@@ -175,8 +175,8 @@ class DeliveryServiceImplTest {
         var courier = DeliveryTestDataFactory.defaultCourier();
         var addressPair = DeliveryTestDataFactory.defaultAddressPair();
 
-        when(addressProcessed.processOriginalAndDestinationAddresses(any(), any())).thenReturn(addressPair);
-        when(recipientProcessed.processDelivery(orderDto)).thenReturn(recipient);
+        when(addressProcessedImpl.processOriginalAndDestinationAddresses(any(), any())).thenReturn(addressPair);
+        when(recipientProcessedImpl.processDelivery(orderDto)).thenReturn(recipient);
         when(deliveryMapper.toEntity(any(), any(), any(), any())).thenReturn(cardDelivery);
         when(courierService.assignFirstAvailable()).thenReturn(courier);
         when(deliveryRepository.save(cardDelivery)).thenReturn(cardDelivery);
@@ -195,8 +195,8 @@ class DeliveryServiceImplTest {
     void shouldSaveDeliveryAndRejectOrderWhenNoCourierAvailable() {
         var addressPair = DeliveryTestDataFactory.defaultAddressPair();
 
-        when(addressProcessed.processOriginalAndDestinationAddresses(any(), any())).thenReturn(addressPair);
-        when(recipientProcessed.processDelivery(orderDto)).thenReturn(recipient);
+        when(addressProcessedImpl.processOriginalAndDestinationAddresses(any(), any())).thenReturn(addressPair);
+        when(recipientProcessedImpl.processDelivery(orderDto)).thenReturn(recipient);
         when(deliveryMapper.toEntity(any(), any(), any(), any())).thenReturn(cardDelivery);
         when(courierService.assignFirstAvailable())
                 .thenThrow(new com.github.seecret1.delivery_service.exception.NotActiveCouriers());
