@@ -1,4 +1,4 @@
-package com.github.seecret1.cardservice.service;
+package com.github.seecret1.cardservice.utils;
 
 import com.github.seecret1.cardservice.config.custom.CardNumberGenerateProperties;
 import com.github.seecret1.cardservice.entity.enums.PaymentSystem;

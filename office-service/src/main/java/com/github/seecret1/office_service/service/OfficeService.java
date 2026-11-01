@@ -20,6 +20,8 @@ public interface OfficeService {
 
     PageResponse<OfficeResponse> findOfficesByCity(String city, PageModel pageModel);
 
+    PageResponse<OfficeResponse> findOfficesByCity(String city, int number);
+
     OfficeMainResponse findMainOfficeNearestByCity(String apiKey);
 
     OfficeFullResponse create(String userId, OfficeCreateRequest request);

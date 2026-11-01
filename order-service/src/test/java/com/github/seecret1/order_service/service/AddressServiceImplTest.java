@@ -8,6 +8,7 @@ import com.github.seecret1.order_service.entity.OrderDelivery;
 import com.github.seecret1.order_service.mapper.AddressManualMapper;
 import com.github.seecret1.order_service.mapper.OrderCardManualMapper;
 import com.github.seecret1.order_service.repository.AddressRepository;
+import com.github.seecret1.order_service.service.impl.AddressServiceImpl;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -15,10 +16,10 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-class AddressServiceTest {
+class AddressServiceImplTest {
     private final AddressRepository repository = mock(AddressRepository.class);
     private final AddressManualMapper mapper = mock(AddressManualMapper.class);
-    private final AddressService service = new AddressService(repository, mapper);
+    private final AddressServiceImpl service = new AddressServiceImpl(repository, mapper);
     private final AddressRequest request = new AddressRequest("Street 1", "123456", "Moscow", "RUS");
 
     @Test
@@ -47,7 +48,7 @@ class AddressServiceTest {
 
     @Test
     void changingDeliveryAddressDoesNotMutateAddressSharedWithAnotherDelivery() {
-        var resolver = mock(AddressService.class);
+        var resolver = mock(AddressServiceImpl.class);
         var orderMapper = new OrderCardManualMapper(mapper, resolver);
         var shared = new Address();
         shared.setAddress("Old street");

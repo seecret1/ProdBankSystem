@@ -5,8 +5,11 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 
 @Audited
 @Getter
@@ -29,6 +32,11 @@ public class Recipient extends AbstractBaseEntity implements Serializable {
 
     @Column(name = "office_id")
     private String officeId;
+
+    @NotAudited
+    @Builder.Default
+    @OneToMany(mappedBy = "recipient", fetch = FetchType.LAZY)
+    private List<CardDelivery> deliveries = new ArrayList<>();
 
     //TODO: сейчас не будет разделения на ФЛ и ЮЛ
     // Все клиенты будут ФЛ, в дальнейшем нужны буду сервисы анализа ФЛ и ЮР

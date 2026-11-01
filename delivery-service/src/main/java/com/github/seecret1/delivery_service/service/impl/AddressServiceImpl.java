@@ -22,7 +22,7 @@ public class AddressServiceImpl implements AddressService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Address findOrCreate(AddressRequest addressRequest) {
         return addressRepository
-                .findByCityAndAddressAndCountryCode(
+                .findByCityAndAddressAndCountryCodeAndDeletedFalse(
                         addressRequest.city(),
                         addressRequest.address(),
                         addressRequest.countryCode()

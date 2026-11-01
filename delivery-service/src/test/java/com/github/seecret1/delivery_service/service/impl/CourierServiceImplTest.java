@@ -1,9 +1,11 @@
 package com.github.seecret1.delivery_service.service.impl;
 
+import com.github.seecret1.delivery_service.client.UserServiceClient;
 import com.github.seecret1.delivery_service.dto.CourierDto;
 import com.github.seecret1.delivery_service.entity.Courier;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
 import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
+import com.github.seecret1.delivery_service.exception.InvalidCourierCandidateException;
 import com.github.seecret1.delivery_service.mapper.CourierMapper;
 import com.github.seecret1.delivery_service.repository.CourierRepository;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
@@ -36,6 +38,9 @@ class CourierServiceImplTest {
     @Mock
     private CourierMapper courierMapper;
 
+    @Mock
+    private UserServiceClient userServiceClient;
+
     @InjectMocks
     private CourierServiceImpl courierService;
 
@@ -47,12 +52,14 @@ class CourierServiceImplTest {
                 .id(COURIER_ID)
                 .userId(COURIER_USER_ID)
                 .fullName(DeliveryTestDataFactory.defaultFullName())
-                .busy(true)
+                .busy(false)
                 .contactPhone(DeliveryTestDataFactory.COURIER_CONTACT_PHONE)
                 .deleted(false)
                 .build();
 
         when(courierRepository.existsByUserId(COURIER_USER_ID)).thenReturn(false);
+        when(userServiceClient.findUserById(COURIER_USER_ID))
+                .thenReturn(new UserResponse(COURIER_USER_ID, "ACTIVE", false));
         when(courierMapper.toEntity(dto)).thenReturn(entity);
         when(courierRepository.save(entity)).thenReturn(entity);
         when(courierMapper.toDto(entity)).thenReturn(dto);
@@ -79,6 +86,23 @@ class CourierServiceImplTest {
     }
 
     @Test
+    @DisplayName("Should reject courier candidate without active confirmed profile")
+    void shouldRejectInactiveCourierCandidate() {
+        CourierDto dto = DeliveryTestDataFactory.defaultCourierDto();
+
+        when(courierRepository.existsByUserId(COURIER_USER_ID)).thenReturn(false);
+        when(userServiceClient.findUserById(COURIER_USER_ID))
+                .thenReturn(new UserResponse(COURIER_USER_ID, "PENDING_PROFILE", false));
+
+        assertThatThrownBy(() -> courierService.create(dto))
+                .isInstanceOf(InvalidCourierCandidateException.class)
+                .hasMessageContaining("active confirmed profile");
+
+        verify(courierMapper, never()).toEntity(any());
+        verify(courierRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("Should return all active couriers")
     void shouldFindAll() {
         Courier courier = DeliveryTestDataFactory.defaultCourier();
@@ -98,7 +122,7 @@ class CourierServiceImplTest {
         Courier courier = DeliveryTestDataFactory.defaultCourier();
         CourierDto dto = DeliveryTestDataFactory.defaultCourierDto();
 
-        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
+        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc())
                 .thenReturn(Optional.of(courier));
         when(courierMapper.toDto(courier)).thenReturn(dto);
 
@@ -110,7 +134,7 @@ class CourierServiceImplTest {
     @Test
     @DisplayName("Should throw when no available courier")
     void shouldThrowWhenNoAvailableCourier() {
-        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
+        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc())
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> courierService.findAvailable())
@@ -123,7 +147,7 @@ class CourierServiceImplTest {
     void shouldAssignFirstAvailable() {
         Courier courier = DeliveryTestDataFactory.defaultCourier();
 
-        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
+        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc())
                 .thenReturn(Optional.of(courier));
 
         Courier result = courierService.assignFirstAvailable();
@@ -135,7 +159,7 @@ class CourierServiceImplTest {
     @Test
     @DisplayName("Should reject assignment when no courier is available")
     void shouldRejectAssignmentWhenNoCourierAvailable() {
-        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc())
+        when(courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc())
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> courierService.assignFirstAvailable()).isInstanceOf(NotActiveCouriers.class);
@@ -184,10 +208,10 @@ class CourierServiceImplTest {
 
         when(courierRepository.findByIdAndDeletedFalse(COURIER_ID)).thenReturn(Optional.of(courier));
 
-        courierService.delete(COURIER_ID);
+        courierService.delete(COURIER_ID, "test-author");
 
         assertThat(courier.getDeleted()).isTrue();
         assertThat(courier.getDeletedAt()).isNotNull();
-        assertThat(courier.getDeletedBy()).isEqualTo("system");
+        assertThat(courier.getDeletedBy()).isEqualTo("test-author");
     }
 }

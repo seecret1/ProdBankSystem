@@ -40,7 +40,8 @@ public class OrderCardDto extends OrderDto {
         if (currency == null || currency.isBlank() || balance == null || balance.signum() < 0) {
             throw new ValidationException("Currency and non-negative balance must be set");
         }
-        if ((cardReceivingMethod == CardReceivingMethod.DELIVERY_COURIER || cardType == CardType.DEBIT_PERSONAL)
+        if ((cardReceivingMethod == CardReceivingMethod.DELIVERY_COURIER
+                || cardReceivingMethod == CardReceivingMethod.OFFICE)
                 && (deliveryRequest == null || deliveryRequest.address() == null)) {
             throw new ValidationException("Must be set valid delivery request if selected the delivery method");
         }

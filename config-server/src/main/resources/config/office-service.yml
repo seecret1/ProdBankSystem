@@ -49,3 +49,10 @@ springdoc:
   show-actuator: true
   packages-to-scan: com.github.seecret1.office_service.controller
   paths-to-match: /api/v1/**
+
+app:
+  pageable:
+    settings:
+      min-page-size: 10
+      default-page-size: 20
+      max-page-size: 100

@@ -7,7 +7,6 @@ import com.github.seecret1.order_service.config.kafka.properties.KafkaProperties
 import com.github.seecret1.order_service.config.kafka.properties.RetryProperties;
 import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.entity.enums.OrderStatus;
-import com.github.seecret1.order_service.service.impl.DeliveryResultService;
 import java.nio.charset.StandardCharsets;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.junit.jupiter.api.Test;
@@ -52,28 +51,22 @@ class DeliveryKafkaConfigurationTest {
                     ConcurrentKafkaListenerContainerFactory.class);
             assertThat(factory.getConsumerFactory()).isSameAs(context.getBean("consumerBaseMessageFactory"));
             var deserializer = factory.getConsumerFactory().getValueDeserializer();
-            for (String status : new String[]{"ASSIGNED", "NOT_COURIER"}) {
+            for (String status : new String[]{"SUCCESS", "REJECTED"}) {
                 String json = """
                         {"traceId":"trace","orderId":"order","userId":"user",
                          "productId":"delivery","status":"%s","message":"Delivery result",
-                         "timestamp":"2026-10-14T00:00:00Z",
-                         "data":{"status":"%s","courierId":%s,
-                                 "recipient":{"userId":"user"},"originAddress":{},
-                                 "destinationAddress":{},"createdAt":"2026-10-14T00:00:00Z"}}
-                        """.formatted(status.equals("ASSIGNED") ? "SUCCESS" : "REJECTED",
-                        status, status.equals("ASSIGNED") ? "\"courier\"" : "null");
+                         "timestamp":"2026-10-14T00:00:00Z"}
+                        """.formatted(status);
                 var headers = new RecordHeaders();
                 headers.add("__TypeId__", "com.github.seecret1.delivery_service.dto.BaseMessage"
                         .getBytes(StandardCharsets.UTF_8));
                 var message = (BaseMessage) deserializer.deserialize("delivery-results", headers,
                         json.getBytes(StandardCharsets.UTF_8));
                 assertThat(message).isNotNull();
-                assertThat(message.getStatus()).isEqualTo(status.equals("ASSIGNED")
-                        ? OrderStatus.SUCCESS : OrderStatus.REJECTED);
-                var result = context.getBean(ObjectMapper.class)
-                        .convertValue(message.getData(), DeliveryResultService.Result.class);
-                assertThat(result.status()).isEqualTo(status);
-                assertThat(result.courierId()).isEqualTo(status.equals("ASSIGNED") ? "courier" : null);
+                assertThat(message.getProductId()).isEqualTo("delivery");
+                assertThat(message.getStatus()).isEqualTo(OrderStatus.valueOf(status));
+                assertThat(message.getMessage()).isEqualTo("Delivery result");
+                assertThat(message.getData()).isNull();
             }
         }
     }

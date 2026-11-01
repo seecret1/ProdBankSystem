@@ -1,5 +1,7 @@
 package com.github.seecret1.office_service.controller.publics;
 
+import com.github.seecret1.common.dto.PageResponse;
+import com.github.seecret1.common.model.PageModel;
 import com.github.seecret1.office_service.dto.response.OfficeMainResponse;
 import com.github.seecret1.office_service.dto.response.OfficeResponse;
 import com.github.seecret1.office_service.service.OfficeService;
@@ -7,11 +9,16 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Validated
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/public/offices")
@@ -22,6 +29,18 @@ public class OfficePublicController {
     private static final String X_INTERNAL_API_KEY = "X-Internal-Api-Key";
 
     private final OfficeService officeService;
+
+    @GetMapping
+    @Operation(summary = "Find offices by city", description = "Find active offices by city, 20 items per page")
+    public PageResponse<OfficeResponse> findOfficesByCity(
+            @RequestParam @NotBlank @Size(min = 2, max = 128) String city,
+            @RequestParam(defaultValue = "0") @PositiveOrZero int number
+    ) {
+        return officeService.findOfficesByCity(
+                city.trim(),
+                number
+        );
+    }
 
     @GetMapping("/services/main")
     @Operation(summary = "Find offices by city", description = "Find offices by city")

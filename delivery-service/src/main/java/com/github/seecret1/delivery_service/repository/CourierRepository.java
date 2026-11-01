@@ -11,9 +11,11 @@ import java.util.Optional;
 public interface CourierRepository extends JpaRepository<Courier, String> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Courier> findFirstByBusyFalseAndDeletedFalseOrderByCreatedAtAsc();
+    Optional<Courier> findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc();
 
     Optional<Courier> findByUserId(String userId);
+
+    Optional<Courier> findByUserIdAndDeletedFalse(String userId);
 
     Optional<Courier> findByIdAndDeletedFalse(String id);
 

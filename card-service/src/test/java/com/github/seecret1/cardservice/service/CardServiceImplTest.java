@@ -16,10 +16,12 @@ import com.github.seecret1.cardservice.kafka.producer.OrderKafkaProducerService;
 import com.github.seecret1.cardservice.mapper.CardMapper;
 import com.github.seecret1.cardservice.model.CardFilterModel;
 import com.github.seecret1.cardservice.repository.CardRepository;
+import com.github.seecret1.cardservice.repository.CardActionRequestRepository;
 import com.github.seecret1.cardservice.service.impl.CardServiceImpl;
 import com.github.seecret1.cardservice.utils.AuthUtils;
 import com.github.seecret1.cardservice.utils.CardHashUtils;
 import com.github.seecret1.cardservice.utils.CardMaskUtils;
+import com.github.seecret1.cardservice.utils.CardNumberGenerator;
 import com.github.seecret1.common.dto.PageResponse;
 import com.github.seecret1.common.model.PageModel;
 import jakarta.persistence.EntityNotFoundException;
@@ -53,7 +55,7 @@ class CardServiceImplTest {
     private CardRepository cardRepository;
 
     @Mock
-    private com.github.seecret1.cardservice.repository.CardActionRequestRepository cardActionRequests;
+    private CardActionRequestRepository cardActionRequests;
 
     @Mock
     private CardMapper cardMapper;
@@ -377,7 +379,7 @@ class CardServiceImplTest {
 
     @Test
     void cannotBlockOrFreezeCardDirectly() {
-        for (CardStatus status : java.util.List.of(CardStatus.BLOCKED, CardStatus.FREEZE)) {
+        for (CardStatus status : List.of(CardStatus.BLOCKED, CardStatus.FREEZE)) {
             assertThatThrownBy(() -> cardService.updateStatus(cardId, status)).hasMessageContaining("400");
         }
         verifyNoInteractions(cardRepository);

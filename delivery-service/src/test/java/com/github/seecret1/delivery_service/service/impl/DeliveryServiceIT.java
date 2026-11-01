@@ -1,14 +1,15 @@
 package com.github.seecret1.delivery_service.service.impl;
 
 import com.github.seecret1.delivery_service.SpringBootApplicationTest;
-import com.github.seecret1.delivery_service.dto.BaseMessage;
+import com.github.seecret1.delivery_service.dto.DeliveryResponse;
 import com.github.seecret1.delivery_service.dto.order.OrderCardDeliveryDto;
 import com.github.seecret1.delivery_service.entity.Country;
-import com.github.seecret1.delivery_service.entity.enums.OrderStatus;
+import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
 import com.github.seecret1.delivery_service.repository.CountryRepository;
 import com.github.seecret1.delivery_service.repository.CourierRepository;
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.service.DeliveryService;
+import com.github.seecret1.delivery_service.service.processed.DeliveryProcessed;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -23,6 +24,9 @@ class DeliveryServiceIT extends SpringBootApplicationTest {
 
     @Autowired
     private DeliveryService deliveryService;
+
+    @Autowired
+    private DeliveryProcessed deliveryProcessed;
 
     @Autowired
     private DeliveryRepository deliveryRepository;
@@ -56,11 +60,11 @@ class DeliveryServiceIT extends SpringBootApplicationTest {
     void shouldCreateDeliverySuccessfully() {
         OrderCardDeliveryDto orderDto = DeliveryTestDataFactory.validOrderCardDeliveryDto();
 
-        BaseMessage result = deliveryService.create(orderDto);
+        DeliveryResponse result = deliveryService.create(orderDto);
 
         assertThat(result).isNotNull();
-        assertThat(result.getStatus()).isEqualTo(OrderStatus.SUCCESS);
-        assertThat(result.getTraceId()).isEqualTo(orderDto.getTraceId());
+        assertThat(result.getStatus()).isEqualTo(DeliveryStatus.ASSIGNED);
+        assertThat(result.getCourierId()).isNotBlank();
         assertThat(result.getOrderId()).isEqualTo(orderDto.getOrderId());
     }
 
@@ -69,12 +73,12 @@ class DeliveryServiceIT extends SpringBootApplicationTest {
     void shouldPreserveDeliveryDataAfterCreation() {
         OrderCardDeliveryDto orderDto = DeliveryTestDataFactory.validOrderCardDeliveryDto();
 
-        BaseMessage result = deliveryService.create(orderDto);
+        DeliveryResponse result = deliveryService.create(orderDto);
 
         assertThat(result).isNotNull();
-        assertThat(result.getStatus()).isEqualTo(OrderStatus.SUCCESS);
+        assertThat(result.getStatus()).isEqualTo(DeliveryStatus.ASSIGNED);
         assertThat(result.getOrderId()).isEqualTo(orderDto.getOrderId());
-        assertThat(result.getUserId()).isEqualTo(orderDto.getUserId());
+        assertThat(result.getRecipient().getUserId()).isEqualTo(orderDto.getUserId());
     }
 
     @Test
@@ -93,8 +97,8 @@ class DeliveryServiceIT extends SpringBootApplicationTest {
                 .destinationAddress(null)
                 .build();
 
-        assertThatThrownBy(() -> deliveryService.create(invalidOrder))
-                .isNotNull();
+        assertThat(deliveryProcessed.process(invalidOrder).getStatus())
+                .isEqualTo(com.github.seecret1.delivery_service.entity.enums.OrderStatus.REJECTED);
     }
 
     @Test
@@ -132,11 +136,11 @@ class DeliveryServiceIT extends SpringBootApplicationTest {
                 .personType(DeliveryTestDataFactory.validOrderCardDeliveryDto().getPersonType())
                 .build();
 
-        BaseMessage result1 = deliveryService.create(order1);
-        BaseMessage result2 = deliveryService.create(order2);
+        DeliveryResponse result1 = deliveryService.create(order1);
+        DeliveryResponse result2 = deliveryService.create(order2);
 
         assertThat(result1.getOrderId()).isNotEqualTo(result2.getOrderId());
-        assertThat(result1.getUserId()).isNotEqualTo(result2.getUserId());
+        assertThat(result1.getRecipient().getUserId()).isNotEqualTo(result2.getRecipient().getUserId());
 
         long deliveryCount = deliveryRepository.count();
         assertThat(deliveryCount).isEqualTo(2);
@@ -163,9 +167,9 @@ class DeliveryServiceIT extends SpringBootApplicationTest {
                 .personType(DeliveryTestDataFactory.validOrderCardDeliveryDto().getPersonType())
                 .build();
 
-        BaseMessage result = deliveryService.create(orderDto);
+        DeliveryResponse result = deliveryService.create(orderDto);
 
-        assertThat(result.getStatus()).isEqualTo(OrderStatus.SUCCESS);
+        assertThat(result.getStatus()).isEqualTo(DeliveryStatus.ASSIGNED);
         long deliveryCount = deliveryRepository.count();
         assertThat(deliveryCount).isGreaterThan(0);
     }
@@ -190,8 +194,10 @@ class DeliveryServiceIT extends SpringBootApplicationTest {
                 .personType(DeliveryTestDataFactory.validOrderCardDeliveryDto().getPersonType())
                 .build();
 
-        BaseMessage result = deliveryService.create(orderDto);
+        DeliveryResponse result = deliveryService.create(orderDto);
 
-        assertThat(result.getTraceId()).isEqualTo(expectedTraceId);
+        assertThat(deliveryRepository.findByTraceId(expectedTraceId)).isPresent()
+                .get().extracting(com.github.seecret1.delivery_service.entity.CardDelivery::getId)
+                .isEqualTo(result.getDeliveryId());
     }
 }

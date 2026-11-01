@@ -4,17 +4,19 @@ public enum DeliveryStatus {
 
     CREATED,
 
-    ASSIGNED,
+    ASSIGNED, /// курьер назначен
 
-    PICKED_UP,
+    PICKING_UP, /// курьер едет к отправителю
 
-    IN_TRANSIT,
+    PICKED_UP, /// заказ получен курьером
 
-    DELIVERED,
+    IN_TRANSIT, /// заказ с курьером едет к получателю
+
+    DELIVERED, /// заказ успешно доставлен
 
     FAILED,
 
     CANCELLED,
 
-    NOT_COURIER
+    NOT_COURIER /// нет свободных курьеров
 }

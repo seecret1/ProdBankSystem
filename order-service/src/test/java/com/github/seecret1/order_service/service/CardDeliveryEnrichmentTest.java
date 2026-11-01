@@ -17,6 +17,7 @@ import com.github.seecret1.order_service.repository.CountryRepository;
 import com.github.seecret1.order_service.repository.AddressRepository;
 import com.github.seecret1.order_service.entity.Address;
 import com.github.seecret1.order_service.repository.OrderCardRepository;
+import com.github.seecret1.order_service.service.impl.AddressServiceImpl;
 import com.github.seecret1.order_service.service.processed.impl.OrderCardDeliveryProcessingImpl;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -50,7 +51,7 @@ class CardDeliveryEnrichmentTest {
             storedAddresses.add(address);
             return address;
         });
-        var mapper = new OrderCardManualMapper(addresses, new AddressService(addressRepository, addresses));
+        var mapper = new OrderCardManualMapper(addresses, new AddressServiceImpl(addressRepository, addresses));
         var offices = mock(OfficeServiceFeignClient.class);
         when(offices.findMainOfficeNearestByCity()).thenReturn(new OfficeMainResponse(
                 "office", "Main", "phone", "{}", true,
