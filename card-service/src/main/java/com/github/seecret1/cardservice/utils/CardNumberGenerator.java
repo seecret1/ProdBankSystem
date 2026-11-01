@@ -6,6 +6,7 @@ import com.github.seecret1.cardservice.exception.CardNumberGenerateException;
 import com.github.seecret1.cardservice.repository.CardRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
@@ -15,6 +16,7 @@ public class CardNumberGenerator {
 
     private final CardNumberGenerateProperties cardNumberGenerateProperties;
 
+    @Transactional
     public String generate(PaymentSystem paymentSystem) {
         long sequenceValue = cardRepository.nextCardNumberSequenceValue();
         String prefix = cardNumberGenerateProperties.getPrefixByPaymentSystem(paymentSystem);
