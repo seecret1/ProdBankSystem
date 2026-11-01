@@ -34,17 +34,23 @@ public class DeliveryResultService {
         boolean rejected = deliveryStatus == OrderStatus.REJECTED;
 
         var order = orderCardRepository.findByIdForUpdate(message.getOrderId())
-                .orElseThrow(() -> new EntityNotFoundException("Card order not found"));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Card order not found"
+                ));
+
         if (!Objects.equals(order.getTraceId(), message.getTraceId())
                 || !Objects.equals(order.getUserId(), message.getUserId())
                 || !order.requiresDelivery() || order.getOrderDelivery() == null) {
             throw new IllegalArgumentException("Delivery result does not match order");
         }
+
         String previous = order.getOrderDelivery().getResultStatus();
+
         if (previous != null && !previous.equals(deliveryStatus.name())) {
             throw new IllegalArgumentException("Conflicting delivery result");
         }
         if (previous != null) return;
+
         order.getOrderDelivery().setResultStatus(deliveryStatus.name());
         if (rejected) {
             order.setStatus(OrderStatus.REJECTED);
