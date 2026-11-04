@@ -28,9 +28,6 @@ import org.springframework.web.bind.annotation.*;
 @SecurityRequirement(name = "bearerAuth")
 public class UserPublicController {
 
-    // TODO: вынести
-    private static final String X_INTERNAL_API_KEY = "X-Internal-Api-Key";
-
     private final UserService userService;
 
     @GetMapping("/me")
@@ -44,11 +41,8 @@ public class UserPublicController {
     }
 
     @GetMapping("/services/{id}")
-    public UserResponse findUserById(
-            @PathVariable String id,
-            @RequestHeader(value = X_INTERNAL_API_KEY, required = false) String apiKey
-    ) {
-        return userService.findById(id, apiKey);
+    public UserResponse findUserById(@PathVariable String id) {
+        return userService.findActiveById(id);
     }
 
     @PatchMapping

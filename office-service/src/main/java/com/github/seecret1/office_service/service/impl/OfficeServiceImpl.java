@@ -16,7 +16,6 @@ import com.github.seecret1.office_service.service.OfficeService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -28,9 +27,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class OfficeServiceImpl implements OfficeService {
-
-    @Value("${services.api-key}")
-    private String internalApiKey;
 
     private final OfficePageableProperty officePageableProperty;
 
@@ -64,25 +60,12 @@ public class OfficeServiceImpl implements OfficeService {
     }
 
     @Override
-    public List<OfficeResponse> findOfficesByCity(
-            String city,
-            String apiKey
-    ) {
-        log.info("Check api key with internal api key");
-        if (!internalApiKey.equals(apiKey)) {
-            throw new SecurityException("Invalid internal API key");
-        }
+    public List<OfficeResponse> findOfficesByCity(String city) {
         return officeMapper.toDto(officeRepository.findOfficeByCity(city));
     }
 
     @Override
-    public OfficeMainResponse findMainOfficeNearestByCity(
-            String apiKey
-    ) {
-        log.info("Check api key with internal api key");
-        if (!internalApiKey.equals(apiKey)) {
-            throw new SecurityException("Invalid internal API key");
-        }
+    public OfficeMainResponse findMainOfficeNearestByCity() {
         return officeMapper.toMainResponse(officeRepository.findMainOffice());
     }
 

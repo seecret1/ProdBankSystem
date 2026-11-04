@@ -21,5 +21,4 @@ public class CardSecurityProperties {
 
     private Duration authorizationTtl;
 
-    private String internalApiKey;
 }

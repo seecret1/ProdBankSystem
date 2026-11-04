@@ -11,13 +11,11 @@ import com.github.seecret1.cardservice.utils.CardHashUtils;
 import com.github.seecret1.cardservice.utils.SecureTokenGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Objects;
 
 @Slf4j
 @Service
@@ -137,14 +135,7 @@ public class CardSecurityServiceImpl implements CardSecurityService {
 
     @Override
     @Transactional
-    public ConsumedCardAuthorizationResponse consume(
-            String apiKey,
-            ConsumeCardAuthorizationRequest request
-    ) {
-        if (!constantTimeEquals(cardSecurityProperties.getInternalApiKey(), apiKey)) {
-            log.warn("Card operation authorization consume rejected: invalid internal API key");
-            throw new AccessDeniedException("Invalid internal API key");
-        }
+    public ConsumedCardAuthorizationResponse consume(ConsumeCardAuthorizationRequest request) {
         CardOperationAuthorization authorization = authorizationRepository
                 .findByTokenHashForUpdate(CardHashUtils.hashToken(request.token()))
                 .orElseThrow(() -> new InvalidCardActionException(
@@ -208,10 +199,5 @@ public class CardSecurityServiceImpl implements CardSecurityService {
                 lockedUntil != null && lockedUntil.isAfter(Instant.now()),
                 lockedUntil
         );
-    }
-
-    private static boolean constantTimeEquals(String expected, String actual) {
-        if (expected == null || actual == null) return false;
-        return Objects.equals(expected, actual);
     }
 }

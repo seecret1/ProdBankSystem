@@ -14,5 +14,5 @@ public interface CardSecurityService {
 
     CardAuthorizationResponse authorize(String cardId, String userId, CardAuthorizationRequest request);
 
-    ConsumedCardAuthorizationResponse consume(String apiKey, ConsumeCardAuthorizationRequest request);
+    ConsumedCardAuthorizationResponse consume(ConsumeCardAuthorizationRequest request);
 }

@@ -56,6 +56,8 @@ dependencies {
 
 	compileOnly("org.projectlombok:lombok:${versions["lombokVersion"]}")
 	annotationProcessor("org.projectlombok:lombok:${versions["lombokVersion"]}")
+
+	testImplementation("org.springframework.boot:spring-boot-starter-test")
 }
 
 tasks.withType<Test> {

@@ -48,12 +48,12 @@ spring:
 office-service:
   client:
     api-key: ${OFFICE_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
-    x-internal-key: ${OFFICE_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
+    header-name: ${OFFICE_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
 
 user-service:
   client:
     api-key: ${USER_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
-    x-internal-key: ${USER_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
+    header-name: ${USER_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
 
 
 springdoc:

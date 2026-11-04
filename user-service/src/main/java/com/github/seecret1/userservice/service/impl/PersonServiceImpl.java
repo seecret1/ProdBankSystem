@@ -11,7 +11,6 @@ import com.github.seecret1.userservice.utils.PhoneUtils;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,9 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class PersonServiceImpl implements PersonService {
-
-    @Value("${services.api-key}")
-    private String internalApiKey;
 
     private final UserRepository userRepository;
 
@@ -31,11 +27,7 @@ public class PersonServiceImpl implements PersonService {
 
     @Override
     @Transactional(readOnly = true)
-    public PersonInfo getPersonInfo(String userId, String apiKey) {
-        log.info("Check api key with internal api key");
-        if (!internalApiKey.equals(apiKey)) {
-            throw new SecurityException("Invalid internal API key");
-        }
+    public PersonInfo getPersonInfo(String userId) {
         var user = userRepository.findById(userId)
                 .orElseThrow(EntityNotFoundException::new);
         var individual = user.getIndividual();

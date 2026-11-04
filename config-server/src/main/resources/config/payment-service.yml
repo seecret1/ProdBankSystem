@@ -68,7 +68,7 @@ springdoc:
 card-service:
   client:
     api-key: ${CARD_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
-    x-internal-key: X-Internal-Api-Key
+    header-name: ${CARD_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
 
 app:
   kafka:

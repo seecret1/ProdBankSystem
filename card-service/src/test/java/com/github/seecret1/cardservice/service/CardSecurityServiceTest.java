@@ -58,7 +58,6 @@ class CardSecurityServiceTest {
         lenient().when(cardSecurityProperties.getMaxPinAttempts()).thenReturn(3);
         lenient().when(cardSecurityProperties.getPinLockDuration()).thenReturn(Duration.ofDays(1));
         lenient().when(cardSecurityProperties.getAuthorizationTtl()).thenReturn(Duration.ofMinutes(1));
-        lenient().when(cardSecurityProperties.getInternalApiKey()).thenReturn("internal-key");
         pinVerifier = new CardOperationPinVerifierImpl(
                 cardSecurityProperties, cardRepository, securityRepository, passwordEncoder);
     }
@@ -140,11 +139,11 @@ class CardSecurityServiceTest {
         assertThat(stored.getTokenHash()).isNotEqualTo(issued.token());
 
         when(authorizationRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.of(stored));
-        var consumed = service.consume("internal-key", new ConsumeCardAuthorizationRequest(
+        var consumed = service.consume(new ConsumeCardAuthorizationRequest(
                 issued.token(), "user-1", CardOperationType.WITHDRAWAL, new BigDecimal("100.00"), "RUB"));
         assertThat(consumed.invoiceId()).isEqualTo("invoice-1");
 
-        assertThatThrownBy(() -> service.consume("internal-key", new ConsumeCardAuthorizationRequest(
+        assertThatThrownBy(() -> service.consume(new ConsumeCardAuthorizationRequest(
                 issued.token(), "user-1", CardOperationType.WITHDRAWAL, new BigDecimal("100.00"), "RUB")))
                 .isInstanceOf(InvalidCardActionException.class)
                 .hasMessageContaining("already used");

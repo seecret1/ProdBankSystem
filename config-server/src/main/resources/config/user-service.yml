@@ -54,6 +54,9 @@ springdoc:
   packages-to-scan: com.github.seecret1.userservice.controller
   paths-to-match: /api/v1/**
 
+internal-api:
+  api-key: ${USER_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
+
 app:
   cache:
     cache-names:

@@ -17,9 +17,8 @@ public class CardSecurityInternalController {
 
     @PostMapping("/consume")
     public ConsumedCardAuthorizationResponse consume(
-            @RequestHeader("X-Internal-Api-Key") String apiKey,
             @Valid @RequestBody ConsumeCardAuthorizationRequest request
     ) {
-        return cardSecurityService.consume(apiKey, request);
+        return cardSecurityService.consume(request);
     }
 }
