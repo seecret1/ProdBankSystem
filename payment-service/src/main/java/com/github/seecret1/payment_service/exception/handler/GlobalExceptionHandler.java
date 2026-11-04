@@ -1,6 +1,7 @@
 package com.github.seecret1.payment_service.exception.handler;
 
 import com.github.seecret1.common.dto.ErrorResponse;
+import com.github.seecret1.payment_service.exception.PaymentSecurityException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,12 @@ import java.time.LocalDateTime;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(PaymentSecurityException.class)
+    public ResponseEntity<ErrorResponse> handlePaymentSecurity(PaymentSecurityException ex) {
+        log.warn("Payment security validation failed: {}", ex.getMessage());
+        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
 
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleEntityNotFound(EntityNotFoundException ex) {

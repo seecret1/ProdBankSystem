@@ -48,13 +48,20 @@ public class PaymentManualMapper {
     }
 
     public PaymentResponse toPaymentResponse(Payment payment) {
+        return toPaymentResponse(payment, null);
+    }
+
+    public PaymentResponse toPaymentResponse(Payment payment, String confirmationToken) {
         return new PaymentResponse(
                 payment.getId(),
                 payment.getSourceInvoiceId(),
                 payment.getDestinationInvoiceId(),
                 payment.getAmount(),
                 payment.getPaymentType(),
-                payment.getCurrency()
+                payment.getCurrency(),
+                payment.getStatus(),
+                payment.getStatus() == com.github.seecret1.payment_service.entity.enums.PaymentStatus.AWAITING_CONFIRMATION,
+                confirmationToken
         );
     }
 }

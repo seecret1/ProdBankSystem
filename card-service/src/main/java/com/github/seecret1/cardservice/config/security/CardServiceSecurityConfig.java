@@ -1,4 +1,4 @@
-package com.github.seecret1.cardservice.config;
+package com.github.seecret1.cardservice.config.security;
 
 import com.github.seecret1.jwt_common.security.JwtAuthenticationFilter;
 import com.github.seecret1.jwt_common.security.JwtTokenProvider;
@@ -10,6 +10,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -46,6 +48,7 @@ public class CardServiceSecurityConfig {
                                 "/swagger-resources/**", "/webjars/**"
                         ).permitAll()
                         .requestMatchers("/actuator/**").permitAll()
+                        .requestMatchers("/api/v1/internal/cards/authorizations/consume").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(
@@ -54,6 +57,11 @@ public class CardServiceSecurityConfig {
                 );
 
         return http.build();
+    }
+
+    @Bean
+    public PasswordEncoder cardPinPasswordEncoder() {
+        return new BCryptPasswordEncoder(12);
     }
 
     @Bean

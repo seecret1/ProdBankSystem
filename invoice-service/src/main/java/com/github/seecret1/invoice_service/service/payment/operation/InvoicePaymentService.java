@@ -59,7 +59,7 @@ public class InvoicePaymentService {
                 ? invoices.get(0)
                 : invoices.get(1);
 
-        validateInvoices(sourceInvoice, destinationInvoice, message);
+        validateInvoices(sourceInvoice, destinationInvoice, message, operationType);
 
         var sourceOperation = invoiceOperationRegistry.getOperation(sourceInvoice);
         var destinationOperation = invoiceOperationRegistry.getOperation(destinationInvoice);
@@ -143,12 +143,16 @@ public class InvoicePaymentService {
     private void validateInvoices(
             Invoice sourceInvoice,
             Invoice destinationInvoice,
-            TransactionMessage message
+            TransactionMessage message,
+            OperationType operationType
     ) {
+        Invoice ownedInvoice = operationType == OperationType.DEPOSIT
+                ? destinationInvoice
+                : sourceInvoice;
         if (message.getUserId() == null ||
-                !message.getUserId().equals(sourceInvoice.getUserId())) {
+                !message.getUserId().equals(ownedInvoice.getUserId())) {
             throw new IllegalArgumentException(
-                    "Source invoice does not belong to payment owner"
+                    "Card invoice does not belong to payment owner"
             );
         }
 

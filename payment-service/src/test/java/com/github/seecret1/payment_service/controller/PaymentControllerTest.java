@@ -7,6 +7,7 @@ import com.github.seecret1.payment_service.dto.payment.PaymentRequest;
 import com.github.seecret1.payment_service.dto.payment.PaymentResponse;
 import com.github.seecret1.payment_service.entity.enums.PaymentType;
 import com.github.seecret1.payment_service.service.PaymentService;
+import com.github.seecret1.payment_service.service.PaymentSecuritySettingsService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,9 @@ class PaymentControllerTest {
 
     @MockBean
     private PaymentService paymentService;
+
+    @MockBean
+    private PaymentSecuritySettingsService paymentSecuritySettingsService;
 
     @MockBean
     private JwtTokenProvider jwtTokenProvider;

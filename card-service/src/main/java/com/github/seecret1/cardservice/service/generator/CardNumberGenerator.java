@@ -1,14 +1,14 @@
-package com.github.seecret1.cardservice.utils;
+package com.github.seecret1.cardservice.service.generator;
 
 import com.github.seecret1.cardservice.config.custom.CardNumberGenerateProperties;
 import com.github.seecret1.cardservice.entity.enums.PaymentSystem;
 import com.github.seecret1.cardservice.exception.CardNumberGenerateException;
 import com.github.seecret1.cardservice.repository.CardRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Component
+@Service
 @RequiredArgsConstructor
 public class CardNumberGenerator {
 

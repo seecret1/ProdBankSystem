@@ -5,9 +5,9 @@ import { Link } from 'react-router-dom'
 import { fetchInvoice, type Invoice } from '../api/cardOperations'
 import { fetchYourCards } from '../api/cards'
 import { getApiErrorMessage } from '../api/client'
-import { createPayment } from '../api/payments'
+import { confirmPayment, createPayment, fetchPaymentSecuritySettings, updatePaymentSecuritySettings } from '../api/payments'
 import CustomSelect from '../components/CustomSelect'
-import type { BankCard, PaymentResponse } from '../types/bank'
+import type { BankCard, PaymentResponse, PaymentSecuritySettings } from '../types/bank'
 
 interface TransferAccount {
   card: BankCard
@@ -57,6 +57,9 @@ export default function TransferPage() {
   const [error, setError] = useState('')
   const [warning, setWarning] = useState('')
   const [payment, setPayment] = useState<PaymentResponse | null>(null)
+  const [awaitingPayment, setAwaitingPayment] = useState<PaymentResponse | null>(null)
+  const [securitySettings, setSecuritySettings] = useState<PaymentSecuritySettings>({ transferConfirmationEnabled: false, confirmationThreshold: null })
+  const [securitySaving, setSecuritySaving] = useState(false)
 
   const loadAccounts = useCallback(async () => {
     setLoading(true)
@@ -90,6 +93,21 @@ export default function TransferPage() {
     const loadTimer = window.setTimeout(() => void loadAccounts(), 0)
     return () => window.clearTimeout(loadTimer)
   }, [loadAccounts])
+
+  useEffect(() => {
+    void fetchPaymentSecuritySettings()
+      .then(setSecuritySettings)
+      .catch(requestError => setError(getApiErrorMessage(requestError, 'Не удалось загрузить настройки подтверждения переводов.')))
+  }, [])
+
+  const saveSecuritySettings = async () => {
+    setSecuritySaving(true); setError('')
+    try {
+      setSecuritySettings(await updatePaymentSecuritySettings(securitySettings))
+      setWarning('Настройки подтверждения переводов сохранены.')
+    } catch (requestError) { setError(getApiErrorMessage(requestError, 'Не удалось сохранить настройки подтверждения.')) }
+    finally { setSecuritySaving(false) }
+  }
 
   const source = useMemo(
     () => accounts.find(account => account.invoice.id === sourceInvoiceId) ?? null,
@@ -157,17 +175,38 @@ export default function TransferPage() {
         type: 'TRANSFER',
         currency: source.invoice.currency,
       })
-      setPayment(result)
+      if (result.confirmationRequired) {
+        setAwaitingPayment(result)
+        setPayment(null)
+      } else {
+        setPayment(result)
+      }
       setConfirming(false)
-      setAmount('')
-      if (destinationMode === 'EXTERNAL') setDestinationInvoiceId('')
-      await loadAccounts()
+      if (!result.confirmationRequired) {
+        setAmount('')
+        if (destinationMode === 'EXTERNAL') setDestinationInvoiceId('')
+        await loadAccounts()
+      }
     } catch (requestError) {
       setError(getApiErrorMessage(requestError, 'Не удалось создать перевод.'))
       setConfirming(false)
     } finally {
       setPending(false)
     }
+  }
+
+  const confirmAwaitingPayment = async () => {
+    if (!awaitingPayment?.confirmationToken || pending) return
+    setPending(true); setError('')
+    try {
+      const confirmed = await confirmPayment(awaitingPayment.id, awaitingPayment.confirmationToken)
+      setPayment(confirmed)
+      setAwaitingPayment(null)
+      setAmount('')
+      if (destinationMode === 'EXTERNAL') setDestinationInvoiceId('')
+      await loadAccounts()
+    } catch (requestError) { setError(getApiErrorMessage(requestError, 'Не удалось подтвердить перевод.')) }
+    finally { setPending(false) }
   }
 
   return <div className="py-2 transfer-page">
@@ -177,6 +216,14 @@ export default function TransferPage() {
     </div>
     {warning && <div className="alert alert-soft" role="status">{warning}</div>}
     {error && <div className="alert alert-soft" role="alert">{error}</div>}
+    <section className="panel mb-3" aria-label="Безопасность переводов">
+      <h4 className="h6">Подтверждение переводов</h4>
+      <label className="d-flex align-items-center gap-2 mb-2"><input type="checkbox" checked={securitySettings.transferConfirmationEnabled} onChange={event => setSecuritySettings(current => ({ ...current, transferConfirmationEnabled: event.target.checked }))} /><span>Запрашивать отдельное подтверждение перед отправкой</span></label>
+      <label className="form-label" htmlFor="transferConfirmationThreshold">Подтверждать начиная с суммы (необязательно)</label>
+      <input id="transferConfirmationThreshold" className="form-control" type="number" min="0.01" step="0.01" value={securitySettings.confirmationThreshold ?? ''} onChange={event => setSecuritySettings(current => ({ ...current, confirmationThreshold: event.target.value ? Number(event.target.value) : null }))} />
+      <button type="button" className="btn btn-ghost mt-2" disabled={securitySaving} onClick={() => void saveSecuritySettings()}>{securitySaving ? 'Сохраняем…' : 'Сохранить настройки'}</button>
+    </section>
+    {awaitingPayment && <section className="panel mb-3" role="status"><h4 className="h6">Требуется подтверждение</h4><p>Перевод ещё не отправлен в обработку. Подтвердите операцию отдельным действием.</p><div className="d-flex gap-2"><button type="button" className="btn btn-sakura" disabled={pending} onClick={() => void confirmAwaitingPayment()}>{pending ? 'Подтверждаем…' : 'Подтвердить и отправить'}</button><button type="button" className="btn btn-ghost" disabled={pending} onClick={() => setAwaitingPayment(null)}>Отмена</button></div></section>}
     {payment && <div className="panel transfer-success mb-4" role="status"><CheckCircle2 size={30} aria-hidden="true" /><div><h4 className="h5 mb-1">Перевод принят в обработку</h4><p className="mb-1">{money(payment.amount, payment.currency)} отправлено на счёт {shortId(payment.destinationInvoiceId)}.</p><span className="muted small">Номер платежа: {payment.id}</span>{source?.card.id && <div><Link className="bank-card-details-link mt-2" to={`/app/cards/${source.card.id}`}>Посмотреть историю операций</Link></div>}</div></div>}
 
     {loading ? <div className="panel" role="status">Загружаем доступные счета…</div> : !accounts.length ? <div className="panel empty-state"><Landmark size={36} aria-hidden="true" /><h4 className="h5 mt-3">Нет доступных счетов</h4><p className="muted">Для перевода нужна карта с созданным счётом.</p><Link className="btn btn-sakura" to="/app/cards">Перейти к картам</Link></div> : <div className="row g-3">
