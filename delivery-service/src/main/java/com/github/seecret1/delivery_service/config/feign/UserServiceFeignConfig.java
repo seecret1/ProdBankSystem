@@ -1,8 +1,10 @@
 package com.github.seecret1.delivery_service.config.feign;
 
 import com.github.seecret1.common.config.feign.BackoffRetryerHelper;
+import com.github.seecret1.common.config.feign.FeignClientLoggerInterceptor;
 import com.github.seecret1.common.config.feign.FeignRetryProperties;
 import com.github.seecret1.common.config.feign.TransientHttpErrorDecoder;
+import feign.Logger;
 import feign.RequestInterceptor;
 import feign.Retryer;
 import feign.codec.ErrorDecoder;
@@ -14,6 +16,16 @@ import org.springframework.context.annotation.Bean;
         FeignRetryProperties.class
 })
 public class UserServiceFeignConfig {
+
+    @Bean
+    public Logger feignLogger() {
+        return new FeignClientLoggerInterceptor();
+    }
+
+    @Bean
+    public Logger.Level feignLoggerLevel() {
+        return Logger.Level.BASIC;
+    }
 
     @Bean
     public Retryer retryer(FeignRetryProperties properties) {

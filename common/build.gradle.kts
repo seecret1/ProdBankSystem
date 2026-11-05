@@ -58,6 +58,7 @@ dependencies {
 	annotationProcessor("org.projectlombok:lombok:${versions["lombokVersion"]}")
 
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
+	testImplementation("ch.qos.logback:logback-core:1.5.18")
 }
 
 tasks.withType<Test> {
