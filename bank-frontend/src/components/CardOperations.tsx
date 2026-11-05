@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, History } from 'lucide-react'
-import type { BankCard, CardSecuritySettings } from '../types/bank'
+import { Link } from 'react-router-dom'
+import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, History, ShieldCheck } from 'lucide-react'
+import type { BankCard } from '../types/bank'
 import { extendCard, fetchCardAction, fetchInvoice, fetchInvoiceHistory, restoreInvoice, restrictInvoice, type CardActionRequest, type Invoice, type InvoiceHistory } from '../api/cardOperations'
-import { fetchCardSecurity, removeCardPin, setCardPin, updateCardSecurity } from '../api/cards'
 import { getApiErrorMessage } from '../api/client'
 
 const extensionWarning = 'Заявка рассматривается некоторое время. Рассматриваются только карты, срок действия которых истекает в течение ближайшего года.'
@@ -41,9 +41,6 @@ export default function CardOperations({ card, onCardChanged, onInvoiceChanged }
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('ALL')
   const [showInvoiceNumber, setShowInvoiceNumber] = useState(false)
   const [page, setPage] = useState(0)
-  const [security, setSecurity] = useState<CardSecuritySettings | null>(null)
-  const [pin, setPin] = useState('')
-  const [securityBusy, setSecurityBusy] = useState(false)
   const key = useRef<string | null>(null)
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const limit = new Date(today); limit.setFullYear(limit.getFullYear() + 1)
@@ -58,50 +55,6 @@ export default function CardOperations({ card, onCardChanged, onInvoiceChanged }
       .finally(() => { if (active) setAccountLoading(false) })
     return () => { active = false }
   }, [card.invoiceId, card.type, onInvoiceChanged])
-
-  useEffect(() => {
-    if (!card.id) return
-    let active = true
-    void fetchCardSecurity(card.id)
-      .then(value => { if (active) setSecurity(value) })
-      .catch(reason => { if (active) setError(getApiErrorMessage(reason, 'Не удалось загрузить настройки PIN.')) })
-    return () => { active = false }
-  }, [card.id])
-
-  const savePin = async () => {
-    if (!card.id || !/^\d{4}$/.test(pin)) {
-      setError('PIN должен состоять ровно из четырёх цифр.')
-      return
-    }
-    setSecurityBusy(true); setError('')
-    try {
-      setSecurity(await setCardPin(card.id, pin))
-      setPin('')
-      setNotice('PIN карты установлен.')
-    } catch (reason) { setError(getApiErrorMessage(reason, 'Не удалось установить PIN.')) }
-    finally { setSecurityBusy(false) }
-  }
-
-  const deletePin = async () => {
-    if (!card.id) return
-    setSecurityBusy(true); setError('')
-    try {
-      setSecurity(await removeCardPin(card.id))
-      setPin('')
-      setNotice('PIN удалён. Снятие и внесение денег будут недоступны до установки нового PIN.')
-    } catch (reason) { setError(getApiErrorMessage(reason, 'Не удалось отключить PIN.')) }
-    finally { setSecurityBusy(false) }
-  }
-
-  const saveSecurity = async () => {
-    if (!card.id || !security) return
-    setSecurityBusy(true); setError('')
-    try {
-      setSecurity(await updateCardSecurity(card.id, security))
-      setNotice('Настройки безопасности карты сохранены.')
-    } catch (reason) { setError(getApiErrorMessage(reason, 'Не удалось сохранить настройки PIN.')) }
-    finally { setSecurityBusy(false) }
-  }
 
   const loadHistory = async (nextPage = 0) => {
     if (!card.invoiceId) return
@@ -180,22 +133,7 @@ export default function CardOperations({ card, onCardChanged, onInvoiceChanged }
       </button>
       <button className="btn btn-ghost" type="button" disabled={busy || request?.status === 'PENDING'} onClick={() => openConfirmation('extend')}>Продлить срок действия</button>
     </div>
-    {security && <div className="card-security-settings mb-4">
-      <h5 className="h6">PIN и физические операции</h5>
-      <p className="muted small">PIN обязателен для снятия и внесения денег. Для оплаты его можно включить отдельно. После трёх неверных попыток ввод временно блокируется.</p>
-      <div className="d-flex flex-wrap align-items-end gap-2 mb-3">
-        <div><label className="form-label" htmlFor={`card-pin-${card.id}`}>{security.pinConfigured ? 'Новый PIN' : 'Установить PIN'}</label><input id={`card-pin-${card.id}`} className="form-control" type="password" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" autoComplete="new-password" value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))} /></div>
-        <button type="button" className="btn btn-sakura" disabled={securityBusy || pin.length !== 4} onClick={() => void savePin()}>{security.pinConfigured ? 'Изменить PIN' : 'Установить PIN'}</button>
-        {security.pinConfigured && <button type="button" className="btn btn-ghost" disabled={securityBusy} onClick={() => void deletePin()}>Отключить PIN</button>}
-      </div>
-      {security.locked && <div className="alert alert-soft" role="status">PIN временно заблокирован{security.lockedUntil ? ` до ${date(security.lockedUntil)}` : ''}.</div>}
-      <label className="form-check mb-2"><input className="form-check-input" type="checkbox" checked readOnly disabled /><span className="form-check-label">PIN обязателен при снятии денег</span></label>
-      <label className="form-check mb-2"><input className="form-check-input" type="checkbox" checked readOnly disabled /><span className="form-check-label">PIN обязателен при внесении денег</span></label>
-      <fieldset disabled={!security.pinConfigured || securityBusy}>
-        <label className="form-check mb-2"><input className="form-check-input" type="checkbox" checked={security.requirePinForPayment} onChange={event => setSecurity(current => current ? { ...current, requirePinForPayment: event.target.checked } : current)} /><span className="form-check-label">Запрашивать PIN при оплате</span></label>
-        <button type="button" className="btn btn-ghost mt-2" disabled={securityBusy} onClick={() => void saveSecurity()}>Сохранить настройки PIN</button>
-      </fieldset>
-    </div>}
+    {card.id && <div className="card-security-shortcut mb-4"><div><ShieldCheck size={20} aria-hidden="true" /><span><strong>Безопасность карты</strong><small>PIN и подтверждение физических операций теперь находятся в едином разделе безопасности.</small></span></div><Link className="btn btn-ghost" to={`/app/security?card=${encodeURIComponent(card.id)}`}>Настроить</Link></div>}
     {error && <div className="alert alert-soft" role="alert">{error}</div>}
     {notice && <div className="alert alert-success-soft" role="status">{notice}</div>}
     {request && <div className="mt-3"><span>Заявка: {label(request.status)}</span> <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void checkRequest()}>Проверить решение</button></div>}
