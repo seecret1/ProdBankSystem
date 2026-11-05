@@ -78,6 +78,12 @@ logging:
     com.github.seecret1.order_service.service.processed: DEBUG
 
 app:
+  feign:
+    retry:
+      initial-delay: ${FEIGN_RETRY_INITIAL_DELAY:200ms}
+      max-delay: ${FEIGN_RETRY_MAX_DELAY:1s}
+      max-attempts: ${FEIGN_RETRY_MAX_ATTEMPTS:3}
+
   credits:
     max-limit: ${MAX_CREDIT_LIMIT:500000}
 

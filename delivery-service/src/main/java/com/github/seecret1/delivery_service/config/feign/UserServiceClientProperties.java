@@ -7,7 +7,11 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "user-service.client")
 public record UserServiceClientProperties(
-        @NotBlank String apiKey,
-        @NotBlank String headerName
-) {
-}
+
+        @NotBlank
+        String apiKey,
+
+        @NotBlank
+        String headerName
+
+) { }

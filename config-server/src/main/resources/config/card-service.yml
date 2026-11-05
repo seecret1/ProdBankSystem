@@ -80,6 +80,12 @@ springdoc:
   paths-to-match: /api/v1/**
 
 app:
+  feign:
+    retry:
+      initial-delay: ${FEIGN_RETRY_INITIAL_DELAY:200ms}
+      max-delay: ${FEIGN_RETRY_MAX_DELAY:1s}
+      max-attempts: ${FEIGN_RETRY_MAX_ATTEMPTS:3}
+
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
     order-responses-topic: ${CARD_ORDER_RESPONSES_TOPIC:cards}
