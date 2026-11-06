@@ -1,5 +1,6 @@
 package com.github.seecret1.invoice_service.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
 import com.github.seecret1.invoice_service.entity.CreditInvoice;
@@ -25,6 +26,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,7 +50,8 @@ class TransferServiceImplTest {
             new InvoiceOperationRegistry(
                     new DebitInvoiceOperation(),
                     new CreditInvoiceOperation()
-            )
+            ),
+            new ObjectMapper()
     );
 
     @ParameterizedTest
@@ -165,10 +168,14 @@ class TransferServiceImplTest {
                 .userId("owner")
                 .amount(new BigDecimal("300"))
                 .currency("RUB")
+                .traceId("outbox-1")
+                .data(Map.of("id", "transaction-1"))
                 .build();
     }
 
     private void assertSourceInvoice(Invoice sourceInvoice, boolean transfer) {
+        assertThat(sourceInvoice.getOperation().getTransactionId()).isEqualTo("transaction-1");
+        assertThat(sourceInvoice.getOperation().getInvoiceId()).isEqualTo("a");
         if (sourceInvoice instanceof CreditInvoice creditInvoice) {
             assertThat(creditInvoice.getUsedAmount()).isEqualByComparingTo("500");
             assertThat(creditInvoice.getAvailableCredit()).isEqualByComparingTo("500");
@@ -182,6 +189,8 @@ class TransferServiceImplTest {
     }
 
     private void assertDestinationInvoice(Invoice destinationInvoice) {
+        assertThat(destinationInvoice.getOperation().getTransactionId()).isEqualTo("transaction-1");
+        assertThat(destinationInvoice.getOperation().getInvoiceId()).isEqualTo("b");
         if (destinationInvoice instanceof CreditInvoice creditInvoice) {
             assertThat(creditInvoice.getUsedAmount()).isEqualByComparingTo("0");
             assertThat(creditInvoice.getAvailableCredit()).isEqualByComparingTo("1000");

@@ -1,7 +1,6 @@
 package com.github.seecret1.transaction_service.repository;
 
 import com.github.seecret1.transaction_service.entity.TransactionOutbox;
-import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -10,13 +9,14 @@ import java.time.Instant;
 import java.util.List;
 
 @Repository
-@RequiredArgsConstructor
-public class OutboxJdbcRepository {
+public class OutboxJdbcRepository extends AbstractJdbcRepository {
 
-    private final JdbcTemplate jdbcTemplate;
+    public OutboxJdbcRepository(JdbcTemplate jdbcTemplate) {
+        super(jdbcTemplate);
+    }
 
     public void saveBatch(List<TransactionOutbox> outboxes) {
-        if (outboxes == null || outboxes.isEmpty()) {
+        if (isEmpty(outboxes)) {
             return;
         }
 

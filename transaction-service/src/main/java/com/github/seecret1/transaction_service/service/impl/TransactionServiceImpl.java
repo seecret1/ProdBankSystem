@@ -6,9 +6,9 @@ import com.github.seecret1.transaction_service.dto.payment.PaymentResponse;
 import com.github.seecret1.transaction_service.dto.transaction.TransactionDto;
 import com.github.seecret1.transaction_service.entity.Transaction;
 import com.github.seecret1.transaction_service.entity.enums.OutboxMessageType;
-import com.github.seecret1.transaction_service.entity.enums.TransactionStatus;
 import com.github.seecret1.transaction_service.mapper.TransactionMapper;
 import com.github.seecret1.transaction_service.repository.TransactionJdbcRepository;
+import com.github.seecret1.transaction_service.service.InboxService;
 import com.github.seecret1.transaction_service.service.OutboxService;
 import com.github.seecret1.transaction_service.service.TransactionService;
 import com.github.seecret1.transaction_service.utils.DetermineTransactionStatus;
@@ -31,6 +31,8 @@ public class TransactionServiceImpl implements TransactionService {
 
     private final TransactionJdbcRepository transactionJdbcRepository;
 
+    private final InboxService inboxService;
+
     private final TransactionMapper transactionMapper;
 
     private final ObjectMapper objectMapper;
@@ -42,14 +44,17 @@ public class TransactionServiceImpl implements TransactionService {
         List<TransactionDto> dtoList = new ArrayList<>(messages.size());
 
         for (var message : messages) {
-            PaymentResponse payment = objectMapper.convertValue(
-                    message.getData(),
-                    PaymentResponse.class
-            );
+            PaymentResponse payment = objectMapper.convertValue(message.getData(), PaymentResponse.class);
+
+            boolean newEvent = inboxService.tryRegisterRequest(message, payment.id());
+
+            if (!newEvent) continue;
+
             var entity = transactionMapper.toEntity(message, payment.id());
             transactions.add(entity);
             dtoList.add(transactionMapper.toDto(entity));
         }
+        if (transactions.isEmpty()) return;
         transactionJdbcRepository.saveBatch(transactions);
         outboxService.saveOutbox(transactions, dtoList, OutboxMessageType.TRANSACTION_REQUEST);
     }
@@ -63,6 +68,11 @@ public class TransactionServiceImpl implements TransactionService {
         for (var message : messages) {
             log.debug("Processing response message: {}", message);
             TransactionDto dto = objectMapper.convertValue(message.getData(), TransactionDto.class);
+
+            boolean newEvent = inboxService.tryRegisterResponse(message, dto.paymentId());
+
+            if (!newEvent) continue;
+
             var transaction = transactionMapper.fromResponse(
                     dto,
                     DetermineTransactionStatus.getTransactionStatus(message.getStatus()),
@@ -72,6 +82,7 @@ public class TransactionServiceImpl implements TransactionService {
             transactions.add(transaction);
             transactionsDto.add(transactionMapper.toDto(transaction));
         }
+        if (transactions.isEmpty()) return;
         transactionJdbcRepository.updateBatch(transactions);
         outboxService.saveOutbox(transactions, transactionsDto, OutboxMessageType.TRANSACTION_RESPONSE);
     }

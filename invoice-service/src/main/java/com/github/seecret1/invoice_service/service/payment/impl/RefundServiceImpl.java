@@ -59,8 +59,15 @@ public class RefundServiceImpl implements TransactionOperationService {
             );
             BigDecimal amount = message.getAmount();
 
-            Operation sourceOperation = createOperation(amount, operationType, OperationDirection.EXPENSE);
-            Operation destinationOperation = createOperation(amount, operationType, OperationDirection.INCOME);
+            String transactionId = transaction.id() != null ? transaction.id() : message.getTraceId();
+            Operation sourceOperation = createOperation(
+                    amount, operationType, OperationDirection.EXPENSE,
+                    transactionId, sourceInvoice.getId()
+            );
+            Operation destinationOperation = createOperation(
+                    amount, operationType, OperationDirection.INCOME,
+                    transactionId, destinationInvoice.getId()
+            );
             operationRepository.saveAll(List.of(sourceOperation, destinationOperation));
 
             sourceInvoice.setBalance(sourceInvoice.getBalance().subtract(amount));
@@ -121,7 +128,13 @@ public class RefundServiceImpl implements TransactionOperationService {
         }
     }
 
-    private Operation createOperation(BigDecimal amount, OperationType type, OperationDirection direction) {
+    private Operation createOperation(
+            BigDecimal amount,
+            OperationType type,
+            OperationDirection direction,
+            String transactionId,
+            String invoiceId
+    ) {
         return Operation.builder()
                 .amount(amount)
                 .fullAmount(amount)
@@ -129,6 +142,8 @@ public class RefundServiceImpl implements TransactionOperationService {
                 .commissionPercent(BigDecimal.ZERO)
                 .operationType(type)
                 .direction(direction)
+                .transactionId(transactionId)
+                .invoiceId(invoiceId)
                 .build();
     }
 
