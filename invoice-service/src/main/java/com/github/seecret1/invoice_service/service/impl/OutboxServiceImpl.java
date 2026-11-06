@@ -6,7 +6,7 @@ import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.dto.transaction.TransactionDto;
 import com.github.seecret1.invoice_service.entity.InvoiceOutbox;
 import com.github.seecret1.invoice_service.repository.InvoiceOutboxJdbcRepository;
-import com.github.seecret1.invoice_service.service.InvoiceOutboxService;
+import com.github.seecret1.invoice_service.service.OutboxService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -20,7 +20,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Transactional(propagation = Propagation.MANDATORY)
-public class InvoiceOutboxServiceImpl implements InvoiceOutboxService {
+public class OutboxServiceImpl implements OutboxService {
 
     private final InvoiceOutboxJdbcRepository repository;
 

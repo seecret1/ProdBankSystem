@@ -4,7 +4,7 @@ import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 
 import java.util.List;
 
-public interface InvoiceOutboxService {
+public interface OutboxService {
 
     void saveBatch(List<TransactionMessage> messages);
 }

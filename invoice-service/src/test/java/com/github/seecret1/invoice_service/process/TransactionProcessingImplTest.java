@@ -4,7 +4,7 @@ import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.entity.enums.PaymentStatus;
 import com.github.seecret1.invoice_service.entity.enums.PaymentType;
 import com.github.seecret1.invoice_service.service.InboxService;
-import com.github.seecret1.invoice_service.service.InvoiceOutboxService;
+import com.github.seecret1.invoice_service.service.OutboxService;
 import com.github.seecret1.invoice_service.service.TransactionService;
 import com.github.seecret1.invoice_service.service.process.impl.TransactionProcessingImpl;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +24,7 @@ class TransactionProcessingImplTest {
 
     @Mock private TransactionService transactionService;
     @Mock private InboxService inboxService;
-    @Mock private InvoiceOutboxService outboxService;
+    @Mock private OutboxService outboxService;
     @InjectMocks private TransactionProcessingImpl processing;
 
     @Test @DisplayName("should call transactionService and then producer")

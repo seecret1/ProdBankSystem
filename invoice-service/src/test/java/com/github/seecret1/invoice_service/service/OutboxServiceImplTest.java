@@ -9,7 +9,7 @@ import com.github.seecret1.invoice_service.entity.enums.PaymentType;
 import com.github.seecret1.invoice_service.entity.enums.TransactionStatus;
 import com.github.seecret1.invoice_service.entity.enums.TransactionType;
 import com.github.seecret1.invoice_service.repository.InvoiceOutboxJdbcRepository;
-import com.github.seecret1.invoice_service.service.impl.InvoiceOutboxServiceImpl;
+import com.github.seecret1.invoice_service.service.impl.OutboxServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -25,11 +25,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class InvoiceOutboxServiceImplTest {
+class OutboxServiceImplTest {
 
     @Mock private InvoiceOutboxJdbcRepository repository;
     @Mock private ObjectMapper objectMapper;
-    @InjectMocks private InvoiceOutboxServiceImpl service;
+    @InjectMocks private OutboxServiceImpl service;
 
     @Test
     void savesInvoiceResponsesAsOneJdbcBatch() throws Exception {

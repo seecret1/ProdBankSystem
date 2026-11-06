@@ -2,7 +2,7 @@ package com.github.seecret1.invoice_service.service.process.impl;
 
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.service.InboxService;
-import com.github.seecret1.invoice_service.service.InvoiceOutboxService;
+import com.github.seecret1.invoice_service.service.OutboxService;
 import com.github.seecret1.invoice_service.service.TransactionService;
 import com.github.seecret1.invoice_service.service.process.TransactionProcessing;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,7 @@ public class TransactionProcessingImpl implements TransactionProcessing {
 
     private final InboxService inboxService;
 
-    private final InvoiceOutboxService outboxService;
+    private final OutboxService outboxService;
 
     @Override
     public void transactionProcessing(List<TransactionMessage> messages) {
