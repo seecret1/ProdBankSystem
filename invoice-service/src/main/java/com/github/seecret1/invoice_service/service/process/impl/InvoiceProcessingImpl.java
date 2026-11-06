@@ -1,4 +1,4 @@
-package com.github.seecret1.invoice_service.service.process;
+package com.github.seecret1.invoice_service.service.process.impl;
 
 import com.github.seecret1.invoice_service.config.CardLimitsConfig;
 import com.github.seecret1.invoice_service.config.kafka.properties.KafkaProperties;
@@ -18,6 +18,7 @@ import com.github.seecret1.invoice_service.mapper.CardInvoiceMapper;
 import com.github.seecret1.invoice_service.mapper.InvoiceMapper;
 import com.github.seecret1.invoice_service.service.CardInvoiceService;
 import com.github.seecret1.invoice_service.service.CreditInvoiceService;
+import com.github.seecret1.invoice_service.service.process.InvoiceProcessing;
 import com.github.seecret1.invoice_service.utils.DocumentType;
 import com.github.seecret1.invoice_service.utils.InvoiceNumberGenerator;
 import lombok.RequiredArgsConstructor;

@@ -1,9 +1,10 @@
-package com.github.seecret1.invoice_service.service.process;
+package com.github.seecret1.invoice_service.service.process.impl;
 
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.service.InboxService;
 import com.github.seecret1.invoice_service.service.InvoiceOutboxService;
 import com.github.seecret1.invoice_service.service.TransactionService;
+import com.github.seecret1.invoice_service.service.process.TransactionProcessing;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

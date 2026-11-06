@@ -6,7 +6,7 @@ import com.github.seecret1.invoice_service.entity.enums.PaymentType;
 import com.github.seecret1.invoice_service.service.InboxService;
 import com.github.seecret1.invoice_service.service.InvoiceOutboxService;
 import com.github.seecret1.invoice_service.service.TransactionService;
-import com.github.seecret1.invoice_service.service.process.TransactionProcessingImpl;
+import com.github.seecret1.invoice_service.service.process.impl.TransactionProcessingImpl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
