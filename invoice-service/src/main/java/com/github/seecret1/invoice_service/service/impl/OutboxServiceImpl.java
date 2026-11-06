@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.dto.transaction.TransactionDto;
 import com.github.seecret1.invoice_service.entity.InvoiceOutbox;
-import com.github.seecret1.invoice_service.repository.InvoiceOutboxJdbcRepository;
+import com.github.seecret1.invoice_service.repository.OutboxJdbcRepository;
 import com.github.seecret1.invoice_service.service.OutboxService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,7 +22,7 @@ import java.util.UUID;
 @Transactional(propagation = Propagation.MANDATORY)
 public class OutboxServiceImpl implements OutboxService {
 
-    private final InvoiceOutboxJdbcRepository repository;
+    private final OutboxJdbcRepository repository;
 
     private final ObjectMapper objectMapper;
 

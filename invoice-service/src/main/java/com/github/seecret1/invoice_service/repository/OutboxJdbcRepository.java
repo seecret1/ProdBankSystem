@@ -11,7 +11,7 @@ import java.util.List;
 
 @Repository
 @RequiredArgsConstructor
-public class InvoiceOutboxJdbcRepository {
+public class OutboxJdbcRepository {
 
     private final JdbcTemplate jdbcTemplate;
 

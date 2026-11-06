@@ -8,7 +8,7 @@ import com.github.seecret1.invoice_service.entity.enums.PaymentStatus;
 import com.github.seecret1.invoice_service.entity.enums.PaymentType;
 import com.github.seecret1.invoice_service.entity.enums.TransactionStatus;
 import com.github.seecret1.invoice_service.entity.enums.TransactionType;
-import com.github.seecret1.invoice_service.repository.InvoiceOutboxJdbcRepository;
+import com.github.seecret1.invoice_service.repository.OutboxJdbcRepository;
 import com.github.seecret1.invoice_service.service.impl.OutboxServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class OutboxServiceImplTest {
 
-    @Mock private InvoiceOutboxJdbcRepository repository;
+    @Mock private OutboxJdbcRepository repository;
     @Mock private ObjectMapper objectMapper;
     @InjectMocks private OutboxServiceImpl service;
 
