@@ -12,7 +12,9 @@ import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.entity.enums.MessageAuthor;
 import com.github.seecret1.invoice_service.entity.enums.OrderStatus;
 import com.github.seecret1.invoice_service.entity.enums.OrderType;
-import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
+import com.github.seecret1.invoice_service.exception.NonRetryableException;
+import com.github.seecret1.invoice_service.exception.RetryableException;
+import com.github.seecret1.invoice_service.exception.non_retryable.InvoiceNotFoundException;
 import com.github.seecret1.invoice_service.kafka.producer.OrderMessageKafkaProducerService;
 import com.github.seecret1.invoice_service.mapper.CardInvoiceMapper;
 import com.github.seecret1.invoice_service.mapper.InvoiceMapper;
@@ -65,11 +67,13 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
                 throw new InvoiceNotFoundException("Invoice not found by card ID: " + request.getProductId());
             }
             message = cardInvoiceMapper.toMessageList(request, author, invoice, OrderStatus.SUCCESS, "Successfully founded invoice");
-        } catch (InvoiceNotFoundException ex) {
-            log.error("Invoice not found", ex);
-            message.setMessage("Invoice not found" + ex.getMessage());
+        } catch (NonRetryableException ex) {
+            processRejected(ex, message);
+        } catch (RetryableException ex) {
+            log.error("Retryable processing error", ex);
+            throw ex;
         } catch (Exception ex) {
-            message.setMessage("Error processing request" + ex.getMessage());
+            log.error("Unexpected processing error", ex);
             throw ex;
         }
         orderMessageKafkaProducerService.sendWithWait(kafkaProperties.getResponseOrdersTopic(), message);
@@ -128,8 +132,13 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
                         "Successfully created invoice"
                 );
             }
+        } catch (NonRetryableException ex) {
+            processRejected(ex, message);
+        } catch (RetryableException ex) {
+            log.error("Retryable processing error", ex);
+            throw ex;
         } catch (Exception ex) {
-            message.setMessage("Error processing request" + ex.getMessage());
+            log.error("Unexpected processing error", ex);
             throw ex;
         }
         orderMessageKafkaProducerService.sendWithWait(kafkaProperties.getTranslateTopic(), message);
@@ -145,5 +154,11 @@ public class InvoiceProcessingImpl implements InvoiceProcessing {
                 return DocumentType.DBC;
         }
         return null;
+    }
+
+    private static void processRejected(NonRetryableException ex, BaseMessage message) {
+        log.warn("Rejected request", ex);
+        message.setMessage("Message: " + ex.getMessage());
+        message.setStatus(OrderStatus.REJECTED);
     }
 }
