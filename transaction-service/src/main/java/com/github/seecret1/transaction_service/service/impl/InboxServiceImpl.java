@@ -1,6 +1,7 @@
 package com.github.seecret1.transaction_service.service.impl;
 
 import com.github.seecret1.transaction_service.dto.message.TransactionMessage;
+import com.github.seecret1.transaction_service.exception.InvalidTransactionMessageException;
 import com.github.seecret1.transaction_service.repository.InboxJdbcRepository;
 import com.github.seecret1.transaction_service.service.InboxService;
 import lombok.RequiredArgsConstructor;
@@ -53,14 +54,14 @@ public class InboxServiceImpl implements InboxService {
 
     private static String requireEventId(TransactionMessage message) {
         if (message == null || message.getTraceId() == null || message.getTraceId().isBlank()) {
-            throw new IllegalArgumentException("Transaction event id must be set");
+            throw new InvalidTransactionMessageException("Transaction event id must be set");
         }
         return message.getTraceId();
     }
 
     private static void requirePaymentId(String paymentId) {
         if (paymentId == null || paymentId.isBlank()) {
-            throw new IllegalArgumentException("Payment id must be set");
+            throw new InvalidTransactionMessageException("Payment id must be set");
         }
     }
 }

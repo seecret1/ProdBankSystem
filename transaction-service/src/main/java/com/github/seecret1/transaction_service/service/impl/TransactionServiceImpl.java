@@ -6,6 +6,7 @@ import com.github.seecret1.transaction_service.dto.payment.PaymentResponse;
 import com.github.seecret1.transaction_service.dto.transaction.TransactionDto;
 import com.github.seecret1.transaction_service.entity.Transaction;
 import com.github.seecret1.transaction_service.entity.enums.OutboxMessageType;
+import com.github.seecret1.transaction_service.exception.InvalidTransactionMessageException;
 import com.github.seecret1.transaction_service.mapper.TransactionMapper;
 import com.github.seecret1.transaction_service.repository.TransactionJdbcRepository;
 import com.github.seecret1.transaction_service.service.InboxService;
@@ -44,7 +45,7 @@ public class TransactionServiceImpl implements TransactionService {
         List<TransactionDto> dtoList = new ArrayList<>(messages.size());
 
         for (var message : messages) {
-            PaymentResponse payment = objectMapper.convertValue(message.getData(), PaymentResponse.class);
+            PaymentResponse payment = convertData(message, PaymentResponse.class);
 
             boolean newEvent = inboxService.tryRegisterRequest(message, payment.id());
 
@@ -67,7 +68,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         for (var message : messages) {
             log.debug("Processing response message: {}", message);
-            TransactionDto dto = objectMapper.convertValue(message.getData(), TransactionDto.class);
+            TransactionDto dto = convertData(message, TransactionDto.class);
 
             boolean newEvent = inboxService.tryRegisterResponse(message, dto.paymentId());
 
@@ -89,5 +90,18 @@ public class TransactionServiceImpl implements TransactionService {
 
     private static void log(List<TransactionMessage> messages) {
         log.info("Processing messages: {}", messages.size());
+    }
+
+    private <T> T convertData(TransactionMessage message, Class<T> targetType) {
+        if (message == null) {
+            throw new InvalidTransactionMessageException("Transaction message must be set");
+        }
+        T value = objectMapper.convertValue(message.getData(), targetType);
+        if (value == null) {
+            throw new InvalidTransactionMessageException(
+                    "Transaction payload must be set: traceId=" + message.getTraceId()
+            );
+        }
+        return value;
     }
 }

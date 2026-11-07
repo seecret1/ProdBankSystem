@@ -20,7 +20,7 @@ public class ResponseConsumer {
     @KafkaListener(
             topics = "${app.kafka.response-topic}",
             groupId = "${app.kafka.group-id}",
-            containerFactory = "kafkaListenerContainerFactory"
+            containerFactory = "responseKafkaListenerContainerFactory"
     )
     public void listen(List<ConsumerRecord<String, TransactionMessage>> record) {
         log.info("Order received in batch size: {}", record.size());
