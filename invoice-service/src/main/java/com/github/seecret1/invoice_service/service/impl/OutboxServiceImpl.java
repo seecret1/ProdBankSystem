@@ -32,24 +32,38 @@ public class OutboxServiceImpl implements OutboxService {
         for (TransactionMessage message : messages) {
             TransactionDto transaction = objectMapper.convertValue(message.getData(), TransactionDto.class);
             try {
-                outboxes.add(InvoiceOutbox.builder()
-                        .id(UUID.randomUUID().toString())
-                        .userId(message.getUserId())
-                        .paymentId(transaction.paymentId())
-                        .invoiceId(message.getSourceInvoiceId())
-                        .sourceInvoiceId(message.getSourceInvoiceId())
-                        .destinationInvoiceId(message.getDestinationInvoiceId())
-                        .amount(message.getAmount())
-                        .currency(message.getCurrency())
-                        .status(message.getStatus())
-                        .payload(objectMapper.writeValueAsString(message))
-                        .createdAt(Instant.now())
-                        .retryCount(0)
-                        .build());
+                outboxes.add(buildInvoiceOutbox(message, transaction));
             } catch (JsonProcessingException e) {
                 throw new IllegalStateException("Could not serialize invoice outbox payload", e);
             }
         }
         repository.saveBatch(outboxes);
+    }
+
+    @Override
+    public void save(TransactionMessage message) {
+        TransactionDto transaction = objectMapper.convertValue(message.getData(), TransactionDto.class);
+        try {
+            repository.save(buildInvoiceOutbox(message, transaction));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Could not serialize invoice outbox payload", e);
+        }
+    }
+
+    private InvoiceOutbox buildInvoiceOutbox(TransactionMessage message, TransactionDto transaction) throws JsonProcessingException {
+        return InvoiceOutbox.builder()
+                .id(UUID.randomUUID().toString())
+                .userId(message.getUserId())
+                .paymentId(transaction.paymentId())
+                .invoiceId(message.getSourceInvoiceId())
+                .sourceInvoiceId(message.getSourceInvoiceId())
+                .destinationInvoiceId(message.getDestinationInvoiceId())
+                .amount(message.getAmount())
+                .currency(message.getCurrency())
+                .status(message.getStatus())
+                .payload(objectMapper.writeValueAsString(message))
+                .createdAt(Instant.now())
+                .retryCount(0)
+                .build();
     }
 }

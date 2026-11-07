@@ -84,8 +84,11 @@ app:
     retry-topic: retry-invoices
     group-id: invoice-group-id
     retry-group-id: invoice-retry-group-id
-    dlt-topic: invoice.DLT
-    dlt-group-id: invoice-group-id.dlt
+    invoice-create-error-topic: invoice-create-error
+    invoice-actions-error-topic: invoice-actions-error
+    request-error-topic: request-invoices-error
+    transaction-error-topic: invoice-transaction-error
+    error-group-id: invoice-error-group-id
     max-pull-records: 300
     fetch-max-wait-ms: 1500
     fetch-min-bytes: 300000

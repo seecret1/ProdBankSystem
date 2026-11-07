@@ -82,10 +82,9 @@ public class RefundServiceImpl implements TransactionOperationService {
             log.warn("Refund {} rejected: {}", message.getTraceId(), ex.getMessage());
             message.setStatus(PaymentStatus.REJECTED);
             return message;
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.error("Failed to process refund: {}", message.getTraceId(), ex);
-            message.setStatus(PaymentStatus.FAILED);
-            return message;
+            throw ex;
         }
     }
 

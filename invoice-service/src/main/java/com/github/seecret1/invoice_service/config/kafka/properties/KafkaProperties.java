@@ -21,6 +21,8 @@ public class KafkaProperties {
 
     private String invoiceActionsRetryTopic;
 
+    private String invoiceActionResults;
+
     private String invoiceTransactionTopic;
 
     private String invoiceTransactionRetryTopic;
@@ -43,9 +45,15 @@ public class KafkaProperties {
 
     private String deliveryTopic;
 
-    private String dltTopic;
+    private String invoiceCreateErrorTopic;
 
-    private String dltGroupId;
+    private String invoiceActionsErrorTopic;
+
+    private String requestErrorTopic;
+
+    private String transactionErrorTopic;
+
+    private String errorGroupId;
 
     private Integer maxPullRecords;
 

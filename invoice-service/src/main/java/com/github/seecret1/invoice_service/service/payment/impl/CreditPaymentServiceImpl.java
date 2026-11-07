@@ -85,10 +85,9 @@ public class CreditPaymentServiceImpl implements TransactionOperationService {
             log.warn("Credit payment {} rejected: {}", message.getTraceId(), ex.getMessage());
             message.setStatus(PaymentStatus.REJECTED);
             return message;
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.error("Failed to process credit payment: {}", message.getTraceId(), ex);
-            message.setStatus(PaymentStatus.FAILED);
-            return message;
+            throw ex;
         }
     }
 

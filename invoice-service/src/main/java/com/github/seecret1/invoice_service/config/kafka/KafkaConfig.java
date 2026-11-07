@@ -20,6 +20,7 @@ import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.*;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.kafka.listener.ContainerProperties;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.kafka.support.serializer.JsonSerializer;
@@ -110,8 +111,32 @@ public class KafkaConfig {
     }
 
     @Bean
-    public NewTopic invoiceDltTopic() {
-        return TopicBuilder.name(kafkaProperties.getDltTopic())
+    public NewTopic invoiceCreateErrorTopic() {
+        return TopicBuilder.name(kafkaProperties.getInvoiceCreateErrorTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic invoiceActionsErrorTopic() {
+        return TopicBuilder.name(kafkaProperties.getInvoiceActionsErrorTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic requestErrorTopic() {
+        return TopicBuilder.name(kafkaProperties.getRequestErrorTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic transactionErrorTopic() {
+        return TopicBuilder.name(kafkaProperties.getTransactionErrorTopic())
                 .partitions(kafkaProperties.getPartitions())
                 .replicas(kafkaProperties.getReplicas())
                 .build();
@@ -245,12 +270,21 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ConsumerFactory<String, Object> consumerDltFactory() {
-        Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getDltGroupId());
+    public ConsumerFactory<String, OrderInvoiceDto> consumerOrderErrorFactory() {
+        Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getErrorGroupId());
         config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
-        config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, Object.class.getName());
+        config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, OrderInvoiceDto.class.getName());
 
-        return getDefaultKafkaConsumerFactory(config, Object.class);
+        return getDefaultKafkaConsumerFactory(config, OrderInvoiceDto.class);
+    }
+
+    @Bean
+    public ConsumerFactory<String, TransactionMessage> consumerTransactionErrorFactory() {
+        Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getErrorGroupId());
+        config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
+        config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, TransactionMessage.class.getName());
+
+        return getDefaultKafkaConsumerFactory(config, TransactionMessage.class);
     }
 
     @Bean
@@ -292,7 +326,7 @@ public class KafkaConfig {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 orderCreateKafkaTemplate,
                 (record, exception) -> new org.apache.kafka.common.TopicPartition(
-                        kafkaProperties.getDltTopic(),
+                        kafkaProperties.getInvoiceCreateErrorTopic(),
                         record.partition()
                 )
         );
@@ -346,7 +380,7 @@ public class KafkaConfig {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 orderCreateKafkaTemplate,
                 (record, exception) -> new org.apache.kafka.common.TopicPartition(
-                        kafkaProperties.getDltTopic(),
+                        kafkaProperties.getInvoiceActionsErrorTopic(),
                         record.partition()
                 )
         );
@@ -402,7 +436,7 @@ public class KafkaConfig {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 orderCreateKafkaTemplate,
                 (record, exception) -> new org.apache.kafka.common.TopicPartition(
-                        kafkaProperties.getDltTopic(),
+                        kafkaProperties.getTransactionErrorTopic(),
                         record.partition()
                 )
         );
@@ -456,7 +490,7 @@ public class KafkaConfig {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 orderCreateKafkaTemplate,
                 (record, exception) -> new org.apache.kafka.common.TopicPartition(
-                        kafkaProperties.getDltTopic(),
+                        kafkaProperties.getRequestErrorTopic(),
                         record.partition()
                 )
         );
@@ -472,12 +506,28 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, Object> dltKafkaListenerContainerFactory(
-            ConsumerFactory<String, Object> consumerDltFactory
+    public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> orderErrorKafkaListenerContainerFactory(
+            @org.springframework.beans.factory.annotation.Qualifier("consumerOrderErrorFactory")
+            ConsumerFactory<String, OrderInvoiceDto> consumerErrorFactory
     ) {
-        ConcurrentKafkaListenerContainerFactory<String, Object> factory =
+        ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(consumerDltFactory);
+        factory.setConsumerFactory(consumerErrorFactory);
+        factory.setBatchListener(false);
+        factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.RECORD);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> transactionErrorKafkaListenerContainerFactory(
+            @org.springframework.beans.factory.annotation.Qualifier("consumerTransactionErrorFactory")
+            ConsumerFactory<String, TransactionMessage> consumerErrorFactory
+    ) {
+        ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerErrorFactory);
+        factory.setBatchListener(false);
+        factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.RECORD);
         return factory;
     }
 
