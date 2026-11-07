@@ -15,11 +15,19 @@ public class KafkaProperties {
 
     private String topic;
 
+    private String retryTopic;
+
+    private String invoiceActionsTopic;
+
+    private String invoiceActionsRetryTopic;
+
     private String invoiceTransactionTopic;
+
+    private String invoiceTransactionRetryTopic;
 
     private String requestTopic;
 
-    private String retryTopic;
+    private String requestRetryTopic;
 
     private String translateTopic;
 

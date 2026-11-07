@@ -69,10 +69,13 @@ app:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
     topic: invoices
     invoice-actions-topic: invoice-actions
+    invoice-actions-retry-topic: invoice-actions-retry
     invoice-action-results: invoice-action-results
     card-action-check-results: card-action-check-results
     invoice-transaction-topic: invoice-transaction
+    invoice-transaction-retry-topic: invoice-transaction-retry
     request-topic: request-invoices
+    request-retry-topic: request-retry-invoices
     translate-topic: translate-orders
     transaction-response-topic: transaction-response
     response-orders-topic: response-orders

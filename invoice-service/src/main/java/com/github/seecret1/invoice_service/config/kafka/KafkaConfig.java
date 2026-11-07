@@ -45,34 +45,8 @@ public class KafkaConfig {
     private final ObjectMapper objectMapper;
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> invoiceActionKafkaListenerContainerFactory() {
-        var factory = new ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto>();
-        var config = getBaseConsumerConfig(kafkaProperties.getGroupId());
-        config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
-        factory.setConsumerFactory(getDefaultKafkaConsumerFactory(config, OrderInvoiceDto.class));
-        factory.setCommonErrorHandler(new DefaultErrorHandler(new FixedBackOff(5000L, FixedBackOff.UNLIMITED_ATTEMPTS)));
-        return factory;
-    }
-
-    @Bean
     public NewTopic invoiceTopic() {
         return TopicBuilder.name(kafkaProperties.getTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
-    }
-
-    @Bean
-    public NewTopic invoiceTransactionTopic() {
-        return TopicBuilder.name(kafkaProperties.getInvoiceTransactionTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
-    }
-
-    @Bean
-    public NewTopic requestTopic() {
-        return TopicBuilder.name(kafkaProperties.getRequestTopic())
                 .partitions(kafkaProperties.getPartitions())
                 .replicas(kafkaProperties.getReplicas())
                 .build();
@@ -87,7 +61,56 @@ public class KafkaConfig {
     }
 
     @Bean
-    public NewTopic orderDltTopic() {
+    public NewTopic invoiceActionTopic() {
+        return TopicBuilder.name(kafkaProperties.getInvoiceActionsTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic invoiceActionRetryTopic() {
+        return TopicBuilder.name(kafkaProperties.getInvoiceActionsRetryTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic invoiceTransactionTopic() {
+        return TopicBuilder.name(kafkaProperties.getInvoiceTransactionTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic invoiceTransactionRetryTopic() {
+        return TopicBuilder.name(kafkaProperties.getInvoiceTransactionRetryTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+
+    @Bean
+    public NewTopic requestTopic() {
+        return TopicBuilder.name(kafkaProperties.getRequestTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic requestRetryTopic() {
+        return TopicBuilder.name(kafkaProperties.getRequestRetryTopic())
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic invoiceDltTopic() {
         return TopicBuilder.name(kafkaProperties.getDltTopic())
                 .partitions(kafkaProperties.getPartitions())
                 .replicas(kafkaProperties.getReplicas())
@@ -186,6 +209,15 @@ public class KafkaConfig {
     }
 
     @Bean
+    public ConsumerFactory<String, TransactionMessage> consumerTransactionMessageRetryFactory() {
+        Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getRetryGroupId());
+        config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, TransactionMessage.class.getName());
+        config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
+
+        return getDefaultKafkaConsumerFactory(config, TransactionMessage.class);
+    }
+
+    @Bean
     public ConsumerFactory<String, BaseMessage> consumerBaseMessageFactory() {
         Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getGroupId());
         config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, BaseMessage.class.getName());
@@ -204,6 +236,15 @@ public class KafkaConfig {
     }
 
     @Bean
+    public ConsumerFactory<String, OrderInvoiceDto> consumerRetryFactory() {
+        Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getRetryGroupId());
+        config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, OrderInvoiceDto.class.getName());
+        config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
+
+        return getDefaultKafkaConsumerFactory(config, OrderInvoiceDto.class);
+    }
+
+    @Bean
     public ConsumerFactory<String, Object> consumerDltFactory() {
         Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getDltGroupId());
         config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
@@ -213,35 +254,7 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> transactionKafkaListenerContainerFactory(
-            ConsumerFactory<String, TransactionMessage> consumerFactory,
-            KafkaTemplate<String, TransactionMessage> orderCreateKafkaTemplate
-    ) {
-        ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> factory =
-                new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(consumerFactory);
-        factory.setBatchListener(true);
-
-        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
-                orderCreateKafkaTemplate,
-                (record, exception) -> new org.apache.kafka.common.TopicPartition(
-                        kafkaProperties.getRetryTopic(),
-                        record.partition()
-                )
-        );
-
-        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
-                recoverer,
-                new FixedBackOff(retryProperties.getDelay(), retryProperties.getMaxAttempts())
-        );
-        errorHandler.setRetryListeners();
-
-        factory.setCommonErrorHandler(errorHandler);
-        return factory;
-    }
-
-    @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> orderRequestKafkaListenerContainerFactory(
+    public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> orderCreateInvoiceKafkaListenerContainerFactory(
             ConsumerFactory<String, OrderInvoiceDto> consumerFactory,
             KafkaTemplate<String, OrderInvoiceDto> orderCreateKafkaTemplate
     ) {
@@ -268,7 +281,171 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> retryOrderKafkaListenerContainerFactory(
+    public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> orderCreateInvoiceRetryKafkaListenerContainerFactory(
+            ConsumerFactory<String, OrderInvoiceDto> consumerFactory,
+            KafkaTemplate<String, OrderInvoiceDto> orderCreateKafkaTemplate
+    ) {
+        ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory);
+
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+                orderCreateKafkaTemplate,
+                (record, exception) -> new org.apache.kafka.common.TopicPartition(
+                        kafkaProperties.getDltTopic(),
+                        record.partition()
+                )
+        );
+
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
+                recoverer,
+                new FixedBackOff(retryProperties.getDelay(), retryProperties.getMaxAttempts())
+        );
+        errorHandler.setRetryListeners();
+
+        factory.setCommonErrorHandler(errorHandler);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> invoiceActionKafkaListenerContainerFactory(
+            ConsumerFactory<String, OrderInvoiceDto> consumerFactory,
+            KafkaTemplate<String, OrderInvoiceDto> orderCreateKafkaTemplate
+    ) {
+        ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory);
+
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+                orderCreateKafkaTemplate,
+                (record, exception) -> new org.apache.kafka.common.TopicPartition(
+                        kafkaProperties.getInvoiceActionsRetryTopic(),
+                        record.partition()
+                )
+        );
+
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
+                recoverer,
+                new FixedBackOff(retryProperties.getDelay(), retryProperties.getMaxAttempts())
+        );
+        errorHandler.setRetryListeners();
+
+        factory.setCommonErrorHandler(errorHandler);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> invoiceActionRetryKafkaListenerContainerFactory(
+            ConsumerFactory<String, OrderInvoiceDto> consumerFactory,
+            KafkaTemplate<String, OrderInvoiceDto> orderCreateKafkaTemplate
+    ) {
+        ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory);
+
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+                orderCreateKafkaTemplate,
+                (record, exception) -> new org.apache.kafka.common.TopicPartition(
+                        kafkaProperties.getDltTopic(),
+                        record.partition()
+                )
+        );
+
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
+                recoverer,
+                new FixedBackOff(retryProperties.getDelay(), retryProperties.getMaxAttempts())
+        );
+        errorHandler.setRetryListeners();
+
+        factory.setCommonErrorHandler(errorHandler);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> transactionKafkaListenerContainerFactory(
+            ConsumerFactory<String, TransactionMessage> consumerFactory,
+            KafkaTemplate<String, TransactionMessage> orderCreateKafkaTemplate
+    ) {
+        ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory);
+        factory.setBatchListener(true);
+
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+                orderCreateKafkaTemplate,
+                (record, exception) -> new org.apache.kafka.common.TopicPartition(
+                        kafkaProperties.getInvoiceTransactionRetryTopic(),
+                        record.partition()
+                )
+        );
+
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
+                recoverer,
+                new FixedBackOff(retryProperties.getDelay(), retryProperties.getMaxAttempts())
+        );
+        errorHandler.setRetryListeners();
+
+        factory.setCommonErrorHandler(errorHandler);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> transactionRetryKafkaListenerContainerFactory(
+            ConsumerFactory<String, TransactionMessage> consumerFactory,
+            KafkaTemplate<String, TransactionMessage> orderCreateKafkaTemplate
+    ) {
+        ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory);
+        factory.setBatchListener(true);
+
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+                orderCreateKafkaTemplate,
+                (record, exception) -> new org.apache.kafka.common.TopicPartition(
+                        kafkaProperties.getDltTopic(),
+                        record.partition()
+                )
+        );
+
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
+                recoverer,
+                new FixedBackOff(retryProperties.getDelay(), retryProperties.getMaxAttempts())
+        );
+        errorHandler.setRetryListeners();
+
+        factory.setCommonErrorHandler(errorHandler);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> orderRequestKafkaListenerContainerFactory(
+            ConsumerFactory<String, OrderInvoiceDto> consumerFactory,
+            KafkaTemplate<String, OrderInvoiceDto> orderCreateKafkaTemplate
+    ) {
+        ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory);
+
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+                orderCreateKafkaTemplate,
+                (record, exception) -> new org.apache.kafka.common.TopicPartition(
+                        kafkaProperties.getRequestRetryTopic(),
+                        record.partition()
+                )
+        );
+
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
+                recoverer,
+                new FixedBackOff(retryProperties.getDelay(), retryProperties.getMaxAttempts())
+        );
+        errorHandler.setRetryListeners();
+
+        factory.setCommonErrorHandler(errorHandler);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> orderRequestRetryKafkaListenerContainerFactory(
             ConsumerFactory<String, OrderInvoiceDto> consumerFactory,
             KafkaTemplate<String, OrderInvoiceDto> orderCreateKafkaTemplate
     ) {
