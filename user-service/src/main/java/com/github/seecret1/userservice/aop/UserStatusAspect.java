@@ -36,9 +36,14 @@ public class UserStatusAspect {
 
         var status = user.getStatus();
         if (!Arrays.asList(requireUserStatus.allowed()).contains(status)) {
+            String resolution = switch (status) {
+                case PENDING_PROFILE, INACTIVE -> " Complete your profile to activate the account.";
+                case BLOCKED -> " Contact support to restore access.";
+                default -> "";
+            };
             throw new UserStatusException(
-                    "Operation '%s' is not allowed for user status '%s'",
-                    joinPoint.getSignature().getName(), status
+                    "Operation '%s' is not allowed for user status '%s'.%s",
+                    joinPoint.getSignature().getName(), status, resolution
             );
         }
     }

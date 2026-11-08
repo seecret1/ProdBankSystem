@@ -12,6 +12,7 @@ import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
@@ -289,6 +290,7 @@ public class KafkaConfig {
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> orderCreateInvoiceKafkaListenerContainerFactory(
+            @Qualifier("consumerFactory")
             ConsumerFactory<String, OrderInvoiceDto> consumerFactory,
             KafkaTemplate<String, OrderInvoiceDto> orderCreateKafkaTemplate
     ) {
@@ -316,6 +318,7 @@ public class KafkaConfig {
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> orderCreateInvoiceRetryKafkaListenerContainerFactory(
+            @Qualifier("consumerRetryFactory")
             ConsumerFactory<String, OrderInvoiceDto> consumerFactory,
             KafkaTemplate<String, OrderInvoiceDto> orderCreateKafkaTemplate
     ) {
@@ -343,6 +346,7 @@ public class KafkaConfig {
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> invoiceActionKafkaListenerContainerFactory(
+            @Qualifier("consumerFactory")
             ConsumerFactory<String, OrderInvoiceDto> consumerFactory,
             KafkaTemplate<String, OrderInvoiceDto> orderCreateKafkaTemplate
     ) {
@@ -370,6 +374,7 @@ public class KafkaConfig {
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> invoiceActionRetryKafkaListenerContainerFactory(
+            @Qualifier("consumerRetryFactory")
             ConsumerFactory<String, OrderInvoiceDto> consumerFactory,
             KafkaTemplate<String, OrderInvoiceDto> orderCreateKafkaTemplate
     ) {
@@ -397,6 +402,7 @@ public class KafkaConfig {
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> transactionKafkaListenerContainerFactory(
+            @Qualifier("consumerTransactionMessageFactory")
             ConsumerFactory<String, TransactionMessage> consumerFactory,
             KafkaTemplate<String, TransactionMessage> orderCreateKafkaTemplate
     ) {
@@ -425,6 +431,7 @@ public class KafkaConfig {
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> transactionRetryKafkaListenerContainerFactory(
+            @Qualifier("consumerTransactionMessageRetryFactory")
             ConsumerFactory<String, TransactionMessage> consumerFactory,
             KafkaTemplate<String, TransactionMessage> orderCreateKafkaTemplate
     ) {
@@ -453,6 +460,7 @@ public class KafkaConfig {
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> orderRequestKafkaListenerContainerFactory(
+            @Qualifier("consumerFactory")
             ConsumerFactory<String, OrderInvoiceDto> consumerFactory,
             KafkaTemplate<String, OrderInvoiceDto> orderCreateKafkaTemplate
     ) {
@@ -480,6 +488,7 @@ public class KafkaConfig {
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> orderRequestRetryKafkaListenerContainerFactory(
+            @Qualifier("consumerRetryFactory")
             ConsumerFactory<String, OrderInvoiceDto> consumerFactory,
             KafkaTemplate<String, OrderInvoiceDto> orderCreateKafkaTemplate
     ) {
@@ -507,7 +516,7 @@ public class KafkaConfig {
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> orderErrorKafkaListenerContainerFactory(
-            @org.springframework.beans.factory.annotation.Qualifier("consumerOrderErrorFactory")
+            @Qualifier("consumerOrderErrorFactory")
             ConsumerFactory<String, OrderInvoiceDto> consumerErrorFactory
     ) {
         ConcurrentKafkaListenerContainerFactory<String, OrderInvoiceDto> factory =
@@ -520,7 +529,7 @@ public class KafkaConfig {
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> transactionErrorKafkaListenerContainerFactory(
-            @org.springframework.beans.factory.annotation.Qualifier("consumerTransactionErrorFactory")
+            @Qualifier("consumerTransactionErrorFactory")
             ConsumerFactory<String, TransactionMessage> consumerErrorFactory
     ) {
         ConcurrentKafkaListenerContainerFactory<String, TransactionMessage> factory =

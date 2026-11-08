@@ -39,7 +39,7 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
 
     private final OperationMapper operationMapper;
 
-    @Value("${services.api-key}")
+    @Value("${user-service.client.api-key}")
     private String internalApiKey;
 
     @Override

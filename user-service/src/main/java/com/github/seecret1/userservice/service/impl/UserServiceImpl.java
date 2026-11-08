@@ -125,7 +125,10 @@ public class UserServiceImpl implements UserService, InternalUserService {
     public UserResponse findActiveById(String id) {
         var response = findById(id);
         if (response.status() != UserStatus.ACTIVE) {
-            throw new PersonException("User status not ACTIVE");
+            throw new UserStatusException(
+                    "User status is '%s'. Complete your profile to activate the account",
+                    response.status()
+            );
         }
         return response;
     }
