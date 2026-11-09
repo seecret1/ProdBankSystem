@@ -1,6 +1,7 @@
-package com.github.seecret1.invoice_service.service.payment.operation;
+package com.github.seecret1.invoice_service.service.payment;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.seecret1.invoice_service.dto.InvoiceChain;
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.dto.transaction.TransactionDto;
 import com.github.seecret1.invoice_service.entity.Invoice;
@@ -11,6 +12,7 @@ import com.github.seecret1.invoice_service.entity.enums.OperationType;
 import com.github.seecret1.invoice_service.entity.enums.PaymentStatus;
 import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.repository.OperationRepository;
+import com.github.seecret1.invoice_service.service.payment.operation.InvoiceOperationRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -55,19 +57,15 @@ public class InvoicePaymentService {
 
         var sourceInvoiceId = message.getSourceInvoiceId();
         var destinationInvoiceId = message.getDestinationInvoiceId();
-        var transaction = message.getData() == null
-                ? null
-                : objectMapper.convertValue(message.getData(), TransactionDto.class);
+        var transaction = message.getData() != null
+                ? objectMapper.convertValue(message.getData(), TransactionDto.class)
+                : null;
         var transactionId = transaction != null && transaction.id() != null
                 ? transaction.id()
-                : message.getTraceId();
+                : null;
         var invoices = findInvoicesForUpdate(sourceInvoiceId, destinationInvoiceId);
-        var sourceInvoice = sourceInvoiceId.equals(invoices.get(0).getId())
-                ? invoices.get(0)
-                : invoices.get(1);
-        var destinationInvoice = destinationInvoiceId.equals(invoices.get(0).getId())
-                ? invoices.get(0)
-                : invoices.get(1);
+        var sourceInvoice = invoices.sourceInvoice();
+        var destinationInvoice = invoices.destinationInvoice();
 
         validateInvoices(sourceInvoice, destinationInvoice, message, operationType);
 
@@ -110,12 +108,8 @@ public class InvoicePaymentService {
         invoiceRepository.saveAll(List.of(sourceInvoice, destinationInvoice));
 
         message.setStatus(PaymentStatus.PROCESSING);
-        log.info(
-                "Transaction {} prepared: sourceType={}, destinationType={}",
-                message.getTraceId(),
-                sourceInvoice.getInvoiceType(),
-                destinationInvoice.getInvoiceType()
-        );
+        log.info("Transaction {} prepared: sourceType={}, destinationType={}",
+                message.getTraceId(), sourceInvoice.getInvoiceType(), destinationInvoice.getInvoiceType());
         return message;
     }
 
@@ -140,18 +134,20 @@ public class InvoicePaymentService {
         }
     }
 
-    private List<Invoice> findInvoicesForUpdate(
+    private InvoiceChain findInvoicesForUpdate(
             String sourceInvoiceId,
             String destinationInvoiceId
     ) {
-        var sourceFirst = sourceInvoiceId.compareTo(destinationInvoiceId) < 0;
-        var firstInvoiceId = sourceFirst ? sourceInvoiceId : destinationInvoiceId;
-        var secondInvoiceId = sourceFirst ? destinationInvoiceId : sourceInvoiceId;
+        boolean sourceFirst = sourceInvoiceId.compareTo(destinationInvoiceId) < 0;
 
-        return List.of(
-                findForUpdate(firstInvoiceId),
-                findForUpdate(secondInvoiceId)
-        );
+        String firstInvoiceId = sourceFirst ? sourceInvoiceId : destinationInvoiceId;
+        String secondInvoiceId = sourceFirst ? destinationInvoiceId : sourceInvoiceId;
+        Invoice firstInvoice = findForUpdate(firstInvoiceId);
+        Invoice secondInvoice = findForUpdate(secondInvoiceId);
+
+        return sourceFirst
+                ? new InvoiceChain(firstInvoice, secondInvoice)
+                : new InvoiceChain(secondInvoice, firstInvoice);
     }
 
     private void validateInvoices(

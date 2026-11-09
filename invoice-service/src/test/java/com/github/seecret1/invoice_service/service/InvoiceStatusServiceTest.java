@@ -5,6 +5,7 @@ import com.github.seecret1.invoice_service.entity.enums.*;
 import com.github.seecret1.invoice_service.mapper.InvoiceMapper;
 import com.github.seecret1.invoice_service.mapper.InvoiceActionMapper;
 import com.github.seecret1.invoice_service.repository.*;
+import com.github.seecret1.invoice_service.service.impl.InvoiceStatusServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -15,7 +16,7 @@ import static org.mockito.Mockito.*;
 class InvoiceStatusServiceTest {
     private final InvoiceRepository invoices = mock(InvoiceRepository.class);
     private final InvoiceActionRepository actions = mock(InvoiceActionRepository.class);
-    private final InvoiceStatusService service = new InvoiceStatusService(
+    private final InvoiceStatusService service = new InvoiceStatusServiceImpl(
             invoices, new InvoiceMapper(), new InvoiceActionMapper(), actions);
 
     @ParameterizedTest
