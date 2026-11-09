@@ -1,0 +1,20 @@
+{
+  "name": "office-service: find main office",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/api/v1/public/offices/services/main",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "matches": ".+"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "main-office.json"
+  }
+}

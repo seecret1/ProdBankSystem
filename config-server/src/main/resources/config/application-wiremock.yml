@@ -1,0 +1,19 @@
+spring:
+  cloud:
+    discovery:
+      enabled: false
+    openfeign:
+      client:
+        config:
+          user-service:
+            url: ${USER_CLIENT_BASE_URL:${WIREMOCK_BASE_URL:http://localhost:8080}}
+          office-service:
+            url: ${OFFICE_CLIENT_BASE_URL:${WIREMOCK_BASE_URL:http://localhost:8080}}
+          card-service:
+            url: ${CARD_CLIENT_BASE_URL:${WIREMOCK_BASE_URL:http://localhost:8080}}
+
+eureka:
+  client:
+    enabled: false
+    fetch-registry: false
+    register-with-eureka: false
