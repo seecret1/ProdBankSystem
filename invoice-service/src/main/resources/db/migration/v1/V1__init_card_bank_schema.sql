@@ -1,6 +1,8 @@
 CREATE TABLE invoice_bank.operation
 (
     id VARCHAR PRIMARY KEY DEFAULT uuid_generate_v4(),
+    transaction_id VARCHAR,
+    invoice_id VARCHAR,
     operation_type VARCHAR(50) NOT NULL,
     direction VARCHAR(20) NOT NULL DEFAULT 'EXPENSE',
     amount NUMERIC(18,2) NOT NULL,
@@ -9,7 +11,8 @@ CREATE TABLE invoice_bank.operation
     commission_amount NUMERIC(18,2) NOT NULL DEFAULT 0,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
-    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT (now() AT TIME ZONE 'utc')
+    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT (now() AT TIME ZONE 'utc'),
+    CONSTRAINT uk_operation_transaction_invoice_direction UNIQUE (transaction_id, invoice_id, direction)
 );
 
 CREATE TABLE invoice_bank.invoices
@@ -28,6 +31,10 @@ CREATE TABLE invoice_bank.invoices
     invoice_type VARCHAR(20) NOT NULL,
     operation_id VARCHAR REFERENCES invoice_bank.operation(id)
 );
+
+ALTER TABLE invoice_bank.operation
+    ADD CONSTRAINT fk_operation_invoice
+        FOREIGN KEY (invoice_id) REFERENCES invoice_bank.invoices(id);
 
 CREATE TABLE invoice_bank.card_invoices
 (
@@ -67,3 +74,17 @@ CREATE TABLE invoice_bank.invoices_outbox
 );
 
 CREATE INDEX IF NOT EXISTS idx_invoices_outbox_unprocessed ON invoice_bank.invoices_outbox (created_at) WHERE processed_at IS NULL;
+
+CREATE TABLE invoice_bank.transactions_inbox
+(
+    consumer_name VARCHAR NOT NULL,
+    event_id VARCHAR NOT NULL,
+    transaction_id VARCHAR NOT NULL,
+    payment_id VARCHAR NOT NULL,
+    processed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
+    CONSTRAINT pk_invoice_transactions_inbox PRIMARY KEY (consumer_name, event_id),
+    CONSTRAINT uk_invoice_transactions_inbox_transaction UNIQUE (consumer_name, transaction_id)
+);
+
+CREATE INDEX idx_invoice_transactions_inbox_processed_at
+    ON invoice_bank.transactions_inbox(processed_at);

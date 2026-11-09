@@ -6,8 +6,8 @@ import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
 import com.github.seecret1.invoice_service.dto.response.OperationResponse;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
-import com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException;
-import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
+import com.github.seecret1.invoice_service.exception.non_retryable.InvoiceAlreadyExistsException;
+import com.github.seecret1.invoice_service.exception.non_retryable.InvoiceNotFoundException;
 import com.github.seecret1.invoice_service.mapper.CardInvoiceMapper;
 import com.github.seecret1.invoice_service.mapper.OperationMapper;
 import com.github.seecret1.invoice_service.repository.CardInvoiceRepository;
@@ -39,7 +39,7 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
 
     private final OperationMapper operationMapper;
 
-    @Value("${services.api-key}")
+    @Value("${user-service.client.api-key}")
     private String internalApiKey;
 
     @Override

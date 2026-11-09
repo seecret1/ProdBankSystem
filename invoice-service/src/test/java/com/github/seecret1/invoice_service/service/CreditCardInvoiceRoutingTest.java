@@ -7,7 +7,7 @@ import com.github.seecret1.invoice_service.dto.request.CreditInvoiceCreateReques
 import com.github.seecret1.invoice_service.entity.enums.*;
 import com.github.seecret1.invoice_service.kafka.producer.OrderMessageKafkaProducerService;
 import com.github.seecret1.invoice_service.mapper.*;
-import com.github.seecret1.invoice_service.service.process.InvoiceProcessingImpl;
+import com.github.seecret1.invoice_service.service.process.impl.InvoiceProcessingImpl;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import java.math.BigDecimal;

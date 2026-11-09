@@ -25,9 +25,6 @@ import java.util.List;
 @Tag(name = "Office Service Management", description = "API for managing office")
 public class OfficePublicController {
 
-    // TODO: вынести
-    private static final String X_INTERNAL_API_KEY = "X-Internal-Api-Key";
-
     private final OfficeService officeService;
 
     @GetMapping
@@ -50,10 +47,8 @@ public class OfficePublicController {
             @ApiResponse(responseCode = "403", description = "Forbidden"),
             @ApiResponse(responseCode = "404", description = "Not Found")
     })
-    public OfficeMainResponse findMainOfficeNearestByCity(
-            @RequestHeader(value = X_INTERNAL_API_KEY, required = false) String apiKey
-    ) {
-        return officeService.findMainOfficeNearestByCity(apiKey);
+    public OfficeMainResponse findMainOfficeNearestByCity() {
+        return officeService.findMainOfficeNearestByCity();
     }
 
     @GetMapping("/services/{city}")
@@ -64,10 +59,7 @@ public class OfficePublicController {
             @ApiResponse(responseCode = "403", description = "Forbidden"),
             @ApiResponse(responseCode = "404", description = "Not Found")
     })
-    public List<OfficeResponse> findOfficesByCity(
-            @PathVariable String city,
-            @RequestHeader(value = X_INTERNAL_API_KEY, required = false) String apiKey
-    ) {
-        return officeService.findOfficesByCity(city, apiKey);
+    public List<OfficeResponse> findOfficesByCity(@PathVariable String city) {
+        return officeService.findOfficesByCity(city);
     }
 }

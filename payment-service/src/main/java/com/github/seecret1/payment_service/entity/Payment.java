@@ -13,6 +13,7 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Getter
 @Setter
@@ -36,4 +37,8 @@ public class Payment extends AbstractBaseEntity {
 
     @Enumerated(EnumType.STRING)
     private PaymentStatus status;
+
+    private String confirmationTokenHash;
+
+    private Instant confirmationExpiresAt;
 }

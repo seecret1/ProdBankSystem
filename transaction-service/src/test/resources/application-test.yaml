@@ -56,7 +56,8 @@ app:
     payment-topic: payment-response-test
     invoice-topic: invoice-transaction-test
     transaction-topic: transaction-topic-test
-    retry-topic: transaction-retry-test
+    request-retry-topic: transaction-request-retry-test
+    response-retry-topic: transaction-response-retry-test
     group-id: transaction-group-id-test
     retry-group-id: transaction-retry-group-id-test
     dlt-topic: transaction.DLT.test

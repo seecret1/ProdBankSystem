@@ -6,9 +6,9 @@ import com.github.seecret1.invoice_service.dto.request.CreditInvoiceCreateReques
 import com.github.seecret1.invoice_service.dto.response.CreditInvoiceResponse;
 import com.github.seecret1.invoice_service.dto.response.OperationResponse;
 import com.github.seecret1.invoice_service.entity.CreditInvoice;
-import com.github.seecret1.invoice_service.exception.InvoiceAlreadyDeletedException;
-import com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException;
-import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
+import com.github.seecret1.invoice_service.exception.non_retryable.InvoiceAlreadyDeletedException;
+import com.github.seecret1.invoice_service.exception.non_retryable.InvoiceAlreadyExistsException;
+import com.github.seecret1.invoice_service.exception.non_retryable.InvoiceNotFoundException;
 import com.github.seecret1.invoice_service.mapper.CreditInvoiceMapper;
 import com.github.seecret1.invoice_service.mapper.OperationMapper;
 import com.github.seecret1.invoice_service.repository.CreditInvoiceRepository;

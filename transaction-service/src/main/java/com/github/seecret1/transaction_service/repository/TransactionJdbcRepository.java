@@ -1,7 +1,6 @@
 package com.github.seecret1.transaction_service.repository;
 
 import com.github.seecret1.transaction_service.entity.Transaction;
-import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -13,13 +12,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Repository
-@RequiredArgsConstructor
-public class TransactionJdbcRepository {
+public class TransactionJdbcRepository extends AbstractJdbcRepository {
 
-    private final JdbcTemplate jdbcTemplate;
+    public TransactionJdbcRepository(JdbcTemplate jdbcTemplate) {
+        super(jdbcTemplate);
+    }
 
     public void saveBatch(List<Transaction> transactions) {
-        if (transactions == null || transactions.isEmpty()) {
+        if (isEmpty(transactions)) {
             return;
         }
 
@@ -50,7 +50,7 @@ public class TransactionJdbcRepository {
     }
 
     public void updateBatch(List<Transaction> transactions) {
-        if (transactions == null || transactions.isEmpty()) {
+        if (isEmpty(transactions)) {
             return;
         }
 

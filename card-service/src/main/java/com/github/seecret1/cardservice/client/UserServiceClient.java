@@ -1,13 +1,13 @@
 package com.github.seecret1.cardservice.client;
 
-import com.github.seecret1.cardservice.config.feign.FeignConfig;
+import com.github.seecret1.cardservice.config.feign.UserServiceFeignConfig;
 import com.github.seecret1.cardservice.dto.user.UserResponse;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
 @FeignClient(
         name = "user-service",
-        configuration = FeignConfig.class
+        configuration = UserServiceFeignConfig.class
 )
 public interface UserServiceClient {
 

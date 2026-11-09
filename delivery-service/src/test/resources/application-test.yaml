@@ -64,8 +64,8 @@ management:
 
 user-service:
   client:
-    api-key: test-internal-api-key
-    x-internal-key: X-Internal-Api-Key
+    api-key: test-user-service-api-key
+    header-name: X-Internal-Api-Key
 
 app:
   kafka:

@@ -7,6 +7,8 @@ import java.math.BigDecimal;
 
 public record TransactionDto(
 
+        String id,
+
         String userId,
 
         String paymentId,
@@ -23,4 +25,18 @@ public record TransactionDto(
 
         TransactionStatus status
 
-) { }
+) {
+    public TransactionDto(
+            String userId,
+            String paymentId,
+            String sourceInvoiceId,
+            String destinationInvoiceId,
+            BigDecimal amount,
+            String currency,
+            TransactionType transactionType,
+            TransactionStatus status
+    ) {
+        this(null, userId, paymentId, sourceInvoiceId, destinationInvoiceId,
+                amount, currency, transactionType, status);
+    }
+}

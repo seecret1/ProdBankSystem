@@ -18,10 +18,9 @@ import com.github.seecret1.cardservice.model.CardFilterModel;
 import com.github.seecret1.cardservice.repository.CardRepository;
 import com.github.seecret1.cardservice.repository.CardActionRequestRepository;
 import com.github.seecret1.cardservice.service.impl.CardServiceImpl;
-import com.github.seecret1.cardservice.utils.AuthUtils;
 import com.github.seecret1.cardservice.utils.CardHashUtils;
 import com.github.seecret1.cardservice.utils.CardMaskUtils;
-import com.github.seecret1.cardservice.utils.CardNumberGenerator;
+import com.github.seecret1.cardservice.service.generator.CardNumberGenerator;
 import com.github.seecret1.common.dto.PageResponse;
 import com.github.seecret1.common.model.PageModel;
 import jakarta.persistence.EntityNotFoundException;
@@ -59,9 +58,6 @@ class CardServiceImplTest {
 
     @Mock
     private CardMapper cardMapper;
-
-    @Mock
-    private AuthUtils authUtils;
 
     @Mock
     private UserServiceClient userServiceClient;
@@ -186,13 +182,11 @@ class CardServiceImplTest {
     @DisplayName("Should find card by id when user has access")
     void shouldFindCardById() {
         when(cardRepository.findById(cardId)).thenReturn(Optional.of(card));
-        doNothing().when(authUtils).checkCardAccess(card);
         when(cardMapper.toYourDtoResponse(card)).thenReturn(cardResponse);
 
         CardResponse result = cardService.findById(cardId);
 
         assertThat(result).isEqualTo(cardResponse);
-        verify(authUtils).checkCardAccess(card);
     }
 
     @Test
@@ -232,13 +226,11 @@ class CardServiceImplTest {
     @DisplayName("Should find card by number")
     void shouldFindCardByNumber() {
         when(cardRepository.findByNumberHash(cardNumberHash)).thenReturn(Optional.of(card));
-        doNothing().when(authUtils).checkCardAccess(card);
         when(cardMapper.toYourDtoResponse(card)).thenReturn(cardResponse);
 
         CardResponse result = cardService.findByNumber(cardNumber);
 
         assertThat(result).isEqualTo(cardResponse);
-        verify(authUtils).checkCardAccess(card);
     }
 
     @Test

@@ -25,26 +25,26 @@ class CardActionMessagingTest {
         request.setTraceId("operation");
         request.setCardId("card");
         request.setStatus(CardActionStatus.PENDING);
-        when(service.request("card", CardAction.EXTENDING, "owner", false, "operation")).thenReturn(request);
+        when(service.request("card", CardAction.EXTENDING, "operation")).thenReturn(request);
     }
 
     @Test void httpRequestPublishesAfterPersistenceAndRetriesSameOperation() {
         when(kafka.send("orders-update-card", "card", request))
                 .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("broker unavailable")))
                 .thenReturn(CompletableFuture.completedFuture(null));
-        assertThatThrownBy(() -> messaging.request("card", CardAction.EXTENDING, "owner", false, "operation"))
+        assertThatThrownBy(() -> messaging.request("card", CardAction.EXTENDING, "operation"))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(messaging.request("card", CardAction.EXTENDING, "owner", false, "operation")).isSameAs(request);
+        assertThat(messaging.request("card", CardAction.EXTENDING, "operation")).isSameAs(request);
         var ordered = inOrder(service, kafka);
-        ordered.verify(service).request("card", CardAction.EXTENDING, "owner", false, "operation");
+        ordered.verify(service).request("card", CardAction.EXTENDING, "operation");
         ordered.verify(kafka).send("orders-update-card", "card", request);
-        ordered.verify(service).request("card", CardAction.EXTENDING, "owner", false, "operation");
+        ordered.verify(service).request("card", CardAction.EXTENDING, "operation");
         ordered.verify(kafka).send("orders-update-card", "card", request);
     }
 
     @Test void completedHttpRequestDoesNotPublishAgain() {
         request.setStatus(CardActionStatus.SUCCESS);
-        messaging.request("card", CardAction.EXTENDING, "owner", false, "operation");
+        messaging.request("card", CardAction.EXTENDING, "operation");
         verifyNoInteractions(kafka);
     }
 

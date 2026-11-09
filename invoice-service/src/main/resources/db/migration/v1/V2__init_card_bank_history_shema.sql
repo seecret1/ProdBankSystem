@@ -7,6 +7,8 @@ CREATE TABLE invoice_bank_history.revinfo
 CREATE TABLE invoice_bank_history.operation_history
 (
     id VARCHAR NOT NULL,
+    transaction_id VARCHAR,
+    invoice_id VARCHAR,
     rev BIGINT NOT NULL,
     revtype SMALLINT NOT NULL,
     operation_type VARCHAR(50) NOT NULL,

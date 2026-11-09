@@ -15,7 +15,7 @@ import com.github.seecret1.cardservice.repository.CardRepository;
 import com.github.seecret1.cardservice.repository.CardActionRequestRepository;
 import com.github.seecret1.cardservice.repository.specification.CardSpecification;
 import com.github.seecret1.cardservice.service.CardService;
-import com.github.seecret1.cardservice.utils.CardNumberGenerator;
+import com.github.seecret1.cardservice.service.generator.CardNumberGenerator;
 import com.github.seecret1.cardservice.utils.CardHashUtils;
 import com.github.seecret1.cardservice.utils.CardMaskUtils;
 import com.github.seecret1.cardservice.utils.CardValidateUtils;

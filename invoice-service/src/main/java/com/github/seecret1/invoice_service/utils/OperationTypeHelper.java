@@ -32,10 +32,12 @@ public class OperationTypeHelper {
         return switch (paymentType) {
             case TRANSFER -> OperationType.TRANSFER;
             case CARD_PAYMENT, CREDIT_PAYMENT -> OperationType.PAYMENT;
+            case WITHDRAWAL -> OperationType.WITHDRAWAL;
             case DEPOSIT -> OperationType.DEPOSIT;
             case DEPOSIT_INTEREST -> OperationType.DEPOSIT;
             case REFUND -> OperationType.REFUND;
             case CREDIT_INTEREST -> OperationType.PAYMENT;
+            case COMMISSION -> OperationType.COMMISSION;
         };
     }
 
@@ -43,10 +45,12 @@ public class OperationTypeHelper {
         return switch (paymentType) {
             case TRANSFER -> OperationType.TRANSFER;
             case CARD_PAYMENT, CREDIT_PAYMENT -> OperationType.PAYMENT;
+            case WITHDRAWAL -> OperationType.WITHDRAWAL;
             case DEPOSIT -> OperationType.DEPOSIT;
             case DEPOSIT_INTEREST -> OperationType.DEPOSIT;
             case REFUND -> OperationType.REFUND;
             case CREDIT_INTEREST -> OperationType.PAYMENT;
+            case COMMISSION -> OperationType.COMMISSION;
         };
     }
 }

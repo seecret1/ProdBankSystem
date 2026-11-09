@@ -21,7 +21,9 @@ public class KafkaProperties {
 
     private String paymentTopic;
 
-    private String retryTopic;
+    private String requestRetryTopic;
+
+    private String responseRetryTopic;
 
     private String transactionTopic;
 

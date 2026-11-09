@@ -48,12 +48,12 @@ spring:
 office-service:
   client:
     api-key: ${OFFICE_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
-    x-internal-key: ${OFFICE_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
+    header-name: ${OFFICE_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
 
 user-service:
   client:
     api-key: ${USER_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
-    x-internal-key: ${USER_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
+    header-name: ${USER_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
 
 
 springdoc:
@@ -78,6 +78,12 @@ logging:
     com.github.seecret1.order_service.service.processed: DEBUG
 
 app:
+  feign:
+    retry:
+      initial-delay: ${FEIGN_RETRY_INITIAL_DELAY:200ms}
+      max-delay: ${FEIGN_RETRY_MAX_DELAY:1s}
+      max-attempts: ${FEIGN_RETRY_MAX_ATTEMPTS:3}
+
   credits:
     max-limit: ${MAX_CREDIT_LIMIT:500000}
 

@@ -1,7 +1,7 @@
 package com.github.seecret1.invoice_service.config;
 
 import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
-import com.github.seecret1.invoice_service.exception.InvoiceException;
+import com.github.seecret1.invoice_service.exception.retryable.InvoiceException;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;

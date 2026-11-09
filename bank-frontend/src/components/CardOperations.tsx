@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, History } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, History, ShieldCheck } from 'lucide-react'
 import type { BankCard } from '../types/bank'
 import { extendCard, fetchCardAction, fetchInvoice, fetchInvoiceHistory, restoreInvoice, restrictInvoice, type CardActionRequest, type Invoice, type InvoiceHistory } from '../api/cardOperations'
 import { getApiErrorMessage } from '../api/client'
@@ -132,6 +133,7 @@ export default function CardOperations({ card, onCardChanged, onInvoiceChanged }
       </button>
       <button className="btn btn-ghost" type="button" disabled={busy || request?.status === 'PENDING'} onClick={() => openConfirmation('extend')}>Продлить срок действия</button>
     </div>
+    {card.id && <div className="card-security-shortcut mb-4"><div><ShieldCheck size={20} aria-hidden="true" /><span><strong>Безопасность карты</strong><small>PIN и подтверждение физических операций теперь находятся в едином разделе безопасности.</small></span></div><Link className="btn btn-ghost" to={`/app/security?card=${encodeURIComponent(card.id)}`}>Настроить</Link></div>}
     {error && <div className="alert alert-soft" role="alert">{error}</div>}
     {notice && <div className="alert alert-success-soft" role="status">{notice}</div>}
     {request && <div className="mt-3"><span>Заявка: {label(request.status)}</span> <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void checkRequest()}>Проверить решение</button></div>}

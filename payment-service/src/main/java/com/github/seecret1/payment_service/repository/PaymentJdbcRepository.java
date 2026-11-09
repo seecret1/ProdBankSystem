@@ -1,5 +1,6 @@
 package com.github.seecret1.payment_service.repository;
 
+import com.github.seecret1.payment_service.dto.payment.PaymentStatusUpdate;
 import com.github.seecret1.payment_service.entity.enums.PaymentStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -43,8 +44,5 @@ public class PaymentJdbcRepository {
         if (!missingIds.isEmpty()) {
             throw new IllegalStateException("Payments not found: " + missingIds);
         }
-    }
-
-    public record PaymentStatusUpdate(String paymentId, PaymentStatus status) {
     }
 }

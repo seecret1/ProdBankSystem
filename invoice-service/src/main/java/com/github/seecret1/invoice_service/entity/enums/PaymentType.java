@@ -4,6 +4,8 @@ public enum PaymentType {
 
     CARD_PAYMENT,
 
+    WITHDRAWAL,
+
     TRANSFER,
 
     CREDIT_PAYMENT,
@@ -14,6 +16,8 @@ public enum PaymentType {
     CREDIT_INTEREST,
 
     DEPOSIT,
+
+    COMMISSION,
 
     DEPOSIT_INTEREST
 }

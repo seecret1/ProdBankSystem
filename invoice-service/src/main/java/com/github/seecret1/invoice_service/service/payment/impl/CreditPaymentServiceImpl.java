@@ -60,8 +60,15 @@ public class CreditPaymentServiceImpl implements TransactionOperationService {
             );
             BigDecimal amount = message.getAmount();
 
-            Operation sourceOperation = createOperation(amount, operationType, OperationDirection.EXPENSE);
-            Operation creditOperation = createOperation(amount, operationType, OperationDirection.INCOME);
+            String transactionId = transaction.id() != null ? transaction.id() : message.getTraceId();
+            Operation sourceOperation = createOperation(
+                    amount, operationType, OperationDirection.EXPENSE,
+                    transactionId, sourceInvoice.getId()
+            );
+            Operation creditOperation = createOperation(
+                    amount, operationType, OperationDirection.INCOME,
+                    transactionId, creditInvoice.getId()
+            );
             operationRepository.saveAll(List.of(sourceOperation, creditOperation));
 
             sourceInvoice.setBalance(sourceInvoice.getBalance().subtract(amount));
@@ -78,10 +85,9 @@ public class CreditPaymentServiceImpl implements TransactionOperationService {
             log.warn("Credit payment {} rejected: {}", message.getTraceId(), ex.getMessage());
             message.setStatus(PaymentStatus.REJECTED);
             return message;
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.error("Failed to process credit payment: {}", message.getTraceId(), ex);
-            message.setStatus(PaymentStatus.FAILED);
-            return message;
+            throw ex;
         }
     }
 
@@ -131,7 +137,13 @@ public class CreditPaymentServiceImpl implements TransactionOperationService {
         }
     }
 
-    private Operation createOperation(BigDecimal amount, OperationType type, OperationDirection direction) {
+    private Operation createOperation(
+            BigDecimal amount,
+            OperationType type,
+            OperationDirection direction,
+            String transactionId,
+            String invoiceId
+    ) {
         return Operation.builder()
                 .amount(amount)
                 .fullAmount(amount)
@@ -139,6 +151,8 @@ public class CreditPaymentServiceImpl implements TransactionOperationService {
                 .commissionPercent(BigDecimal.ZERO)
                 .operationType(type)
                 .direction(direction)
+                .transactionId(transactionId)
+                .invoiceId(invoiceId)
                 .build();
     }
 
