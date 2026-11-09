@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.payment_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.payment_service.config.kafka.properties.RetryProperties;
 import com.github.seecret1.payment_service.dto.message.TransactionMessage;
+import com.github.seecret1.kafka_common.KafkaTopicFactory;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -12,7 +13,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
-import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.*;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
@@ -39,36 +39,26 @@ public class KafkaConfig {
 
     private final ObjectMapper objectMapper;
 
+    private final KafkaTopicFactory kafkaTopicFactory;
+
     @Bean
     public NewTopic invoiceTopic() {
-        return TopicBuilder.name(kafkaProperties.getTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic retryTopic() {
-        return TopicBuilder.name(kafkaProperties.getRetryTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.retry(kafkaProperties.getRetryTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic innerTopic() {
-        return TopicBuilder.name(kafkaProperties.getInnerTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getInnerTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic orderDltTopic() {
-        return TopicBuilder.name(kafkaProperties.getDltTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.dlt(kafkaProperties.getDltTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean

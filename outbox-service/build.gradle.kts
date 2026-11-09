@@ -15,6 +15,15 @@ java {
 
 repositories {
 	mavenCentral()
+	mavenLocal()
+	maven {
+		url = uri(System.getenv("NEXUS_URL") ?: "http://localhost:8081/repository/maven-snapshots")
+		isAllowInsecureProtocol = true
+		credentials {
+			username = System.getenv("NEXUS_USERNAME")
+			password = System.getenv("NEXUS_PASSWORD")
+		}
+	}
 }
 
 dependencyManagement {
@@ -24,6 +33,7 @@ dependencyManagement {
 }
 
 dependencies {
+	implementation("com.github.seecret1:kafka-common:1.0.0-SNAPSHOT")
 	implementation("org.springframework.boot:spring-boot-starter")
 	implementation("org.springframework.boot:spring-boot-starter-jdbc")
 
