@@ -1,5 +1,6 @@
 package com.github.seecret1.delivery_service.service.impl;
 
+import com.github.seecret1.delivery_service.client.UserServiceClient;
 import com.github.seecret1.delivery_service.entity.CardDelivery;
 import com.github.seecret1.delivery_service.entity.enums.DeliveryStatus;
 import com.github.seecret1.delivery_service.mapper.CourierMapper;
@@ -104,7 +105,11 @@ class DeliveryTransactionTest {
         @Bean
         RecipientProcessedImpl recipientProcessed() { return mock(RecipientProcessedImpl.class); }
         @Bean CourierService courierService(CourierRepository repository) {
-            return new CourierServiceImpl(repository, mock(CourierMapper.class));
+            return new CourierServiceImpl(
+                    repository,
+                    mock(CourierMapper.class),
+                    mock(UserServiceClient.class)
+            );
         }
         @Bean DeliveryService deliveryService(RecipientProcessedImpl recipient, DeliveryRepository repository,
                                               DeliveryMapper mapper, AddressProcessedImpl addresses, CourierService courier) {

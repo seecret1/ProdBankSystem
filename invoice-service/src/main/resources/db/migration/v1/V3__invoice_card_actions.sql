@@ -18,5 +18,4 @@ CREATE TABLE invoice_bank.invoice_actions (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
-CREATE INDEX invoice_actions_owner_history
-    ON invoice_bank.invoice_actions(invoice_id, user_id, created_at DESC);
+CREATE INDEX invoice_actions_owner_history ON invoice_bank.invoice_actions(invoice_id, user_id, created_at DESC);

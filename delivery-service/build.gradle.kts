@@ -24,7 +24,10 @@ java {
 
 repositories {
 	mavenCentral()
-	mavenLocal()
+}
+
+configurations.all {
+	resolutionStrategy.cacheChangingModulesFor(0, "seconds")
 }
 
 dependencyManagement {
@@ -35,7 +38,7 @@ dependencyManagement {
 }
 
 dependencies {
-	implementation("com.github.seecret1:common:${versions["commonVersion"]}@jar")
+	implementation("com.github.seecret1:common:${versions["commonVersion"]}")
 	implementation("com.github.seecret1:jwt-common:${versions["commonVersion"]}")
 
 	implementation("io.micrometer:micrometer-registry-prometheus")
@@ -52,7 +55,7 @@ dependencies {
 
 	implementation("io.github.openfeign:feign-micrometer:${versions["feignMicrometerVersion"]}")
 	implementation("org.springframework.cloud:spring-cloud-starter-openfeign")
-	// Spring Cloud Config client and Eureka client
+
 	implementation("org.springframework.cloud:spring-cloud-starter-config")
 	implementation("org.springframework.cloud:spring-cloud-starter-netflix-eureka-client")
 

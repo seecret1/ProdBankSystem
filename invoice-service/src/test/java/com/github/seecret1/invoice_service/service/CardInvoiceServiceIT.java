@@ -6,7 +6,8 @@ import com.github.seecret1.invoice_service.AbstractIntegrationTest;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
-import com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException;
+import com.github.seecret1.invoice_service.exception.non_retryable.InvoiceAlreadyExistsException;
+import com.github.seecret1.invoice_service.exception.non_retryable.InvoiceNotFoundException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,11 +63,11 @@ class CardInvoiceServiceIT extends AbstractIntegrationTest {
         CardInvoiceResponse created = cardInvoiceService.create(newRequest(cardId, invNum));
         cardInvoiceService.softDelete(created.id(), "tester");
         assertThatThrownBy(() -> cardInvoiceService.findById(created.id()))
-                .isInstanceOf(com.github.seecret1.invoice_service.exception.InvoiceNotFoundException.class);
+                .isInstanceOf(InvoiceNotFoundException.class);
         // hard delete cleans up
         cardInvoiceService.hardDelete(created.id());
         assertThatThrownBy(() -> cardInvoiceService.findById(created.id()))
-                .isInstanceOf(com.github.seecret1.invoice_service.exception.InvoiceNotFoundException.class);
+                .isInstanceOf(InvoiceNotFoundException.class);
     }
 
     @Test @DisplayName("create: should fail on duplicate invoiceNumber")

@@ -42,6 +42,11 @@ user-service:
   jwt:
     secret: TXlWZXJ5TG9uZ0FuZFNlY3VyZVNlY3JldEtleUZvckpXVG9rZW5TaWduaW5nVGhhdElzQXRMZWFzdDY0Q2hhcnNsb25nVG9NZWV0SFM1MTJSZXF1aXJlbWVudHMxMjM0NTY3ODk=
 
+card-service:
+  client:
+    api-key: test-card-service-api-key
+    header-name: X-Internal-Api-Key
+
 springdoc:
   api-docs:
     enabled: false

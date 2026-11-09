@@ -2,8 +2,8 @@ package com.github.seecret1.invoice_service.service.impl;
 
 import com.github.seecret1.invoice_service.config.CardLimitsConfig;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
-import com.github.seecret1.invoice_service.exception.InvoiceAlreadyDeletedException;
-import com.github.seecret1.invoice_service.exception.InvoiceNotFoundException;
+import com.github.seecret1.invoice_service.exception.non_retryable.InvoiceAlreadyDeletedException;
+import com.github.seecret1.invoice_service.exception.non_retryable.InvoiceNotFoundException;
 import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.service.InvoiceEntityService;
 import lombok.RequiredArgsConstructor;

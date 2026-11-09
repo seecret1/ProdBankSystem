@@ -16,7 +16,6 @@ import com.github.seecret1.userservice.service.InternalUserService;
 import com.github.seecret1.userservice.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
@@ -39,9 +38,6 @@ public class UserServiceImpl implements UserService, InternalUserService {
     private final UserMapper userMapper;
 
     private final PasswordEncoder passwordEncoder;
-
-    @Value("${services.api-key}")
-    private String internalApiKey;
 
     @Override
     @Cacheable(value = "${app.cache.cache-names.userAll}", key = "#pageModel.toString()")
@@ -126,15 +122,13 @@ public class UserServiceImpl implements UserService, InternalUserService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserResponse findById(String id, String apiKey) {
-
-        log.info("Check api key with internal api key");
-        if (!internalApiKey.equals(apiKey)) {
-            throw new SecurityException("Invalid internal API key");
-        }
+    public UserResponse findActiveById(String id) {
         var response = findById(id);
         if (response.status() != UserStatus.ACTIVE) {
-            throw new PersonException("User status not ACTIVE");
+            throw new UserStatusException(
+                    "User status is '%s'. Complete your profile to activate the account",
+                    response.status()
+            );
         }
         return response;
     }

@@ -62,6 +62,11 @@ management:
   tracing:
     enabled: false
 
+user-service:
+  client:
+    api-key: test-user-service-api-key
+    header-name: X-Internal-Api-Key
+
 app:
   kafka:
     bootstrap-servers: localhost:9092

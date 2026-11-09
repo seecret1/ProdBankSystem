@@ -16,13 +16,13 @@ public interface OfficeService {
 
     OfficeResponse findById(String id);
 
-    List<OfficeResponse> findOfficesByCity(String city, String apiKey);
+    List<OfficeResponse> findOfficesByCity(String city);
 
     PageResponse<OfficeResponse> findOfficesByCity(String city, PageModel pageModel);
 
     PageResponse<OfficeResponse> findOfficesByCity(String city, int number);
 
-    OfficeMainResponse findMainOfficeNearestByCity(String apiKey);
+    OfficeMainResponse findMainOfficeNearestByCity();
 
     OfficeFullResponse create(String userId, OfficeCreateRequest request);
 

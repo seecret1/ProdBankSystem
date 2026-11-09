@@ -1,17 +1,21 @@
 package com.github.seecret1.delivery_service.service.impl;
 
+import com.github.seecret1.common.entity.UserStatus;
+import com.github.seecret1.delivery_service.client.UserServiceClient;
 import com.github.seecret1.delivery_service.dto.CourierDto;
 import com.github.seecret1.delivery_service.entity.Courier;
 import com.github.seecret1.delivery_service.entity.FullName;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
+import com.github.seecret1.delivery_service.exception.InvalidCourierCandidateException;
 import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
+import com.github.seecret1.delivery_service.exception.UserServiceUnavailableException;
 import com.github.seecret1.delivery_service.mapper.CourierMapper;
 import com.github.seecret1.delivery_service.repository.CourierRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -26,10 +30,13 @@ public class CourierServiceImpl implements CourierService {
 
     private final CourierMapper courierMapper;
 
+    private final UserServiceClient userServiceClient;
+
     @Override
     @Transactional
     public CourierDto create(CourierDto dto) {
         existsByUserId(dto.userId());
+        verifyCourierCandidate(dto.userId());
         Courier courier = courierMapper.toEntity(dto);
         courierRepository.save(courier);
         log.info("Courier created: id={}, userId={}", courier.getId(), courier.getUserId());
@@ -56,6 +63,7 @@ public class CourierServiceImpl implements CourierService {
         Courier courier = findActive(courierId);
         if (!courier.getUserId().equals(dto.userId())) {
             existsByUserId(dto.userId());
+            verifyCourierCandidate(dto.userId());
         }
         courier.setUserId(dto.userId());
         courier.setFullName(FullName.builder()
@@ -135,6 +143,19 @@ public class CourierServiceImpl implements CourierService {
     private void existsByUserId(String userId) {
         if (courierRepository.existsByUserId(userId)) {
             throw new DeliveryException("Courier with userId: %s already exists", userId);
+        }
+    }
+
+    private void verifyCourierCandidate(String userId) {
+        try {
+            var user = userServiceClient.findUserById(userId);
+            if (user == null || user.deleted() || !UserStatus.ACTIVE.equals(user.status())) {
+                throw new InvalidCourierCandidateException(userId);
+            }
+        } catch (FeignException.BadRequest | FeignException.NotFound ex) {
+            throw new InvalidCourierCandidateException(userId);
+        } catch (FeignException ex) {
+            throw new UserServiceUnavailableException(ex);
         }
     }
 }

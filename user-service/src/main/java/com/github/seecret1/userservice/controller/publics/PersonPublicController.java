@@ -12,16 +12,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/public/person")
 public class PersonPublicController {
 
-    // TODO: вынести
-    private static final String X_INTERNAL_API_KEY = "X-Internal-Api-Key";
-
     private final PersonService personService;
 
     @GetMapping("/services/{userId}")
-    public PersonInfo getPersonInfo(
-            @PathVariable String userId,
-            @RequestHeader(value = X_INTERNAL_API_KEY, required = false) String apiKey
-    ) {
-        return personService.getPersonInfo(userId, apiKey);
+    public PersonInfo getPersonInfo(@PathVariable String userId) {
+        return personService.getPersonInfo(userId);
     }
 }

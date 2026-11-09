@@ -1,6 +1,7 @@
 package com.github.seecret1.delivery_service.service.impl;
 
 import com.github.seecret1.delivery_service.SpringBootApplicationTest;
+import com.github.seecret1.delivery_service.client.UserServiceClient;
 import com.github.seecret1.delivery_service.dto.CourierDto;
 import com.github.seecret1.delivery_service.entity.Courier;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
@@ -9,11 +10,15 @@ import com.github.seecret1.delivery_service.repository.CourierRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 
 @DisplayName("CourierService Integration Tests")
 class CourierServiceIT extends SpringBootApplicationTest {
@@ -23,6 +28,15 @@ class CourierServiceIT extends SpringBootApplicationTest {
 
     @Autowired
     private CourierRepository courierRepository;
+
+    @MockitoBean
+    private UserServiceClient userServiceClient;
+
+    @BeforeEach
+    void allowActiveCourierCandidate() {
+        when(userServiceClient.findUserById(anyString()))
+                .thenAnswer(invocation -> new UserResponse(invocation.getArgument(0), "ACTIVE", false));
+    }
 
     @Test
     @DisplayName("Should create and find courier")

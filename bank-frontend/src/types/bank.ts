@@ -5,7 +5,8 @@ export type CardReceivingMethod = 'DIGITAL' | 'OFFICE' | 'DELIVERY_COURIER'
 export type PaymentSystem = 'MIR'
 export type CreditType = 'CASH'
 export type CreditStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'ERROR'
-export type PaymentType = 'TRANSFER' | 'CARD_PAYMENT' | 'CREDIT_PAYMENT'
+export type PaymentType = 'TRANSFER' | 'CARD_PAYMENT' | 'WITHDRAWAL' | 'DEPOSIT' | 'CREDIT_PAYMENT'
+export type PaymentStatus = 'CREATED' | 'AWAITING_CONFIRMATION' | 'CONFIRMED' | 'PROCESSING' | 'COMPLETED' | 'REJECTED' | 'FAILED' | 'CANCELLED'
 export type UserStatus = 'PENDING_PROFILE' | 'ACTIVE' | 'INACTIVE' | 'BLOCKED'
 
 export interface JwtAuthenticationDto {
@@ -135,10 +136,28 @@ export interface PaymentRequest {
   amount: number
   type: PaymentType
   currency: string
+  cardAuthorizationToken?: string
 }
 
 export interface PaymentResponse extends PaymentRequest {
   id: string
+  status: PaymentStatus
+  confirmationRequired: boolean
+  confirmationToken?: string | null
+}
+
+export interface CardSecuritySettings {
+  pinConfigured: boolean
+  requirePinForPayment: boolean
+  requirePinForWithdrawal: boolean
+  requirePinForDeposit: boolean
+  locked: boolean
+  lockedUntil?: string | null
+}
+
+export interface PaymentSecuritySettings {
+  transferConfirmationEnabled: boolean
+  confirmationThreshold?: number | null
 }
 
 export interface BankAccount {

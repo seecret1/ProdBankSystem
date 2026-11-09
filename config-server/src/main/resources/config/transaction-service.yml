@@ -79,7 +79,8 @@ app:
     invoice-topic: invoice-transaction
     transaction-topic: transaction-request
     delivery-topic: delivery
-    retry-topic: transaction-retry
+    request-retry-topic: transaction-request-retry
+    response-retry-topic: transaction-response-retry
     group-id: transaction-group-id
     retry-group-id: transaction-retry-group-id
     dlt-topic: transaction.DLT

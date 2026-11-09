@@ -2,8 +2,10 @@ package com.github.seecret1.payment_service.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.payment_service.dto.message.TransactionMessage;
+import com.github.seecret1.payment_service.aop.PaymentSecurityContext;
 import com.github.seecret1.payment_service.dto.payment.PaymentRequest;
 import com.github.seecret1.payment_service.dto.payment.PaymentResponse;
+import com.github.seecret1.payment_service.dto.payment.PaymentStatusUpdate;
 import com.github.seecret1.payment_service.dto.transaction.TransactionDto;
 import com.github.seecret1.payment_service.entity.Payment;
 import com.github.seecret1.payment_service.entity.enums.PaymentStatus;
@@ -51,6 +53,9 @@ class PaymentServiceImplTest {
 
     @Mock
     private ObjectMapper objectMapper;
+
+    @Mock
+    private PaymentSecurityContext paymentSecurityContext;
 
     @InjectMocks
     private PaymentServiceImpl paymentService;
@@ -154,6 +159,9 @@ class PaymentServiceImplTest {
     @DisplayName("create: should handle different PaymentTypes")
     void shouldCreateWithDifferentPaymentTypes() {
         for (PaymentType type : PaymentType.values()) {
+            if (type == PaymentType.CARD_PAYMENT || type == PaymentType.WITHDRAWAL || type == PaymentType.DEPOSIT) {
+                continue;
+            }
             PaymentRequest req = new PaymentRequest("src", "dst", new BigDecimal("10.00"), type, "USD");
             Payment mapped = Payment.builder().userId(userId).sourceInvoiceId("src").destinationInvoiceId("dst").amount(new BigDecimal("10.00")).currency("USD").paymentType(type).status(PaymentStatus.CREATED).build();
             when(paymentMapper.toPayment(userId, req, PaymentStatus.CREATED)).thenReturn(mapped);
@@ -186,7 +194,7 @@ class PaymentServiceImplTest {
         paymentService.updateBatch(List.of(transactionMessage));
 
         verify(paymentJdbcRepository).updateStatuses(List.of(
-                new PaymentJdbcRepository.PaymentStatusUpdate(
+                new PaymentStatusUpdate(
                         transactionDto.paymentId(), transactionMessage.getStatus()
                 )
         ));

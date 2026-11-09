@@ -20,7 +20,7 @@ public class OrderInvoiceCreateConsumer {
     @KafkaListener(
             topics = "${app.kafka.topic}",
             groupId = "${app.kafka.group-id}",
-            containerFactory = "orderRequestKafkaListenerContainerFactory"
+            containerFactory = "orderCreateInvoiceKafkaListenerContainerFactory"
     )
     public void listen(ConsumerRecord<String, OrderInvoiceDto> record) {
         OrderInvoiceDto dto = record.value();

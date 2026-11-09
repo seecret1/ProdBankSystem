@@ -4,7 +4,7 @@ import com.github.seecret1.cardservice.config.custom.CardNumberGeneratePropertie
 import com.github.seecret1.cardservice.entity.enums.PaymentSystem;
 import com.github.seecret1.cardservice.exception.CardNumberGenerateException;
 import com.github.seecret1.cardservice.repository.CardRepository;
-import com.github.seecret1.cardservice.utils.CardNumberGenerator;
+import com.github.seecret1.cardservice.service.generator.CardNumberGenerator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

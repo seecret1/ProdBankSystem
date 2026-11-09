@@ -65,6 +65,11 @@ springdoc:
   packages-to-scan: com.github.seecret1.payment_service.controller
   paths-to-match: /api/v1/**
 
+card-service:
+  client:
+    api-key: ${CARD_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
+    header-name: ${CARD_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
+
 app:
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}

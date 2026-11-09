@@ -4,7 +4,11 @@ user-service:
   client:
     base-url: ${USER_CLIENT_BASE_URL:http://localhost:8091}
     api-key: ${TEST_API_KEY:test-api-key}
-    x-internal-key: ${INTERNAL_KEY:X-Internal-Api-Key}
+    header-name: ${INTERNAL_KEY:X-Internal-Api-Key}
+
+internal-api:
+  api-key: test-card-service-api-key
+  header-name: X-Internal-Api-Key
 
 logging:
   level:

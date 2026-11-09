@@ -11,7 +11,6 @@ import com.github.seecret1.transaction_service.service.OutboxService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +21,7 @@ import java.util.UUID;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional(isolation = Isolation.REPEATABLE_READ, propagation = Propagation.MANDATORY)
+@Transactional(propagation = Propagation.MANDATORY)
 public class OutboxServiceImpl implements OutboxService {
 
     private final OutboxJdbcRepository outboxJdbcRepository;

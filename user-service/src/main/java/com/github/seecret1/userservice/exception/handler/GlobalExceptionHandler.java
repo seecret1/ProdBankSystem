@@ -52,6 +52,14 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    @ExceptionHandler({UserStatusException.class, UserDeletedException.class})
+    public ResponseEntity<ErrorResponse> handleUserAccessException(
+            RuntimeException ex
+    ) {
+        log.warn("User access forbidden: {}", ex.getMessage());
+        return buildResponse(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
     @ExceptionHandler(PersonDataExistsException.class)
     public ResponseEntity<ErrorResponse> handleIndividualDataExistsException(
             PersonDataExistsException ex

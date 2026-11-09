@@ -5,6 +5,8 @@ import com.github.seecret1.invoice_service.AbstractIntegrationTest;
 import com.github.seecret1.invoice_service.dto.request.OperationCreateRequest;
 import com.github.seecret1.invoice_service.dto.response.OperationResponse;
 import com.github.seecret1.invoice_service.entity.enums.OperationType;
+import com.github.seecret1.invoice_service.exception.non_retryable.OperationAlreadyDeletedException;
+import com.github.seecret1.invoice_service.exception.non_retryable.OperationNotFoundException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,14 +36,14 @@ class OperationServiceIT extends AbstractIntegrationTest {
 
         operationService.softDelete(created.id());
         assertThatThrownBy(() -> operationService.findById(created.id()))
-                .isInstanceOf(com.github.seecret1.invoice_service.exception.OperationNotFoundException.class);
+                .isInstanceOf(OperationNotFoundException.class);
 
         var allIncluding = operationService.findAllIncludingInactive(new PageModel(0, 10));
         assertThat(allIncluding.getTotalElements()).isGreaterThanOrEqualTo(1);
 
         operationService.hardDelete(created.id());
         assertThatThrownBy(() -> operationService.hardDelete(created.id()))
-                .isInstanceOf(com.github.seecret1.invoice_service.exception.OperationNotFoundException.class);
+                .isInstanceOf(OperationNotFoundException.class);
     }
 
     @Test @DisplayName("softDelete: should throw OperationAlreadyDeletedException on double soft delete")
@@ -50,6 +52,6 @@ class OperationServiceIT extends AbstractIntegrationTest {
         OperationResponse created = operationService.create(req);
         operationService.softDelete(created.id());
         assertThatThrownBy(() -> operationService.softDelete(created.id()))
-                .isInstanceOf(com.github.seecret1.invoice_service.exception.OperationAlreadyDeletedException.class);
+                .isInstanceOf(OperationAlreadyDeletedException.class);
     }
 }

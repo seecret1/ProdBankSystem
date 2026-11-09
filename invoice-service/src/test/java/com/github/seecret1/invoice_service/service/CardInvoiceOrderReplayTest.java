@@ -3,7 +3,7 @@ package com.github.seecret1.invoice_service.service;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
-import com.github.seecret1.invoice_service.exception.InvoiceAlreadyExistsException;
+import com.github.seecret1.invoice_service.exception.non_retryable.InvoiceAlreadyExistsException;
 import com.github.seecret1.invoice_service.mapper.CardInvoiceMapper;
 import com.github.seecret1.invoice_service.mapper.OperationMapper;
 import com.github.seecret1.invoice_service.repository.CardInvoiceRepository;

@@ -6,10 +6,7 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:secret}
 
-services:
-  api-key: ${INTERNAL_API_KEY:your-internal-api-key}
-
-internal:
+internal-api:
   header-name: X-Internal-Api-Key
 
 # Общие настройки Eureka
