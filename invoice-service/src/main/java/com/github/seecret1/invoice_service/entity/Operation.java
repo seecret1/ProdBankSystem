@@ -26,6 +26,12 @@ public class Operation {
     @Column(name = "id", nullable = false, updatable = false)
     private String id;
 
+    @Column(name = "transaction_id")
+    private String transactionId;
+
+    @Column(name = "invoice_id")
+    private String invoiceId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "operation_type", nullable = false, length = 50)
     private OperationType operationType;

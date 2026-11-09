@@ -36,7 +36,7 @@ class CardActionServiceImplTest {
 
     @Test void extensionIsQueuedAndDoesNotChangeExpiryBeforeApproval() {
         var previous = card.getDateExpiry();
-        var result = service.request("card", CardAction.EXTENDING, "owner", false, null);
+        var result = service.request("card", CardAction.EXTENDING, null);
         assertThat(result.getDateExpiry()).isEqualTo(previous.plusYears(2));
         assertThat(result.getStatus()).isEqualTo(CardActionStatus.PENDING);
         assertThat(card.getDateExpiry()).isEqualTo(previous);
@@ -46,25 +46,25 @@ class CardActionServiceImplTest {
     @Test void expiredCardCannotBeExtended() {
         card.setDateExpiry(LocalDate.now().minusYears(3));
         card.setStatus(CardStatus.EXPIRED);
-        assertThatThrownBy(() -> service.request("card", CardAction.EXTENDING, "owner", false, null))
+        assertThatThrownBy(() -> service.request("card", CardAction.EXTENDING, null))
                 .hasMessageContaining("409");
         verify(requests, never()).save(any());
     }
 
     @Test void cannotExtendMoreThanOneYearBeforeExpiry() {
         card.setDateExpiry(LocalDate.now().plusYears(1).plusDays(1));
-        assertThatThrownBy(() -> service.request("card", CardAction.EXTENDING, "owner", false, null))
+        assertThatThrownBy(() -> service.request("card", CardAction.EXTENDING, null))
                 .hasMessageContaining("409");
         verify(requests, never()).save(any());
     }
 
     @Test void repeatedHttpRequestReturnsSameOperation() {
         var id = UUID.randomUUID().toString();
-        var result = service.request("card", CardAction.EXTENDING, "owner", false, id);
+        var result = service.request("card", CardAction.EXTENDING, id);
         var capture = ArgumentCaptor.forClass(CardActionRequest.class);
         verify(requests).save(capture.capture());
         when(requests.findById(id)).thenReturn(Optional.of(capture.getValue()));
-        var repeated = service.request("card", CardAction.EXTENDING, "owner", false, id);
+        var repeated = service.request("card", CardAction.EXTENDING, id);
         assertThat(repeated.getTraceId()).isEqualTo(result.getTraceId());
         assertThat(repeated.getDateExpiry()).isEqualTo(result.getDateExpiry());
         verify(requests, times(1)).save(any());
@@ -72,7 +72,7 @@ class CardActionServiceImplTest {
 
     @ParameterizedTest @EnumSource(CardAction.class)
     void resultAppliesOnceAndDuplicateReturnsRecordedResult(CardAction action) {
-        var result = service.request("card", action, "owner", false, null);
+        var result = service.request("card", action, null);
         var capture = ArgumentCaptor.forClass(CardActionRequest.class);
         verify(requests).save(capture.capture());
         when(requests.findLockedById(result.getTraceId())).thenReturn(Optional.of(capture.getValue()));
@@ -91,7 +91,7 @@ class CardActionServiceImplTest {
     @MethodSource("cardTypesAndActions")
     void everyActionWorksForEveryCardType(CardType type, CardAction action) {
         card.setType(type);
-        var result = service.request("card", action, "owner", false, null);
+        var result = service.request("card", action, null);
         var capture = ArgumentCaptor.forClass(CardActionRequest.class);
         verify(requests).save(capture.capture());
         var stored = capture.getValue();
@@ -112,7 +112,7 @@ class CardActionServiceImplTest {
     }
 
     @Test void rejectionDoesNotChangeCard() {
-        var result = service.request("card", CardAction.EXTENDING, "owner", false, null);
+        var result = service.request("card", CardAction.EXTENDING, null);
         var capture = ArgumentCaptor.forClass(CardActionRequest.class);
         verify(requests).save(capture.capture());
         when(requests.findLockedById(result.getTraceId())).thenReturn(Optional.of(capture.getValue()));
@@ -123,10 +123,10 @@ class CardActionServiceImplTest {
     }
 
     @Test void differentOwnerAndConcurrentActionAreRejected() {
-        assertThatThrownBy(() -> service.request("card", CardAction.EXTENDING, "other", false, null))
+        assertThatThrownBy(() -> service.request("card", CardAction.EXTENDING, null))
                 .hasMessageContaining("403");
         when(requests.existsByCardIdAndStatus("card", CardActionStatus.PENDING)).thenReturn(true);
-        assertThatThrownBy(() -> service.request("card", CardAction.EXTENDING, "owner", false, null))
+        assertThatThrownBy(() -> service.request("card", CardAction.EXTENDING, null))
                 .hasMessageContaining("409");
         verify(requests, never()).save(any());
     }

@@ -1,7 +1,8 @@
 package com.github.seecret1.invoice_service.exception.handler;
 
 import com.github.seecret1.common.dto.ErrorResponse;
-import com.github.seecret1.invoice_service.exception.*;
+import com.github.seecret1.invoice_service.exception.non_retryable.*;
+import com.github.seecret1.invoice_service.exception.retryable.InvoiceException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;

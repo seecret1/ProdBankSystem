@@ -1,9 +1,12 @@
 package com.github.seecret1.cardservice.exception.handler;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.cardservice.exception.*;
 import com.github.seecret1.common.dto.ErrorResponse;
+import feign.FeignException;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +23,10 @@ import java.util.Map;
 
 @Slf4j
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class GlobalExceptionHandler {
+
+    private final ObjectMapper objectMapper;
 
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleMethodArgumentTypeMismatchException(
@@ -165,6 +171,15 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.FORBIDDEN, "Access denied: " + ex.getMessage());
     }
 
+    @ExceptionHandler(FeignException.Forbidden.class)
+    public ResponseEntity<ErrorResponse> handleFeignForbidden(
+            FeignException.Forbidden ex
+    ) {
+        String message = extractUpstreamMessage(ex);
+        log.warn("Upstream service denied the operation: {}", message);
+        return buildResponse(HttpStatus.FORBIDDEN, message);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleException(
             Exception ex
@@ -186,5 +201,17 @@ public class GlobalExceptionHandler {
                         .timestamp(LocalDateTime.now())
                         .build()
                 );
+    }
+
+    private String extractUpstreamMessage(FeignException ex) {
+        try {
+            ErrorResponse response = objectMapper.readValue(ex.contentUTF8(), ErrorResponse.class);
+            if (response.getMessage() != null && !response.getMessage().isBlank()) {
+                return response.getMessage();
+            }
+        } catch (Exception parseException) {
+            log.debug("Could not parse upstream error response", parseException);
+        }
+        return "Operation is forbidden";
     }
 }

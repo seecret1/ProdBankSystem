@@ -21,7 +21,7 @@ public interface UserService {
 
     UserResponse findByUsername(String username);
 
-    UserResponse findById(String criterial, String apiKey);
+    UserResponse findActiveById(String id);
 
     UserResponse create(CreateUserRequest request);
 

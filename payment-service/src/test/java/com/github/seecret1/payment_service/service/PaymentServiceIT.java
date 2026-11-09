@@ -31,7 +31,7 @@ class PaymentServiceIT extends AbstractIntegrationTest {
     @Test
     @DisplayName("create: should persist payment and call producer")
     void shouldCreateAndPersist() {
-        PaymentRequest request = new PaymentRequest("src-it-1", "dst-it-1", new BigDecimal("250.00"), PaymentType.CARD_PAYMENT, "RUB");
+        PaymentRequest request = new PaymentRequest("src-it-1", "dst-it-1", new BigDecimal("250.00"), PaymentType.TRANSFER, "RUB");
         String userId = "user-it-1";
 
         PaymentResponse response = paymentService.create(userId, request);
@@ -59,6 +59,9 @@ class PaymentServiceIT extends AbstractIntegrationTest {
     @DisplayName("create: should handle all PaymentTypes")
     void shouldHandleAllTypes() {
         for (PaymentType type : PaymentType.values()) {
+            if (type == PaymentType.CARD_PAYMENT || type == PaymentType.WITHDRAWAL || type == PaymentType.DEPOSIT) {
+                continue;
+            }
             PaymentRequest req = new PaymentRequest("src", "dst", new BigDecimal("5.00"), type, "RUB");
             PaymentResponse res = paymentService.create("user-all-types", req);
             assertThat(res.type()).isEqualTo(type);

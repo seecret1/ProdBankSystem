@@ -1,6 +1,6 @@
 package com.github.seecret1.order_service.feign;
 
-import com.github.seecret1.order_service.config.feign.FeignConfig;
+import com.github.seecret1.order_service.config.feign.OfficeServiceFeignConfig;
 import com.github.seecret1.order_service.dto.office.OfficeMainResponse;
 import com.github.seecret1.order_service.dto.office.OfficeResponse;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -11,7 +11,7 @@ import java.util.List;
 
 @FeignClient(
         name = "office-service",
-        configuration = FeignConfig.class
+        configuration = OfficeServiceFeignConfig.class
 )
 public interface OfficeServiceFeignClient {
 

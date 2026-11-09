@@ -14,6 +14,18 @@ public record PaymentRequest(
 
         PaymentType type,
 
-        String currency
+        String currency,
 
-) { }
+        String cardAuthorizationToken
+
+) {
+    public PaymentRequest(
+            String sourceInvoiceId,
+            String destinationInvoiceId,
+            BigDecimal amount,
+            PaymentType type,
+            String currency
+    ) {
+        this(sourceInvoiceId, destinationInvoiceId, amount, type, currency, null);
+    }
+}

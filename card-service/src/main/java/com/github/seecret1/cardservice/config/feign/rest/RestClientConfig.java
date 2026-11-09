@@ -12,7 +12,7 @@ public class RestClientConfig {
     @Bean
     public RestClient userServiceRestClient(UserServiceClientProperties properties) {
         return RestClient.builder()
-                .defaultHeader(properties.getXInternalKey(), properties.getApiKey())
+                .defaultHeader(properties.getHeaderName(), properties.getApiKey())
                 .build();
     }
 }

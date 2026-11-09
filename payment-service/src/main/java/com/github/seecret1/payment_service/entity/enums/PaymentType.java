@@ -2,18 +2,22 @@ package com.github.seecret1.payment_service.entity.enums;
 
 public enum PaymentType {
 
-    CARD_PAYMENT,
+    CARD_PAYMENT, /// оплата картой в магазине
 
-    TRANSFER,
+    WITHDRAWAL, /// снятие наличных
 
-    CREDIT_PAYMENT,
+    TRANSFER, /// перевод между счетами
 
-    REFUND,
+    CREDIT_PAYMENT, /// погашение кредита
+
+    REFUND, /// возврат денег
 
     /// В данной версии нет реализации под эти типы оплаты
-    CREDIT_INTEREST,
+    CREDIT_INTEREST, /// начисление процентов по кредиту
 
-    DEPOSIT,
+    DEPOSIT, /// внесение денег на карту или счёт
 
-    DEPOSIT_INTEREST
+    COMMISSION, /// банковская комиссия
+
+    DEPOSIT_INTEREST /// начисление процентов по вкладу или накопительному счёту
 }

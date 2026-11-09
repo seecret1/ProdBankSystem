@@ -48,5 +48,5 @@ CREATE TABLE transaction_bank_history.transactions_outbox_history
    retry_count INT DEFAULT 0,
    error_message VARCHAR,
 
-    CONSTRAINT fk_transactions_outbox_history_rev FOREIGN KEY (rev) REFERENCES transaction_bank_history.revinfo (rev)
+   CONSTRAINT fk_transactions_outbox_history_rev FOREIGN KEY (rev) REFERENCES transaction_bank_history.revinfo (rev)
 );

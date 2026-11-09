@@ -1,6 +1,8 @@
 package com.github.seecret1.invoice_service.service.payment.operation;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
+import com.github.seecret1.invoice_service.dto.transaction.TransactionDto;
 import com.github.seecret1.invoice_service.entity.Invoice;
 import com.github.seecret1.invoice_service.entity.Operation;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
@@ -29,6 +31,8 @@ public class InvoicePaymentService {
 
     private final InvoiceOperationRegistry invoiceOperationRegistry;
 
+    private final ObjectMapper objectMapper;
+
     @Transactional
     public TransactionMessage process(
             TransactionMessage message,
@@ -51,6 +55,12 @@ public class InvoicePaymentService {
 
         var sourceInvoiceId = message.getSourceInvoiceId();
         var destinationInvoiceId = message.getDestinationInvoiceId();
+        var transaction = message.getData() == null
+                ? null
+                : objectMapper.convertValue(message.getData(), TransactionDto.class);
+        var transactionId = transaction != null && transaction.id() != null
+                ? transaction.id()
+                : message.getTraceId();
         var invoices = findInvoicesForUpdate(sourceInvoiceId, destinationInvoiceId);
         var sourceInvoice = sourceInvoiceId.equals(invoices.get(0).getId())
                 ? invoices.get(0)
@@ -59,7 +69,7 @@ public class InvoicePaymentService {
                 ? invoices.get(0)
                 : invoices.get(1);
 
-        validateInvoices(sourceInvoice, destinationInvoice, message);
+        validateInvoices(sourceInvoice, destinationInvoice, message, operationType);
 
         var sourceOperation = invoiceOperationRegistry.getOperation(sourceInvoice);
         var destinationOperation = invoiceOperationRegistry.getOperation(destinationInvoice);
@@ -76,7 +86,9 @@ public class InvoicePaymentService {
                 debitPlan.total(),
                 debitPlan.commission(),
                 debitPlan.percent(),
-                OperationDirection.EXPENSE
+                OperationDirection.EXPENSE,
+                transactionId,
+                sourceInvoiceId
         );
         var destinationInvoiceOperation = createOperation(
                 operationType,
@@ -84,7 +96,9 @@ public class InvoicePaymentService {
                 debitPlan.amount(),
                 BigDecimal.ZERO,
                 BigDecimal.ZERO,
-                OperationDirection.INCOME
+                OperationDirection.INCOME,
+                transactionId,
+                destinationInvoiceId
         );
 
         sourceOperation.debit(sourceInvoice, debitPlan, operationType);
@@ -143,12 +157,16 @@ public class InvoicePaymentService {
     private void validateInvoices(
             Invoice sourceInvoice,
             Invoice destinationInvoice,
-            TransactionMessage message
+            TransactionMessage message,
+            OperationType operationType
     ) {
+        Invoice ownedInvoice = operationType == OperationType.DEPOSIT
+                ? destinationInvoice
+                : sourceInvoice;
         if (message.getUserId() == null ||
-                !message.getUserId().equals(sourceInvoice.getUserId())) {
+                !message.getUserId().equals(ownedInvoice.getUserId())) {
             throw new IllegalArgumentException(
-                    "Source invoice does not belong to payment owner"
+                    "Card invoice does not belong to payment owner"
             );
         }
 
@@ -175,7 +193,9 @@ public class InvoicePaymentService {
             BigDecimal fullAmount,
             BigDecimal commissionAmount,
             BigDecimal commissionPercent,
-            OperationDirection direction
+            OperationDirection direction,
+            String transactionId,
+            String invoiceId
     ) {
         return Operation.builder()
                 .operationType(operationType)
@@ -184,6 +204,8 @@ public class InvoicePaymentService {
                 .fullAmount(fullAmount)
                 .commissionAmount(commissionAmount)
                 .commissionPercent(commissionPercent)
+                .transactionId(transactionId)
+                .invoiceId(invoiceId)
                 .build();
     }
 

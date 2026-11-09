@@ -18,11 +18,11 @@ public class DetermineTransactionType {
         }
 
         return switch (paymentType) {
-            case CARD_PAYMENT -> TransactionType.DEBIT;
+            case CARD_PAYMENT, WITHDRAWAL -> TransactionType.DEBIT;
 
             case TRANSFER, CREDIT_PAYMENT, DEPOSIT, REFUND -> TransactionType.CREDIT;
 
-            case CREDIT_INTEREST, DEPOSIT_INTEREST -> TransactionType.FEE;
+            case CREDIT_INTEREST, DEPOSIT_INTEREST, COMMISSION -> TransactionType.FEE;
         };
     }
 }

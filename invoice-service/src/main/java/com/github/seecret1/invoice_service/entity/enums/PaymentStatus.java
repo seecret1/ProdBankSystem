@@ -4,6 +4,10 @@ public enum PaymentStatus {
 
     CREATED,
 
+    AWAITING_CONFIRMATION,
+
+    CONFIRMED,
+
     REJECTED,
 
     PROCESSING,
