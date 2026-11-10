@@ -1,3 +1,7 @@
+val versions = mapOf(
+	"commonVersion" to "1.0.0-SNAPSHOT"
+)
+
 plugins {
 	java
 	id("org.springframework.boot") version "3.5.8"
@@ -33,7 +37,7 @@ dependencyManagement {
 }
 
 dependencies {
-	implementation("com.github.seecret1:kafka-common:1.0.0-SNAPSHOT")
+	implementation("com.github.seecret1:kafka-common:${versions["commonVersion"]}")
 	implementation("org.springframework.boot:spring-boot-starter")
 	implementation("org.springframework.boot:spring-boot-starter-jdbc")
 
