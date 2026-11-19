@@ -45,6 +45,7 @@ class CardInvoiceServiceImplTest {
     @Mock private CardInvoiceMapper cardInvoiceMapper;
     @Mock private OperationMapper operationMapper;
     @Mock private InvoiceEntityService invoiceEntityService;
+    @Mock private RecipientInvoiceEventService recipientInvoiceEventService;
 
     @InjectMocks private CardInvoiceServiceImpl service;
 
@@ -56,7 +57,7 @@ class CardInvoiceServiceImplTest {
     void setUp() {
         ReflectionTestUtils.setField(service, "internalApiKey", "test-key");
         invoice = CardInvoice.builder().id("inv-1").cardId("card-1").invoiceNumber("INV-1").userId("user-1").currency("RUB").status(InvoiceStatus.ACTIVE).balance(new BigDecimal("1000.00")).spendingLimit(new BigDecimal("200000")).freeLimit(new BigDecimal("100000")).deleted(false).build();
-        response = new CardInvoiceResponse("inv-1", "card-1", InvoiceType.DEBIT, "INV-1", "RUB", InvoiceStatus.ACTIVE, new BigDecimal("1000.00"), false, null, null, null, null, new BigDecimal("200000"), new BigDecimal("100000"));
+        response = new CardInvoiceResponse("inv-1", "card-1", InvoiceType.DEBIT, "INV-1", "RUB", InvoiceStatus.ACTIVE, new BigDecimal("1000.00"), false, false, null, null, null, null, new BigDecimal("200000"), new BigDecimal("100000"));
         createRequest = new CardInvoiceCreateRequest("card-1", InvoiceType.DEBIT, "user-1", "INV-1", "RUB", new BigDecimal("1000.00"), new BigDecimal("200000"), new BigDecimal("100000"));
     }
 

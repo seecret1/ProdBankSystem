@@ -54,6 +54,9 @@ springdoc:
     enabled: false
 
 app:
+  recipient:
+    phone-hmac-secret: test-recipient-phone-hmac-secret-123456789
+    card-hmac-secret: test-recipient-card-hmac-secret-1234567890
   kafka:
     bootstrap-servers: localhost:9092
     topic: payment-test
@@ -64,6 +67,10 @@ app:
     retry-group-id: payment-retry-group-id-test
     dlt-topic: payment.DLT.test
     dlt-group-id: payment-group-id.dlt.test
+    recipient-users-topic: recipient-users-test
+    recipient-invoices-topic: recipient-invoices-test
+    recipient-cards-topic: recipient-cards-test
+    recipient-directory-group-id: payment-recipient-directory-test
     max-pull-records: 10
     partitions: 1
     replicas: 1
