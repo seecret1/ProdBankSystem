@@ -20,7 +20,8 @@ class CardPaginationCacheTest {
     void cachesEachUserPageAndSizeSeparately() {
         var repository = mock(CardRepository.class);
         when(repository.findAllByUserId(anyString(), any())).thenReturn(Page.empty());
-        var target = new CardServiceImpl(null, null, repository, mock(CardMapper.class), null, null);
+        var target = new CardServiceImpl(
+                null, null, repository, mock(CardMapper.class), null, null, null);
         var interceptor = new CacheInterceptor();
         interceptor.setCacheManager(new ConcurrentMapCacheManager());
         interceptor.setCacheOperationSources(new AnnotationCacheOperationSource());

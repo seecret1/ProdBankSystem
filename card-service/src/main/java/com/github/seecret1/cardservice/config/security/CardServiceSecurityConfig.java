@@ -48,7 +48,10 @@ public class CardServiceSecurityConfig {
                                 "/swagger-resources/**", "/webjars/**"
                         ).permitAll()
                         .requestMatchers("/actuator/**").permitAll()
-                        .requestMatchers("/api/v1/internal/cards/authorizations/consume").permitAll()
+                        .requestMatchers(
+                                "/api/v1/internal/cards/authorizations/consume",
+                                "/api/v1/internal/cards/recipients/resolve"
+                        ).permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(
