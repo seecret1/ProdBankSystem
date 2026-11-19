@@ -1,5 +1,6 @@
 package com.github.seecet1.outbox_service.repository;
 
+import com.github.seecet1.outbox_service.dto.OutboxRetry;
 import com.github.seecet1.outbox_service.entity.PaymentOutbox;
 import com.github.seecet1.outbox_service.entity.enums.PaymentStatus;
 import com.github.seecet1.outbox_service.entity.enums.PaymentType;
@@ -12,7 +13,7 @@ import java.time.Instant;
 import java.util.List;
 
 @Repository
-public class PaymentOutboxRepository extends AbstractOutboxJdbcRepository<PaymentOutbox> {
+public class PaymentOutboxRepository extends AbstractOutboxJdbcRepository<PaymentOutbox> implements OutboxDeliveryRepository<PaymentOutbox> {
 
     public PaymentOutboxRepository(@Qualifier("paymentJdbcTemplate") JdbcTemplate jdbcTemplate) {
         super(jdbcTemplate);
@@ -53,22 +54,36 @@ public class PaymentOutboxRepository extends AbstractOutboxJdbcRepository<Paymen
         );
     }
 
-    public void markProcessed(String id, Instant processedAt) {
-        jdbcTemplate.update("""
+    @Override
+    public void markProcessedBatch(List<PaymentOutbox> events, Instant processedAt) {
+        if (events.isEmpty()) {
+            return;
+        }
+        jdbcTemplate.batchUpdate("""
                 UPDATE payment_bank.payments_outbox
                 SET processed_at = ?, publishing_at = NULL
                 WHERE id = ?
-                """, Timestamp.from(processedAt), id);
+                """, events, events.size(), (statement, event) -> {
+            statement.setTimestamp(1, Timestamp.from(processedAt));
+            statement.setString(2, event.getId());
+        });
     }
 
-    public void releaseForRetry(String id, String errorMessage) {
-        jdbcTemplate.update("""
+    @Override
+    public void releaseForRetryBatch(List<OutboxRetry> retries) {
+        if (retries.isEmpty()) {
+            return;
+        }
+        jdbcTemplate.batchUpdate("""
                 UPDATE payment_bank.payments_outbox
                 SET retry_count = COALESCE(retry_count, 0) + 1,
                     error_message = ?,
                     publishing_at = NULL
                 WHERE id = ?
-                """, errorMessage, id);
+                """, retries, retries.size(), (statement, retry) -> {
+            statement.setString(1, retry.errorMessage());
+            statement.setString(2, retry.outboxId());
+        });
     }
 
     @Override
