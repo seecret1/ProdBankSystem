@@ -54,6 +54,9 @@ export default function BankCardView({ card, showDetailsLink = true, showFullNum
   const invoice = currentAccountResult?.invoice
   const accountStatusFailed = currentAccountResult?.failed ?? false
   const balance = fetchAccountStatus ? invoice?.balance : card.balance
+  const availableAmount = fetchAccountStatus ? invoice?.availableAmount : card.availableAmount
+  const usedAmount = fetchAccountStatus ? invoice?.usedAmount : card.usedAmount
+  const displayedAmount = card.type === 'CREDIT' ? availableAmount : balance
   const currency = fetchAccountStatus ? invoice?.currency : card.currency
   const displayedNumber = showFullNumber ? formatNumber(card.number) : maskNumber(card.number)
   const resolvedAccountStatus = card.invoiceId
@@ -97,14 +100,17 @@ export default function BankCardView({ card, showDetailsLink = true, showFullNum
         <div className="text-end">
           <div className="small opacity-75">{expiry(card.dateExpiry)}</div>
           <div className="bank-card-balance" aria-live="polite">
-              <div className="small opacity-75">Баланс</div>
+              <div className="small opacity-75">{card.type === 'CREDIT' ? 'Доступно' : 'Баланс'}</div>
               <div className="fw-bold">{!card.invoiceId
                 ? 'Счёт не создан'
                 : accountStatusFailed
                   ? 'Недоступен'
-                  : balance !== undefined && currency
-                    ? formatMoney(balance, currency)
+                  : displayedAmount !== undefined && currency
+                    ? formatMoney(displayedAmount, currency)
                     : 'Загрузка…'}</div>
+              {card.type === 'CREDIT' && usedAmount !== undefined && currency && (
+                <div className="small opacity-75">Использовано: {formatMoney(usedAmount, currency)}</div>
+              )}
           </div>
         </div>
       </div>

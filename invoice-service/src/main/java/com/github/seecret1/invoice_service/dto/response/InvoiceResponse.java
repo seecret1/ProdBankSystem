@@ -25,6 +25,12 @@ public record InvoiceResponse(
 
         BigDecimal availableAmount,
 
+        BigDecimal creditLimit,
+
+        BigDecimal availableCredit,
+
+        BigDecimal usedAmount,
+
         BigDecimal spendingLimit,
 
         BigDecimal freeLimit
@@ -40,6 +46,6 @@ public record InvoiceResponse(
             Boolean deleted
     ) {
         this(id, cardId, productType, invoiceNumber, currency, status, balance, deleted,
-                balance, null, null);
+                balance, null, null, null, null, null);
     }
 }

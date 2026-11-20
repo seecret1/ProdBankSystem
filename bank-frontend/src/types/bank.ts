@@ -46,6 +46,10 @@ export interface BankCard {
   status: CardStatus
   userId?: string
   balance?: number
+  availableAmount?: number
+  creditLimit?: number
+  availableCredit?: number
+  usedAmount?: number
   currency?: string
   holder?: string
 }
