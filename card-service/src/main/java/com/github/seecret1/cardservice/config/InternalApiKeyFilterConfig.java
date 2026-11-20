@@ -17,7 +17,10 @@ public class InternalApiKeyFilterConfig {
     ) {
         var registration = new FilterRegistrationBean<InternalApiKeyFilter>();
         registration.setFilter(new InternalApiKeyFilter(properties));
-        registration.addUrlPatterns("/api/v1/internal/cards/authorizations/consume");
+        registration.addUrlPatterns(
+                "/api/v1/internal/cards/authorizations/consume",
+                "/api/v1/internal/cards/recipients/resolve"
+        );
         return registration;
     }
 }

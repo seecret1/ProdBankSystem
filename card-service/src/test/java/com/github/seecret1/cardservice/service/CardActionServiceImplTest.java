@@ -3,9 +3,9 @@ package com.github.seecret1.cardservice.service;
 import com.github.seecret1.cardservice.config.custom.DateExpiryProperties;
 import com.github.seecret1.cardservice.entity.*;
 import com.github.seecret1.cardservice.entity.enums.*;
+import com.github.seecret1.cardservice.mapper.CardActionMapper;
 import com.github.seecret1.cardservice.repository.*;
 import com.github.seecret1.cardservice.service.impl.CardActionServiceImpl;
-import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -18,12 +18,14 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@RequiredArgsConstructor
 class CardActionServiceImplTest {
     private final CardRepository cards = mock(CardRepository.class);
     private final CardActionRequestRepository requests = mock(CardActionRequestRepository.class);
     private final DateExpiryProperties properties = mock(DateExpiryProperties.class);
-    private final CardActionService service;
+    private final RecipientCardEventService recipientCardEventService =
+            mock(RecipientCardEventService.class);
+    private final CardActionService service = new CardActionServiceImpl(
+            new CardActionMapper(), cards, requests, properties, recipientCardEventService);
     private Card card;
 
     @BeforeEach void setup() {
@@ -31,6 +33,7 @@ class CardActionServiceImplTest {
                 .status(CardStatus.ACTIVE).dateExpiry(LocalDate.now().plusYears(1)).deleted(false).build();
         when(cards.findByIdUseLock("card")).thenReturn(Optional.of(card));
         when(requests.save(any())).thenAnswer(c -> c.getArgument(0));
+        when(properties.getLimitMinAfterYears()).thenReturn(1);
         for (CardType type : CardType.values()) when(properties.getExtendLimit(type)).thenReturn(2);
     }
 

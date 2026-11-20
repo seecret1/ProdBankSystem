@@ -11,9 +11,11 @@ import com.github.seecret1.userservice.exception.*;
 import com.github.seecret1.userservice.mapper.UserMapper;
 import com.github.seecret1.userservice.model.UserFilterModel;
 import com.github.seecret1.userservice.repository.UserRepository;
+import com.github.seecret1.userservice.repository.IndividualRepository;
 import com.github.seecret1.userservice.repository.specification.UserSpecification;
 import com.github.seecret1.userservice.service.InternalUserService;
 import com.github.seecret1.userservice.service.UserService;
+import com.github.seecret1.userservice.service.RecipientUserEventService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -38,6 +40,10 @@ public class UserServiceImpl implements UserService, InternalUserService {
     private final UserMapper userMapper;
 
     private final PasswordEncoder passwordEncoder;
+
+    private final IndividualRepository individualRepository;
+
+    private final RecipientUserEventService recipientUserEventService;
 
     @Override
     @Cacheable(value = "${app.cache.cache-names.userAll}", key = "#pageModel.toString()")
@@ -197,6 +203,8 @@ public class UserServiceImpl implements UserService, InternalUserService {
         existingUser.setRole(request.role());
 
         User savedUser = userRepository.save(existingUser);
+        individualRepository.findByUserIdAndDeletedFalse(id)
+                .ifPresent(individual -> recipientUserEventService.enqueue(savedUser, individual.getPhoneNumber()));
 
         log.debug("Success full update user: {}", savedUser);
         return userMapper.toResponse(savedUser);
@@ -256,6 +264,8 @@ public class UserServiceImpl implements UserService, InternalUserService {
 
         user.softDelete(deletedBy);
         userRepository.save(user);
+        individualRepository.findByUserIdAndDeletedFalse(id)
+                .ifPresent(individual -> recipientUserEventService.enqueue(user, individual.getPhoneNumber()));
     }
 
     @Override

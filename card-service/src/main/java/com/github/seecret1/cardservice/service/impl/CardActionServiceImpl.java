@@ -13,6 +13,7 @@ import com.github.seecret1.cardservice.exception.LimitException;
 import com.github.seecret1.cardservice.mapper.CardActionMapper;
 import com.github.seecret1.cardservice.repository.*;
 import com.github.seecret1.cardservice.service.CardActionService;
+import com.github.seecret1.cardservice.service.RecipientCardEventService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,8 @@ public class CardActionServiceImpl implements CardActionService {
     private final CardActionRequestRepository cardActionRepository;
 
     private final DateExpiryProperties expiryProperties;
+
+    private final RecipientCardEventService recipientCardEventService;
 
     @Transactional
     public OrderUpdateCardDto request(String cardId, CardAction action, String requestId) {
@@ -134,6 +137,7 @@ public class CardActionServiceImpl implements CardActionService {
                 card.setDateExpiry(request.getDateExpiry());
                 card.setStatus(CardStatus.EXTENDED);
                 cardRepository.save(card);
+                recipientCardEventService.enqueue(card);
             }
         }
         request.setStatus(result.getStatus());

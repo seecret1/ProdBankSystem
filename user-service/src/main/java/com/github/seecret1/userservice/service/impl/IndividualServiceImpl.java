@@ -15,6 +15,7 @@ import com.github.seecret1.userservice.repository.IndividualRepository;
 import com.github.seecret1.userservice.repository.UserRepository;
 import com.github.seecret1.userservice.service.IndividualService;
 import com.github.seecret1.userservice.service.InternalUserService;
+import com.github.seecret1.userservice.service.RecipientUserEventService;
 import com.github.seecret1.userservice.utils.AuthUtil;
 import com.github.seecret1.userservice.utils.EncryptionUtils;
 import com.github.seecret1.userservice.utils.PassportMaskUtils;
@@ -44,6 +45,8 @@ public class IndividualServiceImpl implements IndividualService {
     private final InternalUserService internalUserService;
 
     private final EncryptionUtils encryptionUtils;
+
+    private final RecipientUserEventService recipientUserEventService;
 
     @Override
     @Cacheable(value = "${app.cache.cache-names.individualAll}", key = "#pageModel.toString()")
@@ -129,6 +132,7 @@ public class IndividualServiceImpl implements IndividualService {
         user.setStatus(UserStatus.ACTIVE);
 
         individualRepository.save(individual);
+        recipientUserEventService.enqueue(user, individual.getPhoneNumber());
 
         loggingIndividualInfo(request);
 
@@ -182,7 +186,9 @@ public class IndividualServiceImpl implements IndividualService {
     @Transactional
     public void softDelete(String id) {
         log.info("IN - softDelete: individual by id=[{}]", id);
+        var individual = individualRepository.findById(id);
         individualRepository.softDelete(id);
+        individual.ifPresent(value -> recipientUserEventService.enqueue(value.getUser(), null));
     }
 
     @Override
@@ -198,6 +204,7 @@ public class IndividualServiceImpl implements IndividualService {
     public void hardDelete(String id) {
         var individual = findIndividual(id);
         log.info("IN - hardDelete: individual by id=[{}]", id);
+        recipientUserEventService.enqueue(individual.getUser(), null);
         individualRepository.delete(individual);
     }
 
@@ -227,6 +234,7 @@ public class IndividualServiceImpl implements IndividualService {
 
         individualMapper.update(individual, request);
         individualRepository.save(individual);
+        recipientUserEventService.enqueue(user, individual.getPhoneNumber());
         return individualMapper.toResponseDto(individual);
     }
 

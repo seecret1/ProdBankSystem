@@ -11,6 +11,7 @@ import com.github.seecret1.invoice_service.mapper.InvoiceMapper;
 import com.github.seecret1.invoice_service.repository.InvoiceActionRepository;
 import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.service.InvoiceStatusService;
+import com.github.seecret1.invoice_service.service.RecipientInvoiceEventService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -29,6 +30,7 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
     private final InvoiceMapper mapper;
     private final InvoiceActionMapper invoiceActionMapper;
     private final InvoiceActionRepository actionRepository;
+    private final RecipientInvoiceEventService recipientInvoiceEventService;
 
     @Override
     @Transactional
@@ -49,6 +51,7 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
             InvoiceStatus previousStatus = invoice.getStatus();
             actionRepository.save(invoiceActionMapper.toAction(id, invoice.getUserId(), status.name(), previousStatus));
             invoice.setStatus(status);
+            publishRecipientStateIfPrimary(invoice);
             logAfterCommit(id, type, previousStatus, status, status.name());
         } else {
             log.info("Invoice restriction is already applied: invoiceId={}, status={}", id, status);
@@ -83,6 +86,7 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
         InvoiceStatus previousStatus = invoice.getStatus();
         actionRepository.save(invoiceActionMapper.toAction(id, invoice.getUserId(), action, previousStatus));
         invoice.setStatus(InvoiceStatus.ACTIVE);
+        publishRecipientStateIfPrimary(invoice);
         logAfterCommit(id, type, previousStatus, InvoiceStatus.ACTIVE, action);
         return toResponse(invoice);
     }
@@ -104,6 +108,12 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
         return invoice instanceof CardInvoice card
                 ? mapper.toInvoiceResponse(card)
                 : mapper.toInvoiceResponse((CreditInvoice) invoice);
+    }
+
+    private void publishRecipientStateIfPrimary(Invoice invoice) {
+        if (invoice instanceof CardInvoice cardInvoice && cardInvoice.isPrimaryAccount()) {
+            recipientInvoiceEventService.enqueue(cardInvoice, cardInvoice.getStatus() == InvoiceStatus.ACTIVE);
+        }
     }
 
     private void logAfterCommit(

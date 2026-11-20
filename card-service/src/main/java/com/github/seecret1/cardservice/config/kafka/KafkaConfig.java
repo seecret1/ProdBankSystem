@@ -6,6 +6,8 @@ import com.github.seecret1.cardservice.config.kafka.properties.RetryProperties;
 import com.github.seecret1.cardservice.dto.order.message.OrderCardDto;
 import com.github.seecret1.cardservice.dto.order.message.BaseMessage;
 import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
+import com.github.seecret1.kafka_common.KafkaProducerSettings;
+import com.github.seecret1.kafka_common.KafkaTopicFactory;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -19,7 +21,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
-import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.*;
 import org.springframework.kafka.core.KafkaAdmin.NewTopics;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
@@ -49,6 +50,10 @@ public class KafkaConfig {
 
     private final ObjectMapper objectMapper;
 
+    private final KafkaTopicFactory kafkaTopicFactory;
+
+    private final KafkaProducerSettings kafkaProducerSettings;
+
     @Bean
     public KafkaTemplate<String, OrderUpdateCardDto> cardActionKafkaTemplate() {
         return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(getBaseProducerConfig(),
@@ -71,35 +76,27 @@ public class KafkaConfig {
     public NewTopics cardActionTopics(
             @Value("${app.kafka.orders-update-card:orders-update-card}") String requests,
             @Value("${app.kafka.card-action-results:card-action-results}") String results,
-            @Value("${app.kafka.card-action-completed:card-action-completed}") String completed) {
+            @Value("${app.kafka.card-action-completed:card-action-completed}") String completed
+    ) {
         return new NewTopics(
-                TopicBuilder.name(requests).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build(),
-                TopicBuilder.name(results).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build(),
-                TopicBuilder.name(completed).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build());
+                kafkaTopicFactory.regular(requests, kafkaProperties.getPartitions(), kafkaProperties.getReplicas()),
+                kafkaTopicFactory.regular(results, kafkaProperties.getPartitions(), kafkaProperties.getReplicas()),
+                kafkaTopicFactory.regular(completed, kafkaProperties.getPartitions(), kafkaProperties.getReplicas()));
     }
 
     @Bean
     public NewTopic cardsTopic() {
-        return TopicBuilder.name(kafkaProperties.getOrderResponsesTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getOrderResponsesTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic retryCardsTopic() {
-        return TopicBuilder.name(kafkaProperties.getRetryTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.retry(kafkaProperties.getRetryTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic cardsDltTopic() {
-        return TopicBuilder.name(kafkaProperties.getDltTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.dlt(kafkaProperties.getDltTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
@@ -252,6 +249,8 @@ public class KafkaConfig {
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getBootstrapServers());
         config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
+
+        kafkaProducerSettings.applyTo(config);
 
         config.putAll(kafkaSslConfig.getSslConfigs());
 

@@ -1,0 +1,31 @@
+{
+  "name": "card-service: consume card authorization",
+  "priority": 10,
+  "request": {
+    "method": "POST",
+    "urlPath": "/api/v1/internal/cards/authorizations/consume",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "matches": ".+"
+      },
+      "Content-Type": {
+        "contains": "application/json"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": "$.token"
+      },
+      {
+        "matchesJsonPath": "$.userId"
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "consume-card-authorization.json"
+  }
+}

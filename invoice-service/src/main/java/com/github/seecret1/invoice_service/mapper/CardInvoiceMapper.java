@@ -27,6 +27,7 @@ public class CardInvoiceMapper {
                 entity.getCurrency(),
                 entity.getStatus(),
                 entity.getBalance(),
+                entity.isPrimaryAccount(),
                 entity.getDeleted(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt(),

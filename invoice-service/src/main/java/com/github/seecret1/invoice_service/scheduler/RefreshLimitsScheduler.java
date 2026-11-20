@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class RefreshSpendingLimitScheduler {
+public class RefreshLimitsScheduler {
 
     private final SchedulerService cardSchedulerService;
 

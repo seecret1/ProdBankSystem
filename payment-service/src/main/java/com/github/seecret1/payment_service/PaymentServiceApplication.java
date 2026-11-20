@@ -14,7 +14,9 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 })
 @SpringBootApplication
 @EnableConfigurationProperties
-@EnableFeignClients(basePackageClasses = CardSecurityClient.class)
+@EnableFeignClients(basePackageClasses = {
+		CardSecurityClient.class
+})
 public class PaymentServiceApplication {
 
 	public static void main(String[] args) {

@@ -9,6 +9,18 @@ spring:
 internal-api:
   header-name: X-Internal-Api-Key
 
+# Shared defaults consumed by the kafka-common library.
+bank:
+  kafka:
+    retention:
+      regular: ${KAFKA_REGULAR_RETENTION:3d}
+      retry: ${KAFKA_RETRY_RETENTION:7d}
+      dlt: ${KAFKA_DLT_RETENTION:30d}
+    producer:
+      compression-type: ${KAFKA_COMPRESSION_TYPE:zstd}
+      batch-size: ${KAFKA_BATCH_SIZE:512KB}
+      linger: ${KAFKA_LINGER:10ms}
+
 # Общие настройки Eureka
 eureka:
   client:

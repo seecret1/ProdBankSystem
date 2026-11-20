@@ -37,6 +37,7 @@ dependencyManagement {
 dependencies {
 	implementation("com.github.seecret1:common:${versions["commonVersion"]}@jar")
 	implementation("com.github.seecret1:jwt-common:${versions["commonVersion"]}")
+	implementation("com.github.seecret1:kafka-common:${versions["commonVersion"]}")
 
 	implementation("io.micrometer:micrometer-registry-prometheus")
 
@@ -100,7 +101,7 @@ tasks.withType<Test> {
 file(".env").takeIf { it.exists() }?.readLines()?.forEach {
 	val (k, v) = it.split("=", limit = 2)
 	System.setProperty(k.trim(), v.trim())
-	logger.lifecycle("${k.trim()}=${v.trim()}")
+	logger.lifecycle("Loaded env property: ${k.trim()}")
 }
 
 val nexusUrl = System.getenv("NEXUS_URL") ?: System.getProperty("NEXUS_URL")
