@@ -139,6 +139,27 @@ export interface PaymentRequest {
   cardAuthorizationToken?: string
 }
 
+export interface InvoiceTransferRequest {
+  sourceInvoiceId: string
+  destinationInvoiceId: string
+  amount: number
+  currency: string
+}
+
+export interface CardTransferRequest {
+  sourceInvoiceId: string
+  destinationCardNumber: string
+  amount: number
+  currency: string
+}
+
+export interface PhoneTransferRequest {
+  sourceInvoiceId: string
+  destinationPhone: string
+  amount: number
+  currency: string
+}
+
 export interface PaymentResponse extends PaymentRequest {
   id: string
   status: PaymentStatus

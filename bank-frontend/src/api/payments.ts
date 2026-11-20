@@ -1,8 +1,30 @@
-import type { PaymentRequest, PaymentResponse, PaymentSecuritySettings } from '../types/bank'
+import type {
+  CardTransferRequest,
+  InvoiceTransferRequest,
+  PaymentRequest,
+  PaymentResponse,
+  PaymentSecuritySettings,
+  PhoneTransferRequest,
+} from '../types/bank'
 import { api } from './client'
 
 export async function createPayment(payload: PaymentRequest): Promise<PaymentResponse> {
   const { data } = await api.post<PaymentResponse>('/public/payments', payload)
+  return data
+}
+
+export async function createInvoiceTransfer(payload: InvoiceTransferRequest): Promise<PaymentResponse> {
+  const { data } = await api.post<PaymentResponse>('/public/payments/transfers/by-invoice', payload)
+  return data
+}
+
+export async function createCardTransfer(payload: CardTransferRequest): Promise<PaymentResponse> {
+  const { data } = await api.post<PaymentResponse>('/public/payments/transfers/by-card', payload)
+  return data
+}
+
+export async function createPhoneTransfer(payload: PhoneTransferRequest): Promise<PaymentResponse> {
+  const { data } = await api.post<PaymentResponse>('/public/payments/transfers/by-phone', payload)
   return data
 }
 

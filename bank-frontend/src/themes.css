@@ -638,7 +638,7 @@ html .auth-shell-login .auth-sakura-art {
 .transfer-step-number { display: grid; flex: 0 0 1.75rem; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--grey); border-radius: 50%; color: var(--bg); background: var(--text); font-size: .76rem; font-weight: 800; }
 .transfer-step .form-label { display: inline !important; margin: 0 .4rem 0 0 !important; }
 .transfer-step p { display: inline; margin: 0 !important; }
-.transfer-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; padding: .3rem; border: 1px solid var(--grey); border-radius: 1rem; background: var(--bg-soft); }
+.transfer-mode { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; padding: .3rem; border: 1px solid var(--grey); border-radius: 1rem; background: var(--bg-soft); }
 .transfer-mode button { min-height: 2.35rem; padding: .4rem .8rem; border: 1px solid transparent; border-radius: .72rem; color: var(--muted); background: transparent; font: inherit; font-size: .88rem; font-weight: 700; transition: color 160ms ease, background 160ms ease, border-color 160ms ease; }
 .transfer-mode button:hover { color: var(--text); }
 .transfer-mode button.is-selected { color: var(--text); background: var(--bg-elevated); border-color: var(--grey); box-shadow: 0 6px 16px rgba(0, 0, 0, .16); }
