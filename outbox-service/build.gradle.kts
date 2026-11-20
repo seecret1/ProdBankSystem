@@ -6,6 +6,7 @@ plugins {
 	java
 	id("org.springframework.boot") version "3.5.8"
 	id("io.spring.dependency-management") version "1.1.7"
+	id("com.axelixlabs.axelix") version "1.3.1"
 }
 
 group = "com.github.seecet1"
@@ -44,6 +45,7 @@ dependencies {
 	implementation("org.springframework.kafka:spring-kafka")
 
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
+	implementation("com.axelixlabs:axelix-spring-boot-3-starter:1.3.1")
 	implementation("org.springframework.cloud:spring-cloud-starter-config")
 	implementation("org.springframework.cloud:spring-cloud-starter-netflix-eureka-client")
 

@@ -13,6 +13,7 @@ plugins {
 	java
 	id("org.springframework.boot") version "4.0.1"
 	id("io.spring.dependency-management") version "1.1.7"
+	id("com.axelixlabs.axelix") version "1.3.1"
 }
 
 group = "com.github.seecret1"
@@ -54,6 +55,8 @@ dependencies {
 	implementation("org.springframework.cloud:spring-cloud-starter-openfeign:${versions["springCloudStarterOpenfeign"]}")
 	implementation("org.springframework.cloud:spring-cloud-starter-config")
 	implementation("org.springframework.cloud:spring-cloud-starter-netflix-eureka-client")
+
+	implementation("com.axelixlabs:axelix-spring-boot-4-starter:1.3.1")
 
 	implementation("io.github.openfeign:feign-micrometer:${versions["feignMicrometerVersion"]}")
 
