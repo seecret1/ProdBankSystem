@@ -58,6 +58,12 @@ internal-api:
   api-key: ${USER_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
 
 app:
+  recipient:
+    phone-hmac-secret: ${RECIPIENT_PHONE_HMAC_SECRET:change-this-recipient-phone-hmac-secret}
+
+  kafka:
+    recipient-users-topic: recipient-users
+
   cache:
     cache-names:
       - userAll

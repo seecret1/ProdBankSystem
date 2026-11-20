@@ -55,6 +55,8 @@ public class KafkaProperties {
 
     private String errorGroupId;
 
+    private String recipientInvoicesTopic = "recipient-primary-invoices";
+
     private Integer maxPullRecords;
 
     private Integer fetchMaxWaitMs = 1500;

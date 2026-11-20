@@ -21,6 +21,7 @@ import com.github.seecret1.userservice.repository.IndividualRepository;
 import com.github.seecret1.userservice.repository.UserRepository;
 import com.github.seecret1.userservice.service.impl.IndividualServiceImpl;
 import com.github.seecret1.userservice.utils.AuthUtil;
+import com.github.seecret1.userservice.utils.EncryptionUtils;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -58,6 +59,12 @@ class IndividualServiceTest {
     @Mock
     private InternalUserService internalUserService;
 
+    @Mock
+    private RecipientUserEventService recipientUserEventService;
+
+    @Mock
+    private EncryptionUtils encryptionUtils;
+
     @InjectMocks
     private IndividualServiceImpl individualService;
 
@@ -70,6 +77,8 @@ class IndividualServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(encryptionUtils.encrypt(anyString()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
         country = new Country();
         country.setId(1);
         country.setCode("US");

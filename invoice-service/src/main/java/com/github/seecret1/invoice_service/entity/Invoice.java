@@ -60,6 +60,9 @@ public abstract class Invoice implements Serializable {
     @Column(name = "deleted", nullable = false)
     private Boolean deleted;
 
+    @Column(name = "primary_account", nullable = false)
+    private boolean primaryAccount;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;

@@ -19,27 +19,6 @@ public abstract class AbstractOutboxJdbcRepository<T extends BaseOutboxEntity> {
 
     protected abstract RowMapper<T> getRowMapper();
 
-    public void updateProcessedAt(String id, Instant processedAt) {
-        String sql = """
-            UPDATE %s
-            SET processed_at = ?
-            WHERE id = ?
-            """.formatted(getTableName());
-
-        jdbcTemplate.update(sql, Timestamp.from(processedAt), id);
-    }
-
-    public void updateRetry(String id, String errorMessage) {
-        String sql = """
-                UPDATE %s
-                SET retry_count = COALESCE(retry_count, 0) + 1,
-                    error_message = ?
-                WHERE id = ?
-                """.formatted(getTableName());
-
-        jdbcTemplate.update(sql, errorMessage, id);
-    }
-
     protected abstract String getTableName();
 
     protected Instant getInstant(ResultSet resultSet, String column) throws SQLException {

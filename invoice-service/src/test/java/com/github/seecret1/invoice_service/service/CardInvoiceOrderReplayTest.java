@@ -20,7 +20,8 @@ class CardInvoiceOrderReplayTest {
     private final InvoiceRepository invoiceRepository = mock(InvoiceRepository.class);
     private final CardInvoiceMapper mapper = new CardInvoiceMapper();
     private final CardInvoiceServiceImpl service = new CardInvoiceServiceImpl(
-            mock(InvoiceEntityService.class), repository, invoiceRepository, mapper, mock(OperationMapper.class));
+            mock(InvoiceEntityService.class), repository, invoiceRepository, mapper, mock(OperationMapper.class),
+            mock(RecipientInvoiceEventService.class));
     private final CardInvoiceCreateRequest request = new CardInvoiceCreateRequest("card",
             InvoiceType.DEBIT_PERSONAL, "user", "new-number", "RUB", BigDecimal.ZERO,
             BigDecimal.TEN, BigDecimal.ONE);
