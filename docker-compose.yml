@@ -521,7 +521,16 @@ services:
       - "${REDIS_PORT}:${REDIS_PORT}"
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD}
-    command: redis-server --requirepass ${REDIS_PASSWORD}
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD}
+      - --maxmemory
+      - ${REDIS_MAXMEMORY:-512mb}
+      - --maxmemory-policy
+      - ${REDIS_MAXMEMORY_POLICY:-allkeys-lfu}
+      - --maxmemory-samples
+      - "10"
 
   wiremock:
     image: wiremock/wiremock:3.13.2
