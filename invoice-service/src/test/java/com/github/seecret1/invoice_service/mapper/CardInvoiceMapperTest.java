@@ -56,7 +56,7 @@ class CardInvoiceMapperTest {
     @Test @DisplayName("toMessage: should build BaseMessage with invoice data")
     void shouldBuildMessage() {
         OrderInvoiceDto dto = OrderInvoiceDto.builder().traceId("t1").userId("u1").productId("c1").orderId("o1").invoiceType(InvoiceType.DEBIT).orderType(OrderType.CARD).build();
-        CardInvoiceResponse inv = new CardInvoiceResponse("id1", "c1", InvoiceType.DEBIT, "INV1", "RUB", InvoiceStatus.ACTIVE, BigDecimal.TEN, false, Instant.now(), null, null, null, new BigDecimal("200000"), new BigDecimal("100000"));
+        CardInvoiceResponse inv = new CardInvoiceResponse("id1", "c1", InvoiceType.DEBIT, "INV1", "RUB", InvoiceStatus.ACTIVE, BigDecimal.TEN, false, false, Instant.now(), null, null, null, new BigDecimal("200000"), new BigDecimal("100000"));
         var invoiceResponse = new InvoiceMapper().toDebitInvoiceResponse(inv);
         BaseMessage msg = mapper.toMessage(dto, invoiceResponse, OrderStatus.SUCCESS, "ok");
         assertThat(msg.getTraceId()).isEqualTo("t1");

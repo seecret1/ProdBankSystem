@@ -147,7 +147,7 @@ public class CardSchedulerServiceImpl implements CardSchedulerService {
         int updated = 0;
         for (var card : cards) {
             try {
-                cardService.updateStatus(card.getNumber(), CardStatus.EXPIRED);
+                cardService.updateStatus(card.getId(), CardStatus.EXPIRED);
                 log.debug("Updated card: id={}, number={}, expiry={}",
                         card.getId(), CardMaskUtils.maskCardNumber(card.getNumber()), card.getDateExpiry());
                 updated++;

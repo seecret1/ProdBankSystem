@@ -1,0 +1,14 @@
+{
+  "id": "wiremock-main-office",
+  "name": "WireMock main office",
+  "contactPhone": "+79990000001",
+  "scheduleJson": "{\"mon-fri\":\"09:00-18:00\"}",
+  "active": true,
+  "address": {
+    "address": "1 Test Street",
+    "zipCode": "101000",
+    "city": "Moscow",
+    "countryCode": "RU",
+    "deleted": false
+  }
+}

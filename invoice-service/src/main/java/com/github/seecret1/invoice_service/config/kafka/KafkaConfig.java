@@ -6,12 +6,15 @@ import com.github.seecret1.invoice_service.config.kafka.properties.RetryProperti
 import com.github.seecret1.invoice_service.dto.message.BaseMessage;
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.dto.order.OrderInvoiceDto;
+import com.github.seecret1.kafka_common.KafkaTopicFactory;
+import com.github.seecret1.kafka_common.KafkaProducerSettings;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.apache.kafka.common.config.TopicConfig;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -38,6 +41,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class KafkaConfig {
 
+    private final KafkaTopicFactory kafkaTopicFactory;
+
     private final KafkaProperties kafkaProperties;
 
     private final RetryProperties retryProperties;
@@ -46,101 +51,97 @@ public class KafkaConfig {
 
     private final ObjectMapper objectMapper;
 
+    private final KafkaProducerSettings kafkaProducerSettings;
+
     @Bean
     public NewTopic invoiceTopic() {
-        return TopicBuilder.name(kafkaProperties.getTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return regularTopic(kafkaProperties.getTopic());
     }
 
     @Bean
     public NewTopic retryTopic() {
-        return TopicBuilder.name(kafkaProperties.getRetryTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return retryTopic(kafkaProperties.getRetryTopic());
     }
 
     @Bean
     public NewTopic invoiceActionTopic() {
-        return TopicBuilder.name(kafkaProperties.getInvoiceActionsTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return regularTopic(kafkaProperties.getInvoiceActionsTopic());
     }
 
     @Bean
     public NewTopic invoiceActionRetryTopic() {
-        return TopicBuilder.name(kafkaProperties.getInvoiceActionsRetryTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return retryTopic(kafkaProperties.getInvoiceActionsRetryTopic());
     }
 
     @Bean
     public NewTopic invoiceTransactionTopic() {
-        return TopicBuilder.name(kafkaProperties.getInvoiceTransactionTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return regularTopic(kafkaProperties.getInvoiceTransactionTopic());
     }
 
     @Bean
-    public NewTopic invoiceTransactionRetryTopic() {
-        return TopicBuilder.name(kafkaProperties.getInvoiceTransactionRetryTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
-    }
-
+    public NewTopic invoiceTransactionRetryTopic() {return retryTopic(kafkaProperties.getInvoiceTransactionRetryTopic());}
 
     @Bean
     public NewTopic requestTopic() {
-        return TopicBuilder.name(kafkaProperties.getRequestTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return regularTopic(kafkaProperties.getRequestTopic());
     }
 
     @Bean
     public NewTopic requestRetryTopic() {
-        return TopicBuilder.name(kafkaProperties.getRequestRetryTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return retryTopic(kafkaProperties.getRequestRetryTopic());
     }
 
     @Bean
     public NewTopic invoiceCreateErrorTopic() {
-        return TopicBuilder.name(kafkaProperties.getInvoiceCreateErrorTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return dltTopic(kafkaProperties.getInvoiceCreateErrorTopic());
     }
 
     @Bean
     public NewTopic invoiceActionsErrorTopic() {
-        return TopicBuilder.name(kafkaProperties.getInvoiceActionsErrorTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return dltTopic(kafkaProperties.getInvoiceActionsErrorTopic());
     }
 
     @Bean
     public NewTopic requestErrorTopic() {
-        return TopicBuilder.name(kafkaProperties.getRequestErrorTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return dltTopic(kafkaProperties.getRequestErrorTopic());
     }
 
     @Bean
     public NewTopic transactionErrorTopic() {
-        return TopicBuilder.name(kafkaProperties.getTransactionErrorTopic())
+        return dltTopic(kafkaProperties.getTransactionErrorTopic());
+    }
+
+    @Bean
+    public NewTopic recipientInvoicesTopic() {
+        return TopicBuilder.name(kafkaProperties.getRecipientInvoicesTopic())
                 .partitions(kafkaProperties.getPartitions())
                 .replicas(kafkaProperties.getReplicas())
+                .config(TopicConfig.CLEANUP_POLICY_CONFIG, TopicConfig.CLEANUP_POLICY_COMPACT)
                 .build();
+    }
+
+    private NewTopic regularTopic(String name) {
+        return kafkaTopicFactory.regular(
+                name,
+                kafkaProperties.getPartitions(),
+                kafkaProperties.getReplicas()
+        );
+    }
+
+    private NewTopic retryTopic(String name) {
+        return kafkaTopicFactory.retry(
+                name,
+                kafkaProperties.getPartitions(),
+                kafkaProperties.getReplicas()
+        );
+    }
+
+    private NewTopic dltTopic(String name) {
+        return kafkaTopicFactory.dlt(
+                name,
+                kafkaProperties.getPartitions(),
+                kafkaProperties.getReplicas()
+        );
     }
 
     @Bean
@@ -545,6 +546,8 @@ public class KafkaConfig {
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getBootstrapServers());
         config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
+
+        kafkaProducerSettings.applyTo(config);
 
         config.putAll(kafkaSslConfig.getSslConfigs());
 

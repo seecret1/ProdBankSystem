@@ -20,6 +20,7 @@ CREATE TABLE invoice_bank.invoices
     id VARCHAR PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id VARCHAR NOT NULL,
     deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    primary_account BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
     updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT (now() AT TIME ZONE 'utc'),
     deleted_at TIMESTAMP WITHOUT TIME ZONE,
@@ -44,6 +45,10 @@ CREATE TABLE invoice_bank.card_invoices
     free_limit NUMERIC(18,2) NOT NULL
 );
 
+CREATE UNIQUE INDEX uk_invoices_primary_user_currency
+    ON invoice_bank.invoices (user_id, currency)
+    WHERE primary_account = TRUE AND deleted = FALSE;
+
 CREATE TABLE invoice_bank.credit_invoices
 (
     invoice_id VARCHAR PRIMARY KEY REFERENCES invoice_bank.invoices(id) ON DELETE CASCADE,
@@ -53,38 +58,3 @@ CREATE TABLE invoice_bank.credit_invoices
     available_credit NUMERIC(18,2) NOT NULL,
     used_amount NUMERIC(18,2) NOT NULL
 );
-
-CREATE TABLE invoice_bank.invoices_outbox
-(
-    id VARCHAR PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id VARCHAR NOT NULL,
-    payment_id VARCHAR NOT NULL,
-    invoice_id VARCHAR,
-    source_invoice_id VARCHAR NOT NULL,
-    destination_invoice_id VARCHAR,
-    amount NUMERIC(18,2) NOT NULL,
-    currency VARCHAR NOT NULL,
-    status VARCHAR(50) NOT NULL,
-    payload JSONB NOT NULL,
-    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
-    processed_at TIMESTAMP WITHOUT TIME ZONE,
-    publishing_at TIMESTAMP WITHOUT TIME ZONE,
-    retry_count INT DEFAULT 0,
-    error_message VARCHAR
-);
-
-CREATE INDEX IF NOT EXISTS idx_invoices_outbox_unprocessed ON invoice_bank.invoices_outbox (created_at) WHERE processed_at IS NULL;
-
-CREATE TABLE invoice_bank.transactions_inbox
-(
-    consumer_name VARCHAR NOT NULL,
-    event_id VARCHAR NOT NULL,
-    transaction_id VARCHAR NOT NULL,
-    payment_id VARCHAR NOT NULL,
-    processed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
-    CONSTRAINT pk_invoice_transactions_inbox PRIMARY KEY (consumer_name, event_id),
-    CONSTRAINT uk_invoice_transactions_inbox_transaction UNIQUE (consumer_name, transaction_id)
-);
-
-CREATE INDEX idx_invoice_transactions_inbox_processed_at
-    ON invoice_bank.transactions_inbox(processed_at);

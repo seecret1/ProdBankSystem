@@ -68,6 +68,9 @@ class CardServiceImplTest {
     @Mock
     private CardNumberGenerator cardNumberGenerator;
 
+    @Mock
+    private RecipientCardEventService recipientCardEventService;
+
     @InjectMocks
     private CardServiceImpl cardService;
 

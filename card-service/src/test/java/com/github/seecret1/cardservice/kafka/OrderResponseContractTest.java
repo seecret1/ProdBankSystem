@@ -8,6 +8,9 @@ import com.github.seecret1.cardservice.config.kafka.properties.RetryProperties;
 import com.github.seecret1.cardservice.dto.order.message.BaseMessage;
 import com.github.seecret1.cardservice.service.CardService;
 import com.github.seecret1.cardservice.service.processing.OrderProcessingServiceImpl;
+import com.github.seecret1.kafka_common.KafkaCommonProperties;
+import com.github.seecret1.kafka_common.KafkaProducerSettings;
+import com.github.seecret1.kafka_common.KafkaTopicFactory;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
@@ -28,7 +31,15 @@ class OrderResponseContractTest {
         properties.setBootstrapServers("localhost:9092");
         properties.setGroupId("contract-test");
         properties.setMaxPollRecords(10);
-        return new KafkaConfig(properties, new RetryProperties(), ssl, jackson.objectMapper());
+        var commonProperties = new KafkaCommonProperties();
+        return new KafkaConfig(
+                properties,
+                new RetryProperties(),
+                ssl,
+                jackson.objectMapper(),
+                new KafkaTopicFactory(commonProperties),
+                new KafkaProducerSettings(commonProperties)
+        );
     }
 
     private byte[] response() {

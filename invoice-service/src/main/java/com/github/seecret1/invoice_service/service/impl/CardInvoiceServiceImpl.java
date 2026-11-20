@@ -14,6 +14,7 @@ import com.github.seecret1.invoice_service.repository.CardInvoiceRepository;
 import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.service.CardInvoiceService;
 import com.github.seecret1.invoice_service.service.InvoiceEntityService;
+import com.github.seecret1.invoice_service.service.RecipientInvoiceEventService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,6 +39,8 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
     private final CardInvoiceMapper cardInvoiceMapper;
 
     private final OperationMapper operationMapper;
+
+    private final RecipientInvoiceEventService recipientInvoiceEventService;
 
     @Value("${user-service.client.api-key}")
     private String internalApiKey;
@@ -116,6 +119,9 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
         String author = (deletedBy != null && !deletedBy.isBlank()) ? deletedBy : "system";
         invoice.softDelete(author);
         cardInvoiceRepository.save(invoice);
+        if (invoice.isPrimaryAccount()) {
+            recipientInvoiceEventService.enqueue(invoice, false);
+        }
         log.info("Soft delete successful for id: {} by {}", id, author);
     }
 
@@ -144,6 +150,9 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
         log.info("Hard delete invoice by id: {}", id);
         CardInvoice invoice = cardInvoiceRepository.findByIdIncludingDeleted(id)
                 .orElseThrow(() -> new InvoiceNotFoundException("Invoice not found by id: " + id));
+        if (invoice.isPrimaryAccount()) {
+            recipientInvoiceEventService.enqueue(invoice, false);
+        }
         cardInvoiceRepository.delete(invoice);
         log.info("Hard delete successful for id: {}", id);
     }
@@ -162,7 +171,12 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
         }
 
         CardInvoice entity = cardInvoiceMapper.toEntity(request);
+        entity.setPrimaryAccount(!invoiceRepository.existsPrimaryCardInvoice(
+                request.userId(), request.currency()));
         CardInvoice saved = cardInvoiceRepository.save(entity);
+        if (saved.isPrimaryAccount()) {
+            recipientInvoiceEventService.enqueue(saved, true);
+        }
         log.info("Invoice created with id: {}", saved.getId());
         return saved;
     }

@@ -1,0 +1,16 @@
+{
+  "userId": "{{request.pathSegments.[5]}}",
+  "fullName": {
+    "firstName": "Wire",
+    "lastName": "Mock",
+    "middleName": null
+  },
+  "contactPhone": "+79990000000",
+  "address": {
+    "address": "1 Test Street",
+    "zipCode": "101000",
+    "city": "Moscow",
+    "countryCode": "RU",
+    "deleted": false
+  }
+}

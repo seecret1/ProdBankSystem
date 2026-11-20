@@ -4,6 +4,7 @@ import com.github.seecret1.invoice_service.dto.order.OrderInvoiceDto;
 import com.github.seecret1.invoice_service.entity.*;
 import com.github.seecret1.invoice_service.entity.enums.*;
 import com.github.seecret1.invoice_service.repository.*;
+import com.github.seecret1.invoice_service.service.impl.InvoiceCardActionServiceImpl;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -45,7 +46,7 @@ class InvoiceCardActionServiceTest {
 
     private final InvoiceRepository invoices = mock(InvoiceRepository.class);
     private final InvoiceCardActionRepository actions = mock(InvoiceCardActionRepository.class);
-    private final InvoiceCardActionService service = new InvoiceCardActionService(invoices, actions,
+    private final InvoiceCardActionService service = new InvoiceCardActionServiceImpl(invoices, actions,
             new com.github.seecret1.invoice_service.mapper.InvoiceCardActionMapper(),
             new com.github.seecret1.invoice_service.mapper.InvoiceMapper());
 

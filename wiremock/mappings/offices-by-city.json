@@ -1,0 +1,20 @@
+{
+  "name": "office-service: find offices by city",
+  "priority": 10,
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/api/v1/public/offices/services/[^/]+",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "matches": ".+"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "offices-by-city.json"
+  }
+}

@@ -3,13 +3,14 @@ package com.github.seecret1.invoice_service.service.payment.impl;
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
 import com.github.seecret1.invoice_service.entity.enums.OperationType;
 import com.github.seecret1.invoice_service.service.payment.TransactionOperationService;
-import com.github.seecret1.invoice_service.service.payment.operation.InvoicePaymentService;
+import com.github.seecret1.invoice_service.service.payment.InvoicePaymentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service("DEPOSIT")
 @RequiredArgsConstructor
 public class DepositServiceImpl implements TransactionOperationService {
+
     private final InvoicePaymentService invoicePaymentService;
 
     @Override

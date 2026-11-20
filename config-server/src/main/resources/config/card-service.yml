@@ -80,6 +80,9 @@ springdoc:
   paths-to-match: /api/v1/**
 
 app:
+  recipient:
+    card-hmac-secret: ${RECIPIENT_CARD_HMAC_SECRET:change-this-recipient-card-hmac-secret}
+
   feign:
     retry:
       initial-delay: ${FEIGN_RETRY_INITIAL_DELAY:200ms}
@@ -98,6 +101,7 @@ app:
     retry-group-id: cards-retry-group-id
     dlt-topic: ${CARD_ORDER_DLT_TOPIC:cards.DLT}
     dlt-group-id: cards-group-id.dlt
+    recipient-cards-topic: recipient-cards
     max-poll-records: 10
     partitions: 3
     replicas: 3

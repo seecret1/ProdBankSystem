@@ -1,0 +1,21 @@
+{
+  "name": "user-service: find user by id",
+  "priority": 10,
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/api/v1/public/users/services/[^/]+",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "matches": ".+"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "user-by-id.json",
+    "transformers": ["response-template"]
+  }
+}
