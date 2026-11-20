@@ -31,8 +31,8 @@ spring:
 
 user-service:
   jwt:
-    tokenExpiration: ${TOKEN_EXPIRED:60m}
-    refreshTokenExpiration: ${REFRESH_TOKEN_EXPIRED:360m}
+    tokenExpiration: ${TOKEN_EXPIRED:1d}
+    refreshTokenExpiration: ${REFRESH_TOKEN_EXPIRED:30d}
   passport:
     first-age: ${FIRST_AGE_PASSPORT_EXPIRED:20}
     second-age: ${SECOND_AGE_PASSPORT_EXPIRED:45}
