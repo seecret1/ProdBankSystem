@@ -1,5 +1,6 @@
 # Gradle local state and generated build output
 .gradle/
+.gradle-codex/
 build/
 
 # Generated documents, reports and previews

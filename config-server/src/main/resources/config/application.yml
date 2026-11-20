@@ -47,6 +47,20 @@ otel:
   metrics:
     exporter: none
 
+axelix:
+  sbs:
+    auth:
+      jwt:
+        algorithm: HMAC512
+        signing-key: ${AXELIX_JWT_SIGNING_KEY:AxelixLocalDevOnly_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_2026}
+
+    discovery:
+      self-registration: true
+      master-url: ${AXELIX_MASTER_URL:http://localhost:2935/api/internal/service/register}
+      instance-name: ${spring.application.name}
+      instance-actuator-url: ${AXELIX_INSTANCE_ACTUATOR_URL:http://host.docker.internal:${server.port}/actuator}
+      heartbeat-interval: 15s
+
 user-service:
   jwt:
     secret: ${SECRET_KEY:MyVeryLongAndSecureSecretKeyForJWTTokenSigningThatIsAtLeast64CharactersLongToMeetHS512Requirements123456789}

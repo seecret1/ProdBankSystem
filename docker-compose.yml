@@ -538,6 +538,43 @@ services:
       timeout: 5s
       retries: 10
 
+  axelix-postgres:
+    image: postgres:17-alpine
+    container_name: axelix-postgres
+    environment:
+      POSTGRES_DB: ${AXELIX_DB_NAME}
+      POSTGRES_USER: ${AXELIX_DB_USERNAME}
+      POSTGRES_PASSWORD: ${AXELIX_DB_PASSWORD}
+    ports:
+      - "${AXELIX_DB_PORT}:${POSTGRES_DB_PORT}"
+    volumes:
+      - axelix_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U axelix -d axelix" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: on-failure
+
+  axelix:
+    image: ghcr.io/axelixlabs/axelix:1.3.1
+    container_name: axelix
+    depends_on:
+      axelix-postgres:
+        condition: service_healthy
+    ports:
+      - "${AXELIX_PORT}:2935"
+    environment:
+      AXELIX_MASTER_DATABASE_URL: jdbc:postgresql://axelix-postgres:${POSTGRES_DB_PORT}/${AXELIX_DB_NAME}
+      AXELIX_MASTER_DATABASE_USERNAME: ${AXELIX_DB_USERNAME}
+      AXELIX_MASTER_DATABASE_PASSWORD: ${AXELIX_DB_PASSWORD}
+      AXELIX_MASTER_AUTH_JWT_ALGORITHM: HMAC512
+      AXELIX_MASTER_AUTH_JWT_SIGNINGKEY: ${AXELIX_JWT_SIGNING_KEY}
+      AXELIX_MASTER_AUTH_OPTIONS_SUPERADMIN_CREDENTIALS_USERNAME: ${AXELIX_ADMIN_USERNAME}
+      AXELIX_MASTER_AUTH_OPTIONS_SUPERADMIN_CREDENTIALS_PASSWORD: ${AXELIX_ADMIN_PASSWORD}
+      AXELIX_MASTER_AUTH_COOKIE_SECURE: "false"
+    restart: on-failure
+
   user-service:
     build:
       context: ./user-service
@@ -588,6 +625,7 @@ volumes:
   notification_postgres_data:
   office_postgres_data:
   delivery_postgres_data:
+  axelix_postgres_data:
 
   zookeeper_data:
   zookeeper_log:
