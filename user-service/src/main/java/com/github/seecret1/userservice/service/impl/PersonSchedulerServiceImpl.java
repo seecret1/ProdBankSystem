@@ -4,7 +4,9 @@ import com.github.seecret1.userservice.config.custom.PassportProperties;
 import com.github.seecret1.userservice.entity.User;
 import com.github.seecret1.userservice.entity.enums.UserStatus;
 import com.github.seecret1.userservice.repository.UserRepository;
+import com.github.seecret1.userservice.repository.IndividualRepository;
 import com.github.seecret1.userservice.service.PersonSchedulerService;
+import com.github.seecret1.userservice.service.RecipientUserEventService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,6 +33,10 @@ public class PersonSchedulerServiceImpl implements PersonSchedulerService {
     private int pageSize;
 
     private final UserRepository userRepository;
+
+    private final IndividualRepository individualRepository;
+
+    private final RecipientUserEventService recipientUserEventService;
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -110,6 +116,8 @@ public class PersonSchedulerServiceImpl implements PersonSchedulerService {
                 }
 
                 userRepository.saveAll(updatedUsers);
+                updatedUsers.forEach(user -> individualRepository.findByUserIdAndDeletedFalse(user.getId())
+                        .ifPresent(individual -> recipientUserEventService.enqueue(user, individual.getPhoneNumber())));
 
                 if (page.isLast()) break;
 

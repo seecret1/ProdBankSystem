@@ -4,10 +4,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.payment_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.payment_service.config.kafka.properties.RetryProperties;
 import com.github.seecret1.payment_service.dto.message.TransactionMessage;
+import com.github.seecret1.payment_service.dto.recipient.RecipientInvoiceEvent;
+import com.github.seecret1.payment_service.dto.recipient.RecipientCardEvent;
+import com.github.seecret1.payment_service.dto.recipient.RecipientUserEvent;
+import com.github.seecret1.kafka_common.KafkaTopicFactory;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
+import org.apache.kafka.common.config.TopicConfig;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
@@ -39,36 +44,41 @@ public class KafkaConfig {
 
     private final ObjectMapper objectMapper;
 
+    private final KafkaTopicFactory kafkaTopicFactory;
+
     @Bean
     public NewTopic invoiceTopic() {
-        return TopicBuilder.name(kafkaProperties.getTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic retryTopic() {
-        return TopicBuilder.name(kafkaProperties.getRetryTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.retry(kafkaProperties.getRetryTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic innerTopic() {
-        return TopicBuilder.name(kafkaProperties.getInnerTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getInnerTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic orderDltTopic() {
-        return TopicBuilder.name(kafkaProperties.getDltTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.dlt(kafkaProperties.getDltTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
+    }
+
+    @Bean
+    public NewTopic recipientUsersTopic() {
+        return compactedTopic(kafkaProperties.getRecipientUsersTopic());
+    }
+
+    @Bean
+    public NewTopic recipientInvoicesTopic() {
+        return compactedTopic(kafkaProperties.getRecipientInvoicesTopic());
+    }
+
+    @Bean
+    public NewTopic recipientCardsTopic() {
+        return compactedTopic(kafkaProperties.getRecipientCardsTopic());
     }
 
     @Bean
@@ -105,6 +115,48 @@ public class KafkaConfig {
         config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, Object.class.getName());
 
         return getDefaultKafkaConsumerFactory(config, Object.class);
+    }
+
+    @Bean
+    public ConsumerFactory<String, RecipientUserEvent> recipientUserConsumerFactory() {
+        return recipientConsumerFactory(RecipientUserEvent.class);
+    }
+
+    @Bean
+    public ConsumerFactory<String, RecipientInvoiceEvent> recipientInvoiceConsumerFactory() {
+        return recipientConsumerFactory(RecipientInvoiceEvent.class);
+    }
+
+    @Bean
+    public ConsumerFactory<String, RecipientCardEvent> recipientCardConsumerFactory() {
+        return recipientConsumerFactory(RecipientCardEvent.class);
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, RecipientUserEvent> recipientUserKafkaListenerContainerFactory(
+            ConsumerFactory<String, RecipientUserEvent> recipientUserConsumerFactory
+    ) {
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, RecipientUserEvent>();
+        factory.setConsumerFactory(recipientUserConsumerFactory);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, RecipientInvoiceEvent> recipientInvoiceKafkaListenerContainerFactory(
+            ConsumerFactory<String, RecipientInvoiceEvent> recipientInvoiceConsumerFactory
+    ) {
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, RecipientInvoiceEvent>();
+        factory.setConsumerFactory(recipientInvoiceConsumerFactory);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, RecipientCardEvent> recipientCardKafkaListenerContainerFactory(
+            ConsumerFactory<String, RecipientCardEvent> recipientCardConsumerFactory
+    ) {
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, RecipientCardEvent>();
+        factory.setConsumerFactory(recipientCardConsumerFactory);
+        return factory;
     }
 
     @Bean
@@ -156,6 +208,19 @@ public class KafkaConfig {
         config.putAll(kafkaSslConfig.getSslConfigs());
 
         return config;
+    }
+
+    private <T> ConsumerFactory<String, T> recipientConsumerFactory(Class<T> eventType) {
+        Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getRecipientDirectoryGroupId());
+        return getDefaultKafkaConsumerFactory(config, eventType);
+    }
+
+    private NewTopic compactedTopic(String name) {
+        return TopicBuilder.name(name)
+                .partitions(kafkaProperties.getPartitions())
+                .replicas(kafkaProperties.getReplicas())
+                .config(TopicConfig.CLEANUP_POLICY_CONFIG, TopicConfig.CLEANUP_POLICY_COMPACT)
+                .build();
     }
 
     private <T>DefaultKafkaConsumerFactory<String, T> getDefaultKafkaConsumerFactory(Map<String, Object> config, Class<T> clazz) {

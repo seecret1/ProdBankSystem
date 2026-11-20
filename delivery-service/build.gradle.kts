@@ -11,6 +11,7 @@ plugins {
 	java
 	id("org.springframework.boot") version "3.5.8"
 	id("io.spring.dependency-management") version "1.1.7"
+	id("com.axelixlabs.axelix") version "1.3.1"
 }
 
 group = "com.github.seecret1"
@@ -23,6 +24,7 @@ java {
 }
 
 repositories {
+	mavenLocal()
 	mavenCentral()
 }
 
@@ -40,6 +42,7 @@ dependencyManagement {
 dependencies {
 	implementation("com.github.seecret1:common:${versions["commonVersion"]}")
 	implementation("com.github.seecret1:jwt-common:${versions["commonVersion"]}")
+	implementation("com.github.seecret1:kafka-common:${versions["commonVersion"]}")
 
 	implementation("io.micrometer:micrometer-registry-prometheus")
 
@@ -50,6 +53,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-redis")
 
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
+	implementation("com.axelixlabs:axelix-spring-boot-3-starter:1.3.1")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${versions["springdocOpenapiStarterWebmvcUiVersion"]}")
 
@@ -94,7 +98,7 @@ tasks.withType<Test> {
 file(".env").takeIf { it.exists() }?.readLines()?.forEach {
 	val (k, v) = it.split("=", limit = 2)
 	System.setProperty(k.trim(), v.trim())
-	logger.lifecycle("${k.trim()}=${v.trim()}")
+	logger.lifecycle("Loaded env property: ${k.trim()}")
 }
 
 val nexusUrl = System.getenv("NEXUS_URL") ?: System.getProperty("NEXUS_URL")

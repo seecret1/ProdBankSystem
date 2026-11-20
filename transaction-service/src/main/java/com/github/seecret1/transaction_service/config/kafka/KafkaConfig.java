@@ -5,6 +5,8 @@ import com.github.seecret1.transaction_service.config.kafka.properties.KafkaProp
 import com.github.seecret1.transaction_service.config.kafka.properties.RetryProperties;
 import com.github.seecret1.transaction_service.dto.message.TransactionMessage;
 import com.github.seecret1.transaction_service.exception.NonRetryableException;
+import com.github.seecret1.kafka_common.KafkaProducerSettings;
+import com.github.seecret1.kafka_common.KafkaTopicFactory;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -18,7 +20,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
-import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.*;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
@@ -47,44 +48,33 @@ public class KafkaConfig {
 
     private final ObjectMapper objectMapper;
 
+    private final KafkaTopicFactory kafkaTopicFactory;
+
+    private final KafkaProducerSettings kafkaProducerSettings;
+
     @Bean
     public NewTopic responseTopic() {
-        return TopicBuilder.name(kafkaProperties.getResponseTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getResponseTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic requestTopic() {
-        return TopicBuilder.name(kafkaProperties.getRequestTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getRequestTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic requestRetryTopic() {
-        return TopicBuilder.name(kafkaProperties.getRequestRetryTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.retry(kafkaProperties.getRequestRetryTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic responseRetryTopic() {
-        return TopicBuilder.name(kafkaProperties.getResponseRetryTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.retry(kafkaProperties.getResponseRetryTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic orderDltTopic() {
-        return TopicBuilder.name(kafkaProperties.getDltTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.dlt(kafkaProperties.getDltTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
@@ -219,6 +209,8 @@ public class KafkaConfig {
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getBootstrapServers());
         config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
+
+        kafkaProducerSettings.applyTo(config);
 
         config.putAll(kafkaSslConfig.getSslConfigs());
 

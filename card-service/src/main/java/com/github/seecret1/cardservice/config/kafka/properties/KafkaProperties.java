@@ -40,6 +40,9 @@ public class KafkaProperties {
     @NotBlank
     private String dltGroupId;
 
+    @NotBlank
+    private String recipientCardsTopic;
+
     @Positive
     @NotNull
     private Integer maxPollRecords;

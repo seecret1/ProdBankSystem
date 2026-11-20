@@ -49,6 +49,9 @@ user-service:
     api-key: ${INTERNAL_API_KEY:your-internal-api-key}
     x-internal-key: ${INTERNAL_KEY:X-Internal-Api-Key}
 
+internal-api:
+  api-key: ${INVOICE_SERVICE_INTERNAL_API_KEY:${INTERNAL_API_KEY:your-internal-api-key}}
+
 springdoc:
   api-docs:
     path: /api-docs
@@ -89,6 +92,7 @@ app:
     request-error-topic: request-invoices-error
     transaction-error-topic: invoice-transaction-error
     error-group-id: invoice-error-group-id
+    recipient-invoices-topic: recipient-primary-invoices
     max-pull-records: 300
     fetch-max-wait-ms: 1500
     fetch-min-bytes: 300000

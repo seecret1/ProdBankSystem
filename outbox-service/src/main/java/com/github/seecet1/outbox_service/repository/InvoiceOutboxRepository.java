@@ -1,5 +1,6 @@
 package com.github.seecet1.outbox_service.repository;
 
+import com.github.seecet1.outbox_service.dto.OutboxRetry;
 import com.github.seecet1.outbox_service.entity.InvoiceOutbox;
 import com.github.seecet1.outbox_service.entity.enums.PaymentStatus;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -11,7 +12,7 @@ import java.time.Instant;
 import java.util.List;
 
 @Repository
-public class InvoiceOutboxRepository extends AbstractOutboxJdbcRepository<InvoiceOutbox> {
+public class InvoiceOutboxRepository extends AbstractOutboxJdbcRepository<InvoiceOutbox> implements OutboxDeliveryRepository<InvoiceOutbox> {
 
     public InvoiceOutboxRepository(@Qualifier("invoiceJdbcTemplate") JdbcTemplate jdbcTemplate) {
         super(jdbcTemplate);
@@ -50,21 +51,23 @@ public class InvoiceOutboxRepository extends AbstractOutboxJdbcRepository<Invoic
         );
     }
 
-    public void markProcessedBatch(List<String> ids, Instant processedAt) {
-        if (ids.isEmpty()) {
+    @Override
+    public void markProcessedBatch(List<InvoiceOutbox> events, Instant processedAt) {
+        if (events.isEmpty()) {
             return;
         }
         jdbcTemplate.batchUpdate("""
                 UPDATE invoice_bank.invoices_outbox
                 SET processed_at = ?, publishing_at = NULL
                 WHERE id = ?
-                """, ids, ids.size(), (statement, id) -> {
+                """, events, events.size(), (statement, event) -> {
             statement.setTimestamp(1, Timestamp.from(processedAt));
-            statement.setString(2, id);
+            statement.setString(2, event.getId());
         });
     }
 
-    public void releaseForRetryBatch(List<RetryUpdate> retries) {
+    @Override
+    public void releaseForRetryBatch(List<OutboxRetry> retries) {
         if (retries.isEmpty()) {
             return;
         }
@@ -75,7 +78,7 @@ public class InvoiceOutboxRepository extends AbstractOutboxJdbcRepository<Invoic
                 WHERE id = ?
                 """, retries, retries.size(), (statement, retry) -> {
             statement.setString(1, retry.errorMessage());
-            statement.setString(2, retry.id());
+            statement.setString(2, retry.outboxId());
         });
     }
 
@@ -90,8 +93,5 @@ public class InvoiceOutboxRepository extends AbstractOutboxJdbcRepository<Invoic
             .invoiceId(rs.getString("invoice_id"))
             .status(PaymentStatus.valueOf(rs.getString("status")))
             .build();
-    }
-
-    public record RetryUpdate(String id, String errorMessage) {
     }
 }

@@ -68,6 +68,14 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
     }
 
+    @ExceptionHandler(PhoneNumberUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handlePhoneNumberUnavailableException(
+            PhoneNumberUnavailableException ex
+    ) {
+        log.warn("Phone number is unavailable", ex);
+        return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
     @ExceptionHandler(RegisterUserException.class)
     public ResponseEntity<ErrorResponse> handleEmailExistsException(
             RegisterUserException ex

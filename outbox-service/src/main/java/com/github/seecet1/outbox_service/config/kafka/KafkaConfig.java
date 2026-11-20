@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecet1.outbox_service.config.kafka.properties.KafkaProperties;
 import com.github.seecet1.outbox_service.config.kafka.properties.RetryProperties;
 import com.github.seecet1.outbox_service.dto.message.TransactionMessage;
+import com.github.seecret1.kafka_common.KafkaProducerSettings;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringSerializer;
@@ -23,6 +24,8 @@ import java.util.Map;
 @Configuration
 @RequiredArgsConstructor
 public class KafkaConfig {
+
+    private final KafkaProducerSettings kafkaProducerSettings;
 
     private final KafkaProperties kafkaProperties;
 
@@ -87,6 +90,8 @@ public class KafkaConfig {
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getBootstrapServers());
         config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
+
+        kafkaProducerSettings.applyTo(config);
 
         config.putAll(kafkaSslConfig.getSslConfigs());
 

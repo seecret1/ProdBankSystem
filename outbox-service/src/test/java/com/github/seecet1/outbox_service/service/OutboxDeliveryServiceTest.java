@@ -1,23 +1,27 @@
 package com.github.seecet1.outbox_service.service;
 
 import com.github.seecet1.outbox_service.dto.KafkaSendResult;
+import com.github.seecet1.outbox_service.dto.OutboxRetry;
 import com.github.seecet1.outbox_service.entity.InvoiceOutbox;
 import com.github.seecet1.outbox_service.entity.PaymentOutbox;
+import com.github.seecet1.outbox_service.entity.RecipientOutbox;
 import com.github.seecet1.outbox_service.entity.TransactionOutbox;
 import com.github.seecet1.outbox_service.producer.InvoiceOutboxKafkaProducerService;
 import com.github.seecet1.outbox_service.producer.PaymentMessageKafkaProducerService;
+import com.github.seecet1.outbox_service.producer.RecipientOutboxKafkaProducerService;
 import com.github.seecet1.outbox_service.producer.TransactionOutboxKafkaProducerService;
 import com.github.seecet1.outbox_service.repository.InvoiceOutboxRepository;
 import com.github.seecet1.outbox_service.repository.PaymentOutboxRepository;
+import com.github.seecet1.outbox_service.repository.UserRecipientOutboxRepository;
 import com.github.seecet1.outbox_service.repository.TransactionOutboxRepository;
 import com.github.seecet1.outbox_service.service.impl.InvoiceOutboxServiceImpl;
 import com.github.seecet1.outbox_service.service.impl.PaymentOutboxServiceImpl;
+import com.github.seecet1.outbox_service.service.impl.UserRecipientOutboxServiceImpl;
 import com.github.seecet1.outbox_service.service.impl.TransactionOutboxServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -38,6 +42,8 @@ class OutboxDeliveryServiceTest {
     @Mock private TransactionOutboxKafkaProducerService transactionProducer;
     @Mock private InvoiceOutboxRepository invoiceRepository;
     @Mock private InvoiceOutboxKafkaProducerService invoiceProducer;
+    @Mock private UserRecipientOutboxRepository userRecipientRepository;
+    @Mock private RecipientOutboxKafkaProducerService recipientProducer;
 
     @Test
     void paymentBatchMarksSuccessAndReleasesFailure() {
@@ -49,13 +55,18 @@ class OutboxDeliveryServiceTest {
                 new KafkaSendResult(success.getId(), true, null),
                 new KafkaSendResult(failure.getId(), false, new RuntimeException("kafka unavailable"))
         ));
-        PaymentOutboxServiceImpl service = new PaymentOutboxServiceImpl(paymentRepository, paymentProducer);
-        configure(service);
+        PaymentOutboxServiceImpl service = new PaymentOutboxServiceImpl(
+                paymentRepository, paymentProducer, 300, Duration.ofMinutes(5)
+        );
 
         service.getAndSendInKafka();
 
-        verify(paymentRepository).markProcessed(eq(success.getId()), any(Instant.class));
-        verify(paymentRepository).releaseForRetry(failure.getId(), "kafka unavailable");
+        verify(paymentRepository).markProcessedBatch(
+                eq(List.of(success)), any(Instant.class)
+        );
+        verify(paymentRepository).releaseForRetryBatch(List.of(
+                new OutboxRetry(failure.getId(), "kafka unavailable")
+        ));
     }
 
     @Test
@@ -67,14 +78,15 @@ class OutboxDeliveryServiceTest {
         when(transactionProducer.sendBatch(List.of(event)))
                 .thenReturn(List.of(new KafkaSendResult(event.getId(), true, null)));
         TransactionOutboxServiceImpl service = new TransactionOutboxServiceImpl(
-                transactionRepository, transactionProducer
+                transactionRepository, transactionProducer, 300, Duration.ofMinutes(5)
         );
-        configure(service);
 
         service.getAndSendInKafka();
 
-        verify(transactionRepository).markProcessed(eq(event), any(Instant.class));
-        verify(transactionRepository, never()).releaseForRetry(any(), any());
+        verify(transactionRepository).markProcessedBatch(
+                eq(List.of(event)), any(Instant.class)
+        );
+        verify(transactionRepository).releaseForRetryBatch(List.of());
     }
 
     @Test
@@ -87,14 +99,15 @@ class OutboxDeliveryServiceTest {
                 new KafkaSendResult(success.getId(), true, null),
                 new KafkaSendResult(failure.getId(), false, new RuntimeException("timeout"))
         ));
-        InvoiceOutboxServiceImpl service = new InvoiceOutboxServiceImpl(invoiceRepository, invoiceProducer);
-        configure(service);
+        InvoiceOutboxServiceImpl service = new InvoiceOutboxServiceImpl(
+                invoiceRepository, invoiceProducer, 300, Duration.ofMinutes(5)
+        );
 
         service.getAndSendInKafka();
 
-        verify(invoiceRepository).markProcessedBatch(eq(List.of(success.getId())), any(Instant.class));
+        verify(invoiceRepository).markProcessedBatch(eq(List.of(success)), any(Instant.class));
         verify(invoiceRepository).releaseForRetryBatch(List.of(
-                new InvoiceOutboxRepository.RetryUpdate(failure.getId(), "timeout")
+                new OutboxRetry(failure.getId(), "timeout")
         ));
     }
 
@@ -102,16 +115,54 @@ class OutboxDeliveryServiceTest {
     void emptyClaimDoesNotCallKafka() {
         when(paymentRepository.claimBatch(eq(300), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of());
-        PaymentOutboxServiceImpl service = new PaymentOutboxServiceImpl(paymentRepository, paymentProducer);
-        configure(service);
+        PaymentOutboxServiceImpl service = new PaymentOutboxServiceImpl(
+                paymentRepository, paymentProducer, 300, Duration.ofMinutes(5)
+        );
 
         service.getAndSendInKafka();
 
         verify(paymentProducer, never()).sendBatch(any());
     }
 
-    private static void configure(Object service) {
-        ReflectionTestUtils.setField(service, "limit", 300);
-        ReflectionTestUtils.setField(service, "leaseDuration", Duration.ofMinutes(5));
+    @Test
+    void missingProducerResultReleasesEventForRetry() {
+        PaymentOutbox event = PaymentOutbox.builder().id("payment-outbox-1").build();
+        when(paymentRepository.claimBatch(eq(300), any(Instant.class), any(Instant.class)))
+                .thenReturn(List.of(event));
+        when(paymentProducer.sendBatch(List.of(event))).thenReturn(List.of());
+        var service = new PaymentOutboxServiceImpl(
+                paymentRepository, paymentProducer, 300, Duration.ofMinutes(5)
+        );
+
+        service.getAndSendInKafka();
+
+        verify(paymentRepository).markProcessedBatch(eq(List.of()), any(Instant.class));
+        verify(paymentRepository).releaseForRetryBatch(List.of(
+                new OutboxRetry(event.getId(), "Kafka producer returned no result")
+        ));
+    }
+
+    @Test
+    void recipientBatchMarksSuccessAndReleasesFailure() {
+        RecipientOutbox success = RecipientOutbox.builder().id("recipient-outbox-1").build();
+        RecipientOutbox failure = RecipientOutbox.builder().id("recipient-outbox-2").build();
+        when(userRecipientRepository.claimBatch(eq(100), any(Instant.class), any(Instant.class)))
+                .thenReturn(List.of(success, failure));
+        when(recipientProducer.sendBatch(List.of(success, failure))).thenReturn(List.of(
+                new KafkaSendResult(success.getId(), true, null),
+                new KafkaSendResult(failure.getId(), false, new RuntimeException("timeout"))
+        ));
+        var service = new UserRecipientOutboxServiceImpl(
+                userRecipientRepository, recipientProducer, 100, Duration.ofMinutes(5)
+        );
+
+        service.getAndSendInKafka();
+
+        verify(userRecipientRepository).markProcessedBatch(
+                eq(List.of(success)), any(Instant.class)
+        );
+        verify(userRecipientRepository).releaseForRetryBatch(List.of(
+                new OutboxRetry(failure.getId(), "timeout")
+        ));
     }
 }

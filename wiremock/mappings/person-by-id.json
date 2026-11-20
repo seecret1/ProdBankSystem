@@ -1,0 +1,21 @@
+{
+  "name": "user-service: find person info",
+  "priority": 10,
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/api/v1/public/person/services/[^/]+",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "matches": ".+"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "person-by-id.json",
+    "transformers": ["response-template"]
+  }
+}
