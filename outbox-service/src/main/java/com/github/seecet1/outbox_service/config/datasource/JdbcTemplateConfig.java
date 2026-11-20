@@ -11,6 +11,20 @@ import javax.sql.DataSource;
 public class JdbcTemplateConfig {
 
     @Bean
+    public JdbcTemplate cardJdbcTemplate(
+            @Qualifier("cardDataSource") DataSource dataSource
+    ) {
+        return new JdbcTemplate(dataSource);
+    }
+
+    @Bean
+    public JdbcTemplate userJdbcTemplate(
+            @Qualifier("userDataSource") DataSource dataSource
+    ) {
+        return new JdbcTemplate(dataSource);
+    }
+
+    @Bean
     public JdbcTemplate paymentJdbcTemplate(
             @Qualifier("paymentDataSource") DataSource dataSource
     ) {

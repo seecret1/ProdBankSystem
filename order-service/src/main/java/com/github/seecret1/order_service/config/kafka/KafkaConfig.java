@@ -9,6 +9,8 @@ import com.github.seecret1.order_service.dto.card.OrderUpdateCardDto;
 import com.github.seecret1.order_service.dto.credit.OrderCreditDto;
 import com.github.seecret1.order_service.dto.delivery.OrderCardDeliveryDto;
 import com.github.seecret1.order_service.dto.invoice.OrderInvoiceDto;
+import com.github.seecret1.kafka_common.KafkaProducerSettings;
+import com.github.seecret1.kafka_common.KafkaTopicFactory;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -19,7 +21,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
-import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.*;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
@@ -56,6 +57,10 @@ public class KafkaConfig {
 
     private final ObjectMapper objectMapper;
 
+    private final KafkaTopicFactory kafkaTopicFactory;
+
+    private final KafkaProducerSettings kafkaProducerSettings;
+
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, BaseMessage> actionMessageKafkaListenerContainerFactory() {
         var factory = new ConcurrentKafkaListenerContainerFactory<String, BaseMessage>();
@@ -72,73 +77,49 @@ public class KafkaConfig {
             @org.springframework.beans.factory.annotation.Value("${app.kafka.invoice-action-results:invoice-action-results}") String results,
             @org.springframework.beans.factory.annotation.Value("${app.kafka.card-action-check-results:card-action-check-results}") String checks) {
         return new org.springframework.kafka.core.KafkaAdmin.NewTopics(
-                TopicBuilder.name(requests).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build(),
-                TopicBuilder.name(results).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build(),
-                TopicBuilder.name(checks).partitions(kafkaProperties.getPartitions()).replicas(kafkaProperties.getReplicas()).build());
+                kafkaTopicFactory.regular(requests, kafkaProperties.getPartitions(), kafkaProperties.getReplicas()),
+                kafkaTopicFactory.regular(results, kafkaProperties.getPartitions(), kafkaProperties.getReplicas()),
+                kafkaTopicFactory.regular(checks, kafkaProperties.getPartitions(), kafkaProperties.getReplicas()));
     }
 
     @Bean
     public NewTopic translateTopic() {
-        return TopicBuilder.name(kafkaProperties.getTranslateTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getTranslateTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic innerCreditTopic() {
-        return TopicBuilder.name(kafkaProperties.getCreditsTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getCreditsTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic innerDebitTopic() {
-        return TopicBuilder.name(kafkaProperties.getCardsTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getCardsTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic responseTopic() {
-        return TopicBuilder.name(kafkaProperties.getResponseTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getResponseTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic orderUpdateCardTopic() {
-        return TopicBuilder.name(kafkaProperties.getOrdersUpdateCard())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getOrdersUpdateCard(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic orderTopic() {
-        return TopicBuilder.name(kafkaProperties.getOrdersDebit())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.regular(kafkaProperties.getOrdersDebit(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic retryTopic() {
-        return TopicBuilder.name(kafkaProperties.getRetryTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.retry(kafkaProperties.getRetryTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
     public NewTopic orderDltTopic() {
-        return TopicBuilder.name(kafkaProperties.getDltTopic())
-                .partitions(kafkaProperties.getPartitions())
-                .replicas(kafkaProperties.getReplicas())
-                .build();
+        return kafkaTopicFactory.dlt(kafkaProperties.getDltTopic(), kafkaProperties.getPartitions(), kafkaProperties.getReplicas());
     }
 
     @Bean
@@ -498,6 +479,8 @@ public class KafkaConfig {
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getBootstrapServers());
         config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
+
+        kafkaProducerSettings.applyTo(config);
 
         config.putAll(kafkaSslConfig.getSslConfigs());
 

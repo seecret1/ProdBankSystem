@@ -1,5 +1,6 @@
 package com.github.seecet1.outbox_service.repository;
 
+import com.github.seecet1.outbox_service.dto.OutboxRetry;
 import com.github.seecet1.outbox_service.entity.TransactionOutbox;
 import com.github.seecet1.outbox_service.entity.enums.OutboxMessageType;
 import com.github.seecet1.outbox_service.entity.enums.PaymentStatus;
@@ -15,7 +16,7 @@ import java.time.Instant;
 import java.util.List;
 
 @Repository
-public class TransactionOutboxRepository extends AbstractOutboxJdbcRepository<TransactionOutbox> {
+public class TransactionOutboxRepository extends AbstractOutboxJdbcRepository<TransactionOutbox> implements OutboxDeliveryRepository<TransactionOutbox> {
 
     public TransactionOutboxRepository(@Qualifier("transactionJdbcTemplate") JdbcTemplate jdbcTemplate) {
         super(jdbcTemplate);
@@ -87,13 +88,25 @@ public class TransactionOutboxRepository extends AbstractOutboxJdbcRepository<Tr
                 """, Timestamp.from(processedAt), outbox.getId());
     }
 
-    public void releaseForRetry(String id, String errorMessage) {
-        jdbcTemplate.update("""
+    @Override
+    public void markProcessedBatch(List<TransactionOutbox> events, Instant processedAt) {
+        events.forEach(event -> markProcessed(event, processedAt));
+    }
+
+    @Override
+    public void releaseForRetryBatch(List<OutboxRetry> retries) {
+        if (retries.isEmpty()) {
+            return;
+        }
+        jdbcTemplate.batchUpdate("""
                 UPDATE transaction_bank.transactions_outbox
                 SET retry_count = COALESCE(retry_count, 0) + 1,
                     error_message = ?, publishing_at = NULL
                 WHERE id = ?
-                """, errorMessage, id);
+                """, retries, retries.size(), (statement, retry) -> {
+            statement.setString(1, retry.errorMessage());
+            statement.setString(2, retry.outboxId());
+        });
     }
 
     @Override

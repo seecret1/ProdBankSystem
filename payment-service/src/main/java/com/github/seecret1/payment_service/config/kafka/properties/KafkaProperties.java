@@ -29,6 +29,14 @@ public class KafkaProperties {
 
     private String dltGroupId;
 
+    private String recipientUsersTopic;
+
+    private String recipientInvoicesTopic;
+
+    private String recipientCardsTopic;
+
+    private String recipientDirectoryGroupId;
+
     private Integer maxPullRecords;
 
     private Integer fetchMaxWaitMs = 1500;

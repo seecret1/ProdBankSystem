@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -34,6 +35,12 @@ public class CardServiceSecurityConfig {
     private final JwtTokenProvider jwtTokenProvider;
 
     @Bean
+    public WebSecurityCustomizer webSecurityCustomizer() {
+        return web -> web.ignoring()
+                .requestMatchers("/actuator/axelix-**");
+    }
+
+    @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -48,7 +55,10 @@ public class CardServiceSecurityConfig {
                                 "/swagger-resources/**", "/webjars/**"
                         ).permitAll()
                         .requestMatchers("/actuator/**").permitAll()
-                        .requestMatchers("/api/v1/internal/cards/authorizations/consume").permitAll()
+                        .requestMatchers(
+                                "/api/v1/internal/cards/authorizations/consume",
+                                "/api/v1/internal/cards/recipients/resolve"
+                        ).permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(

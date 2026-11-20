@@ -168,13 +168,13 @@ class CardSchedulerServiceImplTest {
         Page<Card> page = new PageImpl<>(List.of(card));
         when(internalCardService.findExpiryActiveCards(any(LocalDate.class), any(Pageable.class)))
                 .thenReturn(page);
-        when(cardService.updateStatus(card.getNumber(), CardStatus.EXPIRED))
+        when(cardService.updateStatus(card.getId(), CardStatus.EXPIRED))
                 .thenReturn(mock(CardResponse.class));
 
         schedulerService.updateStatusExpiryCards();
 
         verify(internalCardService, times(1)).findExpiryActiveCards(any(LocalDate.class), any(Pageable.class));
-        verify(cardService, times(1)).updateStatus(card.getNumber(), CardStatus.EXPIRED);
+        verify(cardService, times(1)).updateStatus(card.getId(), CardStatus.EXPIRED);
     }
 
     @Test
@@ -207,14 +207,14 @@ class CardSchedulerServiceImplTest {
         Page<Card> page = new PageImpl<>(List.of(card, card2));
         when(internalCardService.findExpiryActiveCards(any(LocalDate.class), any(Pageable.class)))
                 .thenReturn(page);
-        doThrow(new RuntimeException("Update failed")).when(cardService).updateStatus(card.getNumber(), CardStatus.EXPIRED);
-        when(cardService.updateStatus(card2.getNumber(), CardStatus.EXPIRED))
+        doThrow(new RuntimeException("Update failed")).when(cardService).updateStatus(card.getId(), CardStatus.EXPIRED);
+        when(cardService.updateStatus(card2.getId(), CardStatus.EXPIRED))
                 .thenReturn(mock(CardResponse.class));
 
         schedulerService.updateStatusExpiryCards();
 
-        verify(cardService, times(1)).updateStatus(card.getNumber(), CardStatus.EXPIRED);
-        verify(cardService, times(1)).updateStatus(card2.getNumber(), CardStatus.EXPIRED);
+        verify(cardService, times(1)).updateStatus(card.getId(), CardStatus.EXPIRED);
+        verify(cardService, times(1)).updateStatus(card2.getId(), CardStatus.EXPIRED);
     }
 
     @Test

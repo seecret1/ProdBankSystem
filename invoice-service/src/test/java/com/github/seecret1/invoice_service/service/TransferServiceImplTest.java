@@ -18,7 +18,7 @@ import com.github.seecret1.invoice_service.service.payment.impl.TransferServiceI
 import com.github.seecret1.invoice_service.service.payment.operation.CreditInvoiceOperation;
 import com.github.seecret1.invoice_service.service.payment.operation.DebitInvoiceOperation;
 import com.github.seecret1.invoice_service.service.payment.operation.InvoiceOperationRegistry;
-import com.github.seecret1.invoice_service.service.payment.operation.InvoicePaymentService;
+import com.github.seecret1.invoice_service.service.payment.InvoicePaymentService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

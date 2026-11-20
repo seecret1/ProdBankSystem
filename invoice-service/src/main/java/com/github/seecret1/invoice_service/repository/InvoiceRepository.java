@@ -2,6 +2,7 @@ package com.github.seecret1.invoice_service.repository;
 
 import com.github.seecret1.invoice_service.entity.CardInvoice;
 import com.github.seecret1.invoice_service.entity.Invoice;
+import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,4 +32,13 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
     boolean existsByInvoiceNumber(String invoiceNumber);
 
     Optional<Invoice> findByInvoiceNumberAndDeletedFalse(String invoiceNumber);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from CardInvoice c " +
+            "where c.userId = :userId and c.currency = :currency and c.deleted = false order by c.id")
+    List<CardInvoice> findCardInvoicesForPrimaryUpdate(String userId, String currency);
+
+    @Query("select (count(c) > 0) from CardInvoice c where c.userId = :userId and c.currency = :currency " +
+            "and c.primaryAccount = true and c.deleted = false")
+    boolean existsPrimaryCardInvoice(String userId, String currency);
 }

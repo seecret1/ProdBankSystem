@@ -36,7 +36,7 @@ class InvoiceCreationRoutingTest {
         properties.setTranslateTopic("created");
         when(cards.createForOrder(any())).thenReturn(new CardInvoiceResponse("invoice", "card",
                 InvoiceType.DEBIT_PERSONAL, "number", "RUB", InvoiceStatus.ACTIVE, BigDecimal.ZERO,
-                false, null, null, null, null, BigDecimal.TEN, BigDecimal.ONE));
+                false, false, null, null, null, null, BigDecimal.TEN, BigDecimal.ONE));
         doThrow(new IllegalStateException("Kafka temporarily unavailable")).doNothing()
                 .when(messages).sendWithWait(eq("created"), any());
         var request = OrderInvoiceDto.builder().traceId("trace").userId("user").orderId("order")
@@ -67,7 +67,7 @@ class InvoiceCreationRoutingTest {
             assertThat(request.spendingLimit()).isEqualByComparingTo(spendingLimit);
             assertThat(request.freeLimit()).isEqualByComparingTo(commissionLimit);
             return new CardInvoiceResponse("invoice", "card", invoiceType, "number", "RUB",
-                    InvoiceStatus.ACTIVE, BigDecimal.ZERO, false, null, null, null, null,
+                    InvoiceStatus.ACTIVE, BigDecimal.ZERO, false, false, null, null, null, null,
                     spendingLimit, commissionLimit);
         });
         when(credits.create(any())).thenAnswer(call -> {

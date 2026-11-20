@@ -15,6 +15,7 @@ import com.github.seecret1.cardservice.repository.CardRepository;
 import com.github.seecret1.cardservice.repository.CardActionRequestRepository;
 import com.github.seecret1.cardservice.repository.specification.CardSpecification;
 import com.github.seecret1.cardservice.service.CardService;
+import com.github.seecret1.cardservice.service.RecipientCardEventService;
 import com.github.seecret1.cardservice.service.generator.CardNumberGenerator;
 import com.github.seecret1.cardservice.utils.CardHashUtils;
 import com.github.seecret1.cardservice.utils.CardMaskUtils;
@@ -51,6 +52,8 @@ public class CardServiceImpl implements CardService {
     private final CardNumberGenerator cardNumberGenerator;
 
     private final CardActionRequestRepository cardActionRequests;
+
+    private final RecipientCardEventService recipientCardEventService;
 
     @Override
     @Transactional(readOnly = true)
@@ -178,6 +181,7 @@ public class CardServiceImpl implements CardService {
             card.setStatus(CardStatus.ACTIVE);
             card.setInvoiceId(invoiceId);
             cardRepository.save(card);
+            recipientCardEventService.enqueue(card);
             log.info("Successfully activate card: {}", id);
             log.info("Linked card and invoice: {}", invoiceId);
             return cardMapper.toYourDtoResponse(card);
@@ -207,6 +211,7 @@ public class CardServiceImpl implements CardService {
         if (card.getStatus() == CardStatus.PENDING) {
             card.setStatus(CardStatus.REJECTED);
             cardRepository.save(card);
+            recipientCardEventService.enqueue(card);
         } else if (card.getStatus() != CardStatus.REJECTED) {
             throw new CardException("Card cannot be rejected");
         }
@@ -239,6 +244,7 @@ public class CardServiceImpl implements CardService {
 
         var order = cardMapper.toOrderCardDto(savedCard, request, user.id());
         orderKafkaProducerService.sendWithWait(order);
+        recipientCardEventService.enqueue(savedCard);
 
         log.info("Save card with status PENDING");
         return cardMapper.toYourDtoResponse(savedCard);
@@ -278,6 +284,7 @@ public class CardServiceImpl implements CardService {
 
         log.debug("Update card status: {}", card);
         cardRepository.save(card);
+        recipientCardEventService.enqueue(card);
         log.info("Update card successful");
         return cardMapper.toDtoResponse(card);
     }
@@ -304,6 +311,7 @@ public class CardServiceImpl implements CardService {
 
         log.debug("Extend card status: {}", card.getStatus());
         cardRepository.save(card);
+        recipientCardEventService.enqueue(card);
         log.info("Extend card successful");
         return cardMapper.toDtoResponse(card);
     }
@@ -341,6 +349,7 @@ public class CardServiceImpl implements CardService {
 
         card.softDelete(user.username());
         cardRepository.save(card);
+        recipientCardEventService.enqueue(card);
         log.info("Soft delete card successful");
     }
 
@@ -362,6 +371,7 @@ public class CardServiceImpl implements CardService {
         var card = cardRepository.findByIdIncludingDeletedForUpdate(id)
                 .orElseThrow(() -> new CardNotFoundException("Card not found by id: " + id));
         checkNoPendingAction(id);
+        recipientCardEventService.enqueue(card, false);
         cardRepository.delete(card);
         log.info("Hard delete card successful");
     }

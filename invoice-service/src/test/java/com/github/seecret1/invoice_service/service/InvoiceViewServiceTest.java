@@ -4,6 +4,7 @@ import com.github.seecret1.invoice_service.entity.*;
 import com.github.seecret1.invoice_service.entity.enums.*;
 import com.github.seecret1.invoice_service.mapper.*;
 import com.github.seecret1.invoice_service.repository.*;
+import com.github.seecret1.invoice_service.service.impl.InvoiceViewServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.data.domain.Page;
@@ -17,7 +18,7 @@ class InvoiceViewServiceTest {
     final InvoiceActionRepository actions = mock(InvoiceActionRepository.class);
     final InvoiceCardActionRepository cardActions = mock(InvoiceCardActionRepository.class);
     final OperationRepository operations = mock(OperationRepository.class);
-    final InvoiceViewService service = new InvoiceViewService(invoices, new InvoiceMapper(), new OperationMapper(), actions, cardActions, operations);
+    final InvoiceViewServiceImpl service = new InvoiceViewServiceImpl(invoices, new InvoiceMapper(), new OperationMapper(), actions, cardActions, operations);
 
     @BeforeEach void setup() {
         ReflectionTestUtils.setField(service, "pageSize", 20);

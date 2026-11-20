@@ -13,6 +13,7 @@ import com.github.seecret1.userservice.exception.UserNotFoundException;
 import com.github.seecret1.userservice.mapper.UserMapper;
 import com.github.seecret1.userservice.model.UserFilterModel;
 import com.github.seecret1.userservice.repository.UserRepository;
+import com.github.seecret1.userservice.repository.IndividualRepository;
 import com.github.seecret1.userservice.service.impl.UserServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,6 +48,12 @@ class UserServiceTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private IndividualRepository individualRepository;
+
+    @Mock
+    private RecipientUserEventService recipientUserEventService;
 
     @InjectMocks
     private UserServiceImpl userService;
