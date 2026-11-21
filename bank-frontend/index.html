@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-bs-theme="dark">
+<html lang="ru" data-style="dark" data-bs-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -10,13 +10,15 @@
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <meta name="theme-color" content="#080808" />
+    <meta name="theme-color" content="#101211" />
     <script>
       try {
-        const style = localStorage.getItem('aster-bank:style') === 'color' ? 'color' : 'mono';
+        const saved = localStorage.getItem('aster-bank:style');
+        const style = saved === 'color' || saved === 'light' || saved === 'glass' ? saved : 'dark';
         document.documentElement.dataset.style = style;
-        document.querySelector('meta[name="theme-color"]').content = style === 'color' ? '#170b2c' : '#080808';
-      } catch { document.documentElement.dataset.style = 'mono'; }
+        document.documentElement.dataset.bsTheme = style === 'light' ? 'light' : 'dark';
+        document.querySelector('meta[name="theme-color"]').content = style === 'light' ? '#f3f0e9' : style === 'color' ? '#151922' : style === 'glass' ? '#111a22' : '#101211';
+      } catch { document.documentElement.dataset.style = 'dark'; }
     </script>
     <meta name="description" content="Aster Bank — цифровой банк для карт, счетов и переводов" />
     <title>Aster Bank</title>

@@ -20,7 +20,7 @@ public class InvoiceMapper {
         return new InvoiceResponse(invoice.getId(), invoice.getCardId(), invoice.getInvoiceType(),
                 invoice.getInvoiceNumber(), invoice.getCurrency(), invoice.getStatus(),
                 invoice.getBalance(), invoice.getDeleted(), invoice.getBalance(),
-                invoice.getSpendingLimit(), invoice.getFreeLimit());
+                null, null, null, invoice.getSpendingLimit(), invoice.getFreeLimit());
     }
 
     public InvoiceResponse toInvoiceResponse(CreditInvoice invoice) {
@@ -30,6 +30,7 @@ public class InvoiceMapper {
                 invoice.getAvailableCredit() == null
                         ? invoice.getBalance()
                         : invoice.getBalance().add(invoice.getAvailableCredit()),
+                invoice.getCreditLimit(), invoice.getAvailableCredit(), invoice.getUsedAmount(),
                 null, null);
     }
 
@@ -62,6 +63,9 @@ public class InvoiceMapper {
                 response.balance(),
                 response.deleted(),
                 response.balance(),
+                null,
+                null,
+                null,
                 response.spendingLimit(),
                 response.freeLimit()
         );
@@ -84,6 +88,11 @@ public class InvoiceMapper {
                 response.availableCredit() == null
                         ? response.balance()
                         : response.balance().add(response.availableCredit()),
+                response.creditLimit(),
+                response.availableCredit(),
+                response.creditLimit() == null || response.availableCredit() == null
+                        ? null
+                        : response.creditLimit().subtract(response.availableCredit()),
                 null,
                 null
         );

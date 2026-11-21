@@ -1,4 +1,4 @@
-import { Plus, RefreshCw, X } from 'lucide-react'
+import { CheckCircle2, Plus, RefreshCw, X } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { createCard, fetchYourCards } from '../api/cards'
 import { getApiErrorMessage } from '../api/client'
@@ -126,6 +126,31 @@ export default function CardsPage() {
       controller.abort()
     }
   }, [cityQuery, form.receivingMethod, officePage])
+
+  const selectOffice = (office: OfficeOption) => {
+    setSelectedOffice(office)
+    setCityQuery(office.address.city)
+    setAddressQuery(office.address.address)
+    setDelivery((current) => ({
+      ...current,
+      address: office.address.address,
+      zipCode: office.address.zipCode,
+      city: office.address.city,
+      countryCode: office.address.countryCode.toUpperCase(),
+    }))
+    setError('')
+  }
+
+  const changeSelectedOffice = () => {
+    setSelectedOffice(null)
+    setDelivery((current) => ({
+      ...current,
+      address: '',
+      zipCode: '',
+      city: '',
+      countryCode: 'RUS',
+    }))
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -265,7 +290,7 @@ export default function CardsPage() {
                         <input id="officeCity" className="form-control" autoComplete="off" value={cityQuery} placeholder="Начните вводить название города" onChange={(event) => {
                           setCityQuery(event.target.value)
                           setAddressQuery('')
-                          setSelectedOffice(null)
+                          if (selectedOffice) changeSelectedOffice()
                           setOfficePage(0)
                           setOffices([])
                           setOfficeTotalPages(0)
@@ -275,7 +300,10 @@ export default function CardsPage() {
                       </div>
                       <div className="col-md-6">
                         <label className="form-label" htmlFor="officeAddressSearch">Адрес на текущей странице</label>
-                        <input id="officeAddressSearch" className="form-control" value={addressQuery} placeholder="Например, Тверская" onChange={(event) => setAddressQuery(event.target.value)} disabled={offices.length === 0} />
+                        <input id="officeAddressSearch" className="form-control" value={addressQuery} placeholder="Например, Тверская" onChange={(event) => {
+                          setAddressQuery(event.target.value)
+                          if (selectedOffice) changeSelectedOffice()
+                        }} disabled={offices.length === 0} />
                       </div>
                       <div className="col-12">
                         {officeError && <div className="alert alert-danger py-2 mb-2">{officeError}</div>}
@@ -286,17 +314,8 @@ export default function CardsPage() {
                         ) : (
                           <div className="office-options" role="radiogroup" aria-label="Доступные офисы">
                             {displayedOffices.map((office) => (
-                              <button key={office.id} type="button" role="radio" aria-checked={selectedOffice?.id === office.id} className={`office-option ${selectedOffice?.id === office.id ? 'is-selected' : ''}`} onClick={() => {
-                                setSelectedOffice(office)
-                                setDelivery({
-                                  ...delivery,
-                                  address: office.address.address,
-                                  zipCode: office.address.zipCode,
-                                  city: office.address.city,
-                                  countryCode: office.address.countryCode,
-                                })
-                              }}>
-                                <strong>{office.name}</strong>
+                              <button key={office.id} type="button" role="radio" aria-checked={selectedOffice?.id === office.id} className={`office-option ${selectedOffice?.id === office.id ? 'is-selected' : ''}`} onClick={() => selectOffice(office)}>
+                                <span className="office-option-heading"><strong>{office.name}</strong>{selectedOffice?.id === office.id && <CheckCircle2 size={19} aria-label="Офис выбран" />}</span>
                                 <span><HighlightedText text={office.address.address} query={addressQuery} /></span>
                                 <small>{office.contactPhone}</small>
                               </button>
@@ -308,6 +327,21 @@ export default function CardsPage() {
                             <button type="button" className="btn btn-ghost btn-sm" disabled={officePage === 0 || officesLoading} onClick={() => { setOfficesLoading(true); setOfficeError(''); setOfficePage((page) => page - 1) }}>Назад</button>
                             <span className="muted small">Страница {officePage + 1} из {officeTotalPages}</span>
                             <button type="button" className="btn btn-ghost btn-sm" disabled={officePage + 1 >= officeTotalPages || officesLoading} onClick={() => { setOfficesLoading(true); setOfficeError(''); setOfficePage((page) => page + 1) }}>Далее</button>
+                          </div>
+                        )}
+                        {selectedOffice && (
+                          <div className="selected-office-details mt-3" role="status" aria-live="polite">
+                            <div className="selected-office-heading">
+                              <span><CheckCircle2 size={20} aria-hidden="true" /><strong>Офис выбран</strong></span>
+                              <button type="button" className="btn btn-ghost btn-sm" onClick={() => { changeSelectedOffice(); setAddressQuery('') }}>Выбрать другой</button>
+                            </div>
+                            <div className="row g-2 mt-1">
+                              <div className="col-md-6"><span>Название</span><strong>{selectedOffice.name}</strong></div>
+                              <div className="col-md-6"><span>Адрес</span><strong>{delivery.address}</strong></div>
+                              <div className="col-md-4"><span>Город</span><strong>{delivery.city}</strong></div>
+                              <div className="col-md-4"><span>Индекс</span><strong>{delivery.zipCode}</strong></div>
+                              <div className="col-md-4"><span>Код страны</span><strong>{delivery.countryCode}</strong></div>
+                            </div>
                           </div>
                         )}
                       </div>

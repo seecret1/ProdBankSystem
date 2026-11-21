@@ -8,6 +8,7 @@ import CardStatusView from '../components/CardStatusView'
 import CardOperations from '../components/CardOperations'
 import type { Invoice } from '../api/cardOperations'
 import type { BankCard } from '../types/bank'
+import { formatMoney } from '../utils/format'
 
 function formatDate(value: string | null) {
   if (!value) return '—'
@@ -26,9 +27,17 @@ function CardDetails({ id }: { id: string }) {
   const [error, setError] = useState('')
   const [showNumber, setShowNumber] = useState(false)
   const [revision, setRevision] = useState(0)
-  const [invoiceSummary, setInvoiceSummary] = useState<Pick<Invoice, 'balance' | 'currency' | 'status'> | null>(null)
+  const [invoiceSummary, setInvoiceSummary] = useState<Pick<Invoice, 'balance' | 'currency' | 'status' | 'availableAmount' | 'creditLimit' | 'availableCredit' | 'usedAmount'> | null>(null)
   const updateInvoiceSummary = useCallback((invoice: Invoice) => {
-    setInvoiceSummary({ balance: invoice.balance, currency: invoice.currency, status: invoice.status })
+    setInvoiceSummary({
+      balance: invoice.balance,
+      currency: invoice.currency,
+      status: invoice.status,
+      availableAmount: invoice.availableAmount,
+      creditLimit: invoice.creditLimit,
+      availableCredit: invoice.availableCredit,
+      usedAmount: invoice.usedAmount,
+    })
   }, [])
 
   useEffect(() => {
@@ -74,6 +83,12 @@ function CardDetails({ id }: { id: string }) {
               </span>
             </dd></div>
             <div><dt>Тип карты</dt><dd>{card.type === 'CREDIT' ? 'Кредитная' : card.type === 'DEBIT_PERSONAL' ? 'Именная дебетовая' : 'Дебетовая'}</dd></div>
+            {card.type === 'CREDIT' && invoiceSummary && <>
+              <div><dt>Доступно</dt><dd>{formatMoney(invoiceSummary.availableAmount ?? invoiceSummary.balance, invoiceSummary.currency)}</dd></div>
+              <div><dt>Использовано</dt><dd>{formatMoney(invoiceSummary.usedAmount ?? 0, invoiceSummary.currency)}</dd></div>
+              {invoiceSummary.creditLimit !== undefined && <div><dt>Кредитный лимит</dt><dd>{formatMoney(invoiceSummary.creditLimit, invoiceSummary.currency)}</dd></div>}
+              {invoiceSummary.balance > 0 && <div><dt>Собственные средства</dt><dd>{formatMoney(invoiceSummary.balance, invoiceSummary.currency)}</dd></div>}
+            </>}
             <div><dt>Платёжная система</dt><dd>{card.paymentSystem === 'MIR' ? 'МИР' : card.paymentSystem}</dd></div>
             {(card.status === 'ACTIVE' || card.status === 'EXTENDED') && <div><dt>Дата активации</dt><dd>{formatDate(card.dateActivation)}</dd></div>}
             <div><dt>Действует до</dt><dd>{formatDate(card.dateExpiry)}</dd></div>

@@ -4,12 +4,16 @@ import type { JwtAuthenticationDto } from '../types/bank'
 const TOKEN_KEY = 'prodbank.token'
 const REFRESH_KEY = 'prodbank.refresh'
 
+export const SESSION_EXPIRED_EVENT = 'prodbank:session-expired'
+export const TOKENS_UPDATED_EVENT = 'prodbank:tokens-updated'
+
 export const tokenStore = {
   getAccess: () => localStorage.getItem(TOKEN_KEY),
   getRefresh: () => localStorage.getItem(REFRESH_KEY),
   set: (token: string, refreshToken: string) => {
     localStorage.setItem(TOKEN_KEY, token)
     localStorage.setItem(REFRESH_KEY, refreshToken)
+    window.dispatchEvent(new Event(TOKENS_UPDATED_EVENT))
   },
   clear: () => {
     localStorage.removeItem(TOKEN_KEY)
@@ -61,7 +65,7 @@ api.interceptors.response.use(
         return api(request)
       } catch {
         tokenStore.clear()
-        window.dispatchEvent(new Event('prodbank:session-expired'))
+        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
       }
     }
 

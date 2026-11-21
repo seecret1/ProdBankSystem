@@ -10,6 +10,8 @@ public interface PaymentService {
 
     PaymentResponse create(String userId, PaymentRequest request);
 
+    PaymentResponse getById(String userId, String paymentId);
+
     PaymentResponse confirm(String userId, String paymentId, String confirmationToken);
 
     PaymentResponse update(TransactionMessage message);
