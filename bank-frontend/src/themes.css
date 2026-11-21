@@ -875,6 +875,24 @@ html[data-style] .office-option:hover {
   transform: translateY(-2px);
 }
 
+html[data-style] .office-option.is-selected {
+  border-color: color-mix(in srgb, var(--accent) 78%, var(--text));
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg-elevated) 76%, var(--accent) 24%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 10px 26px rgba(0, 0, 0, .1);
+  transform: translateY(-2px);
+}
+
+.office-option-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; color: inherit !important; }
+.office-option-heading svg { flex: 0 0 auto; color: var(--accent-strong); }
+.selected-office-details { padding: 1rem; border: 1px solid color-mix(in srgb, var(--accent) 65%, var(--grey)); border-radius: 1.15rem; color: var(--text); background: color-mix(in srgb, var(--bg-elevated) 82%, var(--accent) 18%); }
+.selected-office-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.selected-office-heading > span { display: inline-flex; align-items: center; gap: .5rem; }
+.selected-office-heading svg { color: var(--accent-strong); }
+.selected-office-details .row > div { display: grid; gap: .15rem; }
+.selected-office-details .row span { color: var(--muted); font-size: .78rem; }
+.selected-office-details .row strong { overflow-wrap: anywhere; font-size: .9rem; }
+
 html[data-style] .form-control,
 html[data-style] .form-select,
 html[data-style] .custom-select-menu,
