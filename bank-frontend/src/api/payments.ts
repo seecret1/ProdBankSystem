@@ -33,6 +33,11 @@ export async function confirmPayment(paymentId: string, confirmationToken: strin
   return data
 }
 
+export async function fetchPayment(paymentId: string): Promise<PaymentResponse> {
+  const { data } = await api.get<PaymentResponse>(`/public/payments/${encodeURIComponent(paymentId)}`)
+  return data
+}
+
 export async function fetchPaymentSecuritySettings(): Promise<PaymentSecuritySettings> {
   const { data } = await api.get<PaymentSecuritySettings>('/public/payments/security-settings')
   return data

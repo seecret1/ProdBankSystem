@@ -609,6 +609,45 @@ html .auth-shell-login .auth-sakura-art {
 @keyframes confirmation-modal-in { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (max-width: 520px) { .confirmation-modal-actions { flex-direction: column; } .confirmation-modal-actions .btn { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .confirmation-modal-backdrop, .confirmation-modal { animation: none; } }
+
+/* Асинхронный статус платежей */
+.payment-status-backdrop { position: fixed; inset: 0; z-index: 1500; display: grid; place-items: center; padding: 1rem; background: rgba(8, 13, 18, .66); backdrop-filter: blur(10px); animation: confirmation-backdrop-in 180ms ease-out; }
+.payment-status-modal { width: min(560px, 100%); padding: clamp(1.2rem, 4vw, 2rem); border: 1px solid var(--grey); border-radius: 1.6rem; color: var(--text); background: var(--bg-elevated); box-shadow: var(--shadow); animation: confirmation-modal-in 240ms cubic-bezier(.2, .8, .2, 1); }
+.payment-status-heading { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: .9rem; }
+.payment-status-heading h3 { margin: .1rem 0 .3rem; font-size: clamp(1.25rem, 3vw, 1.6rem); }
+.payment-status-heading p { margin: 0; color: var(--muted); line-height: 1.5; }
+.payment-status-icon { display: grid; flex: 0 0 auto; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; color: var(--accent-strong); background: var(--accent-soft); }
+.payment-status-modal.is-error .payment-status-icon, .payment-status-toast.is-error .payment-status-icon { color: #f26f76; background: rgba(242, 111, 118, .13); }
+.payment-status-modal.is-processing .payment-status-icon, .payment-status-toast.is-processing .payment-status-icon { color: var(--accent-strong); }
+.payment-status-close { display: grid; flex: 0 0 2.1rem; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0; border: 0; border-radius: 50%; color: var(--muted); background: transparent; transition: color 160ms ease, background 160ms ease, transform 160ms ease; }
+.payment-status-close:hover { color: var(--text); background: var(--bg-soft); transform: rotate(6deg); }
+.payment-status-details { display: grid; gap: .15rem; margin: 1.35rem 0 0; padding: .45rem .9rem; border: 1px solid var(--grey); border-radius: 1rem; background: var(--bg-soft); }
+.payment-status-details > div { display: grid; grid-template-columns: minmax(7rem, .75fr) minmax(0, 1.25fr); gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--grey); }
+.payment-status-details > div:last-child { border-bottom: 0; }
+.payment-status-details dt { color: var(--muted); font-weight: 500; }
+.payment-status-details dd { min-width: 0; margin: 0; overflow-wrap: anywhere; text-align: right; font-weight: 650; }
+.payment-status-hint, .payment-status-warning { margin: .9rem 0 0; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.payment-status-warning { color: #d68d42; }
+.payment-status-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .65rem; margin-top: 1.25rem; }
+.payment-status-spinner { animation: payment-status-spin 1s linear infinite; }
+.payment-status-toasts { position: fixed; z-index: 1600; top: 1.1rem; right: 1.1rem; display: grid; gap: .75rem; width: min(390px, calc(100vw - 2rem)); pointer-events: none; }
+.payment-status-toast { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: .75rem; padding: .9rem; border: 1px solid var(--grey); border-left: 3px solid var(--accent-strong); border-radius: 1.15rem; color: var(--text); background: color-mix(in srgb, var(--bg-elevated) 92%, transparent); box-shadow: var(--shadow); backdrop-filter: blur(18px) saturate(1.25); pointer-events: auto; animation: payment-toast-in 260ms cubic-bezier(.2, .8, .2, 1); }
+.payment-status-toast.is-error { border-left-color: #f26f76; }
+.payment-status-toast .payment-status-icon { width: 2.35rem; height: 2.35rem; }
+.payment-status-toast-body { display: grid; min-width: 0; gap: .15rem; }
+.payment-status-toast-body > strong { line-height: 1.3; }
+.payment-status-toast-body > span, .payment-status-toast-body > small { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.payment-status-toast-body > a { width: fit-content; margin-top: .25rem; color: var(--accent-strong); font-size: .82rem; font-weight: 650; text-decoration: none; }
+@keyframes payment-status-spin { to { transform: rotate(360deg); } }
+@keyframes payment-toast-in { from { opacity: 0; transform: translateX(24px) scale(.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@media (max-width: 540px) {
+  .payment-status-toasts { top: .65rem; right: .65rem; width: calc(100vw - 1.3rem); }
+  .payment-status-details > div { grid-template-columns: 1fr; gap: .15rem; }
+  .payment-status-details dd { text-align: left; }
+  .payment-status-actions { flex-direction: column-reverse; }
+  .payment-status-actions .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .payment-status-backdrop, .payment-status-modal, .payment-status-toast, .payment-status-spinner { animation: none; } }
 .history-entry { padding: .8rem 0; border-bottom: 1px solid var(--grey); overflow-wrap: anywhere; }
 .history-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin: 1rem 0 .45rem; }
 .history-summary-card { min-width: 0; padding: .9rem 1rem; border: 1px solid var(--grey); border-radius: 1rem; background: var(--bg-soft); }

@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, CreditCard, Landmark, Phone, RefreshCw, Send, ShieldCheck } from 'lucide-react'
+import { ArrowRight, CreditCard, Landmark, Phone, RefreshCw, Send, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
@@ -7,6 +7,7 @@ import { fetchYourCards } from '../api/cards'
 import { getApiErrorMessage } from '../api/client'
 import { confirmPayment, createCardTransfer, createInvoiceTransfer, createPhoneTransfer } from '../api/payments'
 import CustomSelect from '../components/CustomSelect'
+import { usePaymentTracking } from '../context/PaymentTrackingContext'
 import type { BankCard, PaymentResponse } from '../types/bank'
 
 interface TransferAccount {
@@ -20,10 +21,6 @@ const maskNumber = (value: string) => {
   const compact = value.replace(/\s/g, '')
   return compact.length > 4 ? `•••• ${compact.slice(-4)}` : compact
 }
-
-const shortId = (value: string) => value.length > 16
-  ? `${value.slice(0, 8)}…${value.slice(-4)}`
-  : value
 
 const cardDigits = (value: string) => value.replace(/\D/g, '').slice(0, 19)
 
@@ -60,6 +57,7 @@ function transferCommission(account: TransferAccount | null, amount: number) {
 }
 
 export default function TransferPage() {
+  const { trackPayment } = usePaymentTracking()
   const [accounts, setAccounts] = useState<TransferAccount[]>([])
   const [sourceInvoiceId, setSourceInvoiceId] = useState('')
   const [destinationInvoiceId, setDestinationInvoiceId] = useState('')
@@ -72,9 +70,7 @@ export default function TransferPage() {
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
   const [warning, setWarning] = useState('')
-  const [payment, setPayment] = useState<PaymentResponse | null>(null)
   const [awaitingPayment, setAwaitingPayment] = useState<PaymentResponse | null>(null)
-  const [lastRecipientLabel, setLastRecipientLabel] = useState('')
 
   const loadAccounts = useCallback(async () => {
     setLoading(true)
@@ -171,7 +167,6 @@ export default function TransferPage() {
 
   const openConfirmation = (event: FormEvent) => {
     event.preventDefault()
-    setPayment(null)
     const validationError = validate()
     setError(validationError)
     if (!validationError) setConfirming(true)
@@ -198,12 +193,14 @@ export default function TransferPage() {
         : transferMode === 'CARD'
           ? await createCardTransfer({ ...transferBase, destinationCardNumber: normalizedCardNumber })
           : await createPhoneTransfer({ ...transferBase, destinationPhone: normalizedPhone })
-      setLastRecipientLabel(recipientLabel)
       if (result.confirmationRequired) {
         setAwaitingPayment(result)
-        setPayment(null)
       } else {
-        setPayment(result)
+        trackPayment(result, {
+          recipient: recipientLabel || 'Получатель платежа',
+          source: `${cardTypeLabel(source.card)} ${maskNumber(source.card.number)}`,
+          historyPath: source.card.id ? `/app/cards/${source.card.id}` : undefined,
+        })
       }
       setConfirming(false)
       if (!result.confirmationRequired) {
@@ -221,11 +218,15 @@ export default function TransferPage() {
   }
 
   const confirmAwaitingPayment = async () => {
-    if (!awaitingPayment?.confirmationToken || pending) return
+    if (!awaitingPayment?.confirmationToken || pending || !source) return
     setPending(true); setError('')
     try {
       const confirmed = await confirmPayment(awaitingPayment.id, awaitingPayment.confirmationToken)
-      setPayment(confirmed)
+      trackPayment(confirmed, {
+        recipient: recipientLabel || 'Получатель платежа',
+        source: `${cardTypeLabel(source.card)} ${maskNumber(source.card.number)}`,
+        historyPath: source.card.id ? `/app/cards/${source.card.id}` : undefined,
+      })
       setAwaitingPayment(null)
       setAmount('')
       if (transferMode === 'CARD') setDestinationCardNumber('')
@@ -244,8 +245,6 @@ export default function TransferPage() {
     {error && <div className="alert alert-soft" role="alert">{error}</div>}
     <section className="panel security-shortcut mb-3" aria-label="Безопасность переводов"><div><ShieldCheck size={22} aria-hidden="true" /><span><strong>Подтверждение переводов</strong><small>Порог и способ подтверждения настраиваются в разделе безопасности.</small></span></div><Link className="btn btn-ghost" to="/app/security">Настроить</Link></section>
     {awaitingPayment && <section className="panel mb-3" role="status"><h4 className="h6">Требуется подтверждение</h4><p>Перевод ещё не отправлен в обработку. Подтвердите операцию отдельным действием.</p><div className="d-flex gap-2"><button type="button" className="btn btn-sakura" disabled={pending} onClick={() => void confirmAwaitingPayment()}>{pending ? 'Подтверждаем…' : 'Подтвердить и отправить'}</button><button type="button" className="btn btn-ghost" disabled={pending} onClick={() => setAwaitingPayment(null)}>Отмена</button></div></section>}
-    {payment && <div className="panel transfer-success mb-4" role="status"><CheckCircle2 size={30} aria-hidden="true" /><div><h4 className="h5 mb-1">Перевод принят в обработку</h4><p className="mb-1">{money(payment.amount, payment.currency)} отправлено: {lastRecipientLabel || `счёт ${shortId(payment.destinationInvoiceId)}`}.</p><span className="muted small">Номер платежа: {payment.id}</span>{source?.card.id && <div><Link className="bank-card-details-link mt-2" to={`/app/cards/${source.card.id}`}>Посмотреть историю операций</Link></div>}</div></div>}
-
     {loading ? <div className="panel" role="status">Загружаем доступные счета…</div> : !accounts.length ? <div className="panel empty-state"><Landmark size={36} aria-hidden="true" /><h4 className="h5 mt-3">Нет доступных счетов</h4><p className="muted">Для перевода нужна карта с созданным счётом.</p><Link className="btn btn-sakura" to="/app/cards">Перейти к картам</Link></div> : <div className="row g-3">
       <div className="col-lg-7"><form className="panel transfer-form" onSubmit={openConfirmation}><fieldset disabled={pending}>
         <TransferStep number="1" title="Счёт списания" description="Выберите карту, с которой нужно отправить деньги." />

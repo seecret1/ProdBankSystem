@@ -80,6 +80,16 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public PaymentResponse getById(String userId, String paymentId) {
+        return paymentRepository.findByIdAndUserId(paymentId, userId)
+                .map(paymentMapper::toPaymentResponse)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Payment not found: " + paymentId
+                ));
+    }
+
+    @Override
     public PaymentResponse confirm(String userId, String paymentId, String confirmationToken) {
         Payment payment = paymentRepository.findByIdForUpdate(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException(
