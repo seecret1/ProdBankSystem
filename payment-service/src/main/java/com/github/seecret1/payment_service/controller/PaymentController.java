@@ -51,6 +51,16 @@ public class PaymentController {
                 ));
     }
 
+    @GetMapping("/{paymentId}")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get current payment status")
+    public PaymentResponse getPayment(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable String paymentId
+    ) {
+        return orderPaymentService.getById(principal.getUserId(), paymentId);
+    }
+
     @PostMapping("/{paymentId}/confirm")
     public PaymentResponse confirmPayment(
             @AuthenticationPrincipal UserPrincipal principal,

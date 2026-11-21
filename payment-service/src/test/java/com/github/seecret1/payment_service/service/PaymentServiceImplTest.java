@@ -130,6 +130,30 @@ class PaymentServiceImplTest {
     }
 
     @Test
+    @DisplayName("getById: should return only the current user's payment")
+    void shouldGetPaymentByIdAndUserId() {
+        when(paymentRepository.findByIdAndUserId(payment.getId(), userId)).thenReturn(Optional.of(payment));
+        when(paymentMapper.toPaymentResponse(payment)).thenReturn(paymentResponse);
+
+        PaymentResponse result = paymentService.getById(userId, payment.getId());
+
+        assertThat(result).isEqualTo(paymentResponse);
+        verify(paymentRepository).findByIdAndUserId(payment.getId(), userId);
+    }
+
+    @Test
+    @DisplayName("getById: should not expose another user's payment")
+    void shouldNotGetAnotherUsersPayment() {
+        when(paymentRepository.findByIdAndUserId(payment.getId(), "another-user")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> paymentService.getById("another-user", payment.getId()))
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessageContaining(payment.getId());
+
+        verify(paymentMapper, never()).toPaymentResponse(any(Payment.class));
+    }
+
+    @Test
     @DisplayName("update: should find payment and return response")
     void shouldUpdatePayment() {
         when(objectMapper.convertValue(transactionMessage.getData(), TransactionDto.class)).thenReturn(transactionDto);
