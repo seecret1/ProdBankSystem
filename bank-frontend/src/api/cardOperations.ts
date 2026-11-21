@@ -4,7 +4,8 @@ import type { CardType } from '../types/bank'
 export interface Invoice {
   id: string; invoiceNumber: string; currency: string; balance: number
   productType: CardType; status: 'ACTIVE' | 'BLOCKED' | 'FREEZE'
-  availableAmount?: number; spendingLimit?: number; freeLimit?: number
+  availableAmount?: number; creditLimit?: number; availableCredit?: number; usedAmount?: number
+  spendingLimit?: number; freeLimit?: number
 }
 export interface CardActionRequest {
   traceId: string; status: 'PENDING' | 'SUCCESS' | 'ERROR' | 'REJECTED'; message?: string

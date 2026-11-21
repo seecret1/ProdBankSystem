@@ -5,6 +5,8 @@ import com.github.seecret1.invoice_service.dto.order.OrderInvoiceDto;
 import com.github.seecret1.invoice_service.dto.request.CardInvoiceCreateRequest;
 import com.github.seecret1.invoice_service.dto.response.CardInvoiceResponse;
 import com.github.seecret1.invoice_service.entity.CardInvoice;
+import com.github.seecret1.invoice_service.entity.CreditInvoice;
+import com.github.seecret1.invoice_service.entity.enums.CreditType;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceType;
 import com.github.seecret1.invoice_service.entity.enums.InvoiceStatus;
 import com.github.seecret1.invoice_service.entity.enums.MessageAuthor;
@@ -23,6 +25,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CardInvoiceMapperTest {
 
     private final CardInvoiceMapper mapper = new CardInvoiceMapper();
+
+    @Test
+    @DisplayName("InvoiceMapper: should expose credit availability and usage")
+    void shouldExposeCreditAvailabilityAndUsage() {
+        CreditInvoice invoice = CreditInvoice.builder()
+                .id("credit-invoice")
+                .creditId("credit")
+                .creditType(CreditType.CARD)
+                .invoiceType(InvoiceType.CREDIT)
+                .invoiceNumber("CREDIT-1")
+                .currency("RUB")
+                .status(InvoiceStatus.ACTIVE)
+                .balance(new BigDecimal("500.00"))
+                .creditLimit(new BigDecimal("10000.00"))
+                .availableCredit(new BigDecimal("7500.00"))
+                .usedAmount(new BigDecimal("2500.00"))
+                .deleted(false)
+                .build();
+
+        var response = new InvoiceMapper().toInvoiceResponse(invoice);
+
+        assertThat(response.availableAmount()).isEqualByComparingTo("8000.00");
+        assertThat(response.creditLimit()).isEqualByComparingTo("10000.00");
+        assertThat(response.availableCredit()).isEqualByComparingTo("7500.00");
+        assertThat(response.usedAmount()).isEqualByComparingTo("2500.00");
+    }
 
     @Test @DisplayName("toResponse: should map entity correctly")
     void shouldMapToResponse() {

@@ -1,6 +1,15 @@
 import { BadgeRussianRuble, CreditCard, Landmark, LayoutGrid, LogOut, Send, ShieldCheck, UserRoundCheck } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+
+const DEFAULT_SIDEBAR_WIDTH = 272
+const MIN_SIDEBAR_WIDTH = 224
+const MAX_SIDEBAR_WIDTH = 380
+
+function clampSidebarWidth(value: number) {
+  return Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, value))
+}
 
 const links = [
   { to: '/app', label: 'Главная', icon: LayoutGrid, end: true },
@@ -14,12 +23,78 @@ const links = [
 
 export default function AppLayout() {
   const { user, logout } = useAuth()
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem('aster-bank:sidebar-width'))
+      return Number.isFinite(saved) && saved > 0 ? clampSidebarWidth(saved) : DEFAULT_SIDEBAR_WIDTH
+    } catch {
+      return DEFAULT_SIDEBAR_WIDTH
+    }
+  })
+  const resizingRef = useRef(false)
+  const sidebarOriginRef = useRef(0)
+  const sidebarWidthRef = useRef(sidebarWidth)
+
+  useEffect(() => {
+    const stopResizing = () => {
+      if (!resizingRef.current) return
+      resizingRef.current = false
+      document.body.classList.remove('sidebar-is-resizing')
+      try { localStorage.setItem('aster-bank:sidebar-width', String(sidebarWidthRef.current)) } catch { /* Resizing works without storage. */ }
+    }
+    const resize = (event: PointerEvent) => {
+      if (!resizingRef.current) return
+      const nextWidth = clampSidebarWidth(event.clientX - sidebarOriginRef.current)
+      sidebarWidthRef.current = nextWidth
+      setSidebarWidth(nextWidth)
+    }
+
+    window.addEventListener('pointermove', resize)
+    window.addEventListener('pointerup', stopResizing)
+    window.addEventListener('pointercancel', stopResizing)
+    return () => {
+      window.removeEventListener('pointermove', resize)
+      window.removeEventListener('pointerup', stopResizing)
+      window.removeEventListener('pointercancel', stopResizing)
+      document.body.classList.remove('sidebar-is-resizing')
+    }
+  }, [])
+
+  const startResizing = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (window.matchMedia('(max-width: 991.98px)').matches) return
+    sidebarOriginRef.current = event.currentTarget.parentElement?.getBoundingClientRect().left ?? 0
+    resizingRef.current = true
+    document.body.classList.add('sidebar-is-resizing')
+    event.currentTarget.setPointerCapture(event.pointerId)
+    event.preventDefault()
+  }
+
+  const resizeWithKeyboard = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    let nextWidth = sidebarWidthRef.current
+    if (event.key === 'ArrowLeft') nextWidth -= 12
+    else if (event.key === 'ArrowRight') nextWidth += 12
+    else if (event.key === 'Home') nextWidth = MIN_SIDEBAR_WIDTH
+    else if (event.key === 'End') nextWidth = MAX_SIDEBAR_WIDTH
+    else return
+
+    event.preventDefault()
+    nextWidth = clampSidebarWidth(nextWidth)
+    sidebarWidthRef.current = nextWidth
+    setSidebarWidth(nextWidth)
+    try { localStorage.setItem('aster-bank:sidebar-width', String(nextWidth)) } catch { /* Resizing works without storage. */ }
+  }
+
+  const resetSidebarWidth = () => {
+    sidebarWidthRef.current = DEFAULT_SIDEBAR_WIDTH
+    setSidebarWidth(DEFAULT_SIDEBAR_WIDTH)
+    try { localStorage.setItem('aster-bank:sidebar-width', String(DEFAULT_SIDEBAR_WIDTH)) } catch { /* Resizing works without storage. */ }
+  }
 
   return (
-    <div className="dashboard-shell">
+    <div className="dashboard-shell" style={{ '--sidebar-width': `${sidebarWidth}px` } as CSSProperties}>
       <div className="container-fluid">
         <div className="row">
-          <aside className="col-lg-auto p-0">
+          <aside className="dashboard-sidebar col-lg-auto p-0">
             <div className="sidebar">
               <div className="d-flex align-items-center gap-2 px-2 mb-4">
                 <div className="brand-mark">A</div>
@@ -55,6 +130,19 @@ export default function AppLayout() {
                 Выйти
               </button>
             </div>
+            <div
+              className="sidebar-resizer"
+              role="separator"
+              aria-label="Изменить ширину боковой панели"
+              aria-orientation="vertical"
+              aria-valuemin={MIN_SIDEBAR_WIDTH}
+              aria-valuemax={MAX_SIDEBAR_WIDTH}
+              aria-valuenow={Math.round(sidebarWidth)}
+              tabIndex={0}
+              onPointerDown={startResizing}
+              onKeyDown={resizeWithKeyboard}
+              onDoubleClick={resetSidebarWidth}
+            />
           </aside>
           <main className="col px-3 px-lg-4 pb-5">
             <div className="topbar">

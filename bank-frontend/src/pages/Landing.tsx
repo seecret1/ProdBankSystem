@@ -78,10 +78,47 @@ export default function Landing() {
             </div>
           </div>
 
-          <div className="landing-hero__visual" aria-label="Сакура, банковские карты, сейф, монеты и банкноты">
+          <div className="landing-hero__visual" aria-label="Коллекция премиальных банковских карт Aster Bank и цветущая сакура">
             <div className="hero-orbit hero-orbit--one" />
             <div className="hero-orbit hero-orbit--two" />
-            <SakuraArtwork hero alt="Цветущая сакура, сейф, монеты и денежные купюры" />
+            <div className="landing-card-scene">
+              <img
+                className="landing-card-fan"
+                src="/aster-card-fan.png"
+                alt="Четыре карты Aster Bank: графитовая, зелёная, розовая с сакурой и светлая"
+              />
+              <div className="landing-card-scene__label landing-card-scene__label--top">
+                <span>01</span> Карта под ваш ритм
+              </div>
+              <div className="landing-card-scene__label landing-card-scene__label--bottom">
+                Выпуск онлайн · от 2 минут
+              </div>
+            </div>
+            <SakuraArtwork className="landing-sakura-accent" hero alt="Ветка цветущей сакуры" />
+          </div>
+        </section>
+
+        <section className="landing-card-collection" aria-labelledby="card-collection-title">
+          <div className="landing-card-collection__heading">
+            <div>
+              <span>Коллекция Aster</span>
+              <h2 id="card-collection-title">Не просто платёжный инструмент</h2>
+            </div>
+            <p>Выберите характер карты — спокойный, выразительный или премиальный. Управление каждой картой остаётся одинаково простым.</p>
+          </div>
+          <div className="landing-card-collection__grid">
+            <article className="product-card product-card--graphite">
+              <div className="product-card__visual"><span className="product-card__chip" /><strong>Aster</strong><small>DEBIT</small></div>
+              <div><span>Graphite</span><h3>Сдержанная классика</h3><p>Матовая поверхность и глубокий графитовый тон.</p></div>
+            </article>
+            <article className="product-card product-card--sakura">
+              <div className="product-card__visual"><span className="product-card__chip" /><strong>Aster</strong><small>PERSONAL</small></div>
+              <div><span>Sakura</span><h3>Фирменный акцент</h3><p>Мягкий розовый металл и лепестки сакуры.</p></div>
+            </article>
+            <article className="product-card product-card--forest">
+              <div className="product-card__visual"><span className="product-card__chip" /><strong>Aster</strong><small>CREDIT</small></div>
+              <div><span>Forest</span><h3>Свобода с запасом</h3><p>Доступный лимит и расходы всегда перед глазами.</p></div>
+            </article>
           </div>
         </section>
 

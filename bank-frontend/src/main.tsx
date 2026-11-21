@@ -8,14 +8,17 @@ import { ThemeProvider } from './context/ThemeProvider'
 import ThemeSwitcher from './components/ThemeSwitcher'
 import App from './App.tsx'
 import { AuthProvider } from './context/AuthContext.tsx'
+import { PaymentTrackingProvider } from './context/PaymentTrackingContext.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <ThemeProvider>
       <AuthProvider>
-        <App />
-        <ThemeSwitcher />
+        <PaymentTrackingProvider>
+          <App />
+          <ThemeSwitcher />
+        </PaymentTrackingProvider>
       </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>
