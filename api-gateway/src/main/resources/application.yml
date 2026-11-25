@@ -46,3 +46,11 @@ spring:
               uri: lb://DELIVERY-SERVICE
               predicates:
                 - Path=/api/v1/private/couriers/**,/api/v1/public/couriers/**,/api/v1/private/deliveries/**,/api/v1/public/deliveries/**
+            - id: notification-service
+              uri: lb://NOTIFICATION-SERVICE
+              predicates:
+                - Path=/api/v1/public/notifications/**
+            - id: notification-service-websocket
+              uri: lb:ws://NOTIFICATION-SERVICE
+              predicates:
+                - Path=/ws/notifications/**

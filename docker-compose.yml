@@ -616,6 +616,37 @@ services:
       timeout: 5s
       retries: 30
 
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: notification-service
+    ports:
+      - "8098:8098"
+    environment:
+      CONFIG_SERVER_HOST: host.docker.internal
+      NOTIFICATION_DB_URL: jdbc:postgresql://notification-postgres:${POSTGRES_DB_PORT}/${NOTIFICATION_DB_NAME}
+      NOTIFICATION_DB_USERNAME: ${NOTIFICATION_DB_USERNAME}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_APP_USER: ${RABBITMQ_APP_USER}
+      RABBITMQ_APP_PASSWORD: ${RABBITMQ_APP_PASSWORD}
+      RABBITMQ_VHOST: ${RABBITMQ_VHOST}
+      SECRET_KEY: ${SECRET_KEY:-MyVeryLongAndSecureSecretKeyForJWTTokenSigningThatIsAtLeast64CharactersLongToMeetHS512Requirements123456789}
+      MAIL_HOST: ${MAIL_HOST:-host.docker.internal}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+    depends_on:
+      notification-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8098/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
 volumes:
   artifacts:
   tempo_data:
