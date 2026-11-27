@@ -1,6 +1,5 @@
 package com.github.seecret1.notification_service.messaging;
 
-import com.github.seecret1.notification_service.config.RabbitNotificationConfig;
 import com.github.seecret1.notification_service.entity.enums.MessageDeliveryStatus;
 import com.github.seecret1.notification_service.dto.EmailSendCommand;
 import com.github.seecret1.notification_service.entity.EmailDelivery;
@@ -23,7 +22,7 @@ public class EmailConsumer {
     private final JavaMailSender mailSender;
 
     @Transactional
-    @RabbitListener(queues = RabbitNotificationConfig.EMAIL_QUEUE)
+    @RabbitListener(queues = "#{emailQueue.name}")
     public void consume(EmailSendCommand command) {
         EmailDelivery delivery = deliveryRepository.findById(command.deliveryId()).orElseThrow();
         if (delivery.getStatus() == MessageDeliveryStatus.SENT) {

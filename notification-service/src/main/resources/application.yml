@@ -44,6 +44,21 @@ spring:
 app:
   notification:
     outbox-delay: ${NOTIFICATION_OUTBOX_DELAY:1000}
+  rabbit:
+    events:
+      exchange: ${NOTIFICATION_EVENTS_EXCHANGE:bank.notifications.x}
+      queue: ${NOTIFICATION_EVENTS_QUEUE:notification-service.commands.q}
+      routing-key: ${NOTIFICATION_EVENTS_ROUTING_KEY:notification.requested.v1}
+      dead-letter-exchange: ${NOTIFICATION_EVENTS_DLX:bank.notifications.dlx}
+      dead-letter-queue: ${NOTIFICATION_EVENTS_DLQ:notification-service.commands.dlq}
+      dead-letter-routing-key: ${NOTIFICATION_EVENTS_DLQ_ROUTING_KEY:notification.requested.dead}
+    delivery:
+      exchange: ${NOTIFICATION_DELIVERY_EXCHANGE:notification.delivery.x}
+      email-queue: ${NOTIFICATION_EMAIL_QUEUE:notification-service.email.q}
+      email-routing-key: ${NOTIFICATION_EMAIL_ROUTING_KEY:delivery.email.v1}
+      dead-letter-exchange: ${NOTIFICATION_DELIVERY_DLX:notification.delivery.dlx}
+      email-dead-letter-queue: ${NOTIFICATION_EMAIL_DLQ:notification-service.email.dlq}
+      email-dead-letter-routing-key: ${NOTIFICATION_EMAIL_DLQ_ROUTING_KEY:delivery.email.dead}
 
 logging:
   config: classpath:logback.xml

@@ -1,6 +1,6 @@
 package com.github.seecret1.notification_service.messaging;
 
-import com.github.seecret1.notification_service.config.RabbitNotificationConfig;
+import com.github.seecret1.notification_service.config.RabbitNotificationProperties;
 import com.github.seecret1.notification_service.entity.enums.OutboxStatus;
 import com.github.seecret1.notification_service.dto.EmailSendCommand;
 import com.github.seecret1.notification_service.entity.DeliveryOutbox;
@@ -30,6 +30,8 @@ public class EmailOutboxPublisher {
 
     private final RabbitTemplate rabbitTemplate;
 
+    private final RabbitNotificationProperties rabbitProperties;
+
     @Transactional
     @Scheduled(fixedDelayString = "${app.notification.outbox-delay:1000}")
     public void publishPending() {
@@ -47,8 +49,8 @@ public class EmailOutboxPublisher {
         try {
             CorrelationData correlation = new CorrelationData(outbox.getId().toString());
             rabbitTemplate.convertAndSend(
-                    RabbitNotificationConfig.DELIVERY_EXCHANGE,
-                    RabbitNotificationConfig.EMAIL_ROUTING_KEY,
+                    rabbitProperties.delivery().exchange(),
+                    rabbitProperties.delivery().emailRoutingKey(),
                     command,
                     correlation
             );

@@ -1,6 +1,5 @@
 package com.github.seecret1.notification_service.messaging;
 
-import com.github.seecret1.notification_service.config.RabbitNotificationConfig;
 import com.github.seecret1.notification_service.dto.NotificationRequestedEvent;
 import com.github.seecret1.notification_service.entity.enums.NotificationChannel;
 import com.github.seecret1.notification_service.service.NotificationService;
@@ -20,7 +19,7 @@ public class NotificationEventConsumer {
 
     private final WebSocketNotificationService webSocketService;
 
-    @RabbitListener(queues = RabbitNotificationConfig.EVENTS_QUEUE)
+    @RabbitListener(queues = "#{notificationEventsQueue.name}")
     public void consume(@Valid NotificationRequestedEvent event) {
         var result = notificationService.create(event);
         if (result.created() && event.channels().contains(NotificationChannel.IN_APP)) {

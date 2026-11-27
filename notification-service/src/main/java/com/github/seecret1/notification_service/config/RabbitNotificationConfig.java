@@ -1,5 +1,6 @@
 package com.github.seecret1.notification_service.config;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
@@ -11,96 +12,87 @@ import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 @Configuration
+@RequiredArgsConstructor
+@EnableConfigurationProperties(RabbitNotificationProperties.class)
 public class RabbitNotificationConfig {
 
-    public static final String EVENTS_EXCHANGE = "bank.notifications.x";
-    public static final String EVENTS_QUEUE = "notification-service.commands.q";
-    public static final String EVENTS_ROUTING_KEY = "notification.requested.v1";
-    public static final String EVENTS_DLX = "bank.notifications.dlx";
-    public static final String EVENTS_DLQ = "notification-service.commands.dlq";
-    public static final String EVENTS_DLQ_KEY = "notification.requested.dead";
-
-    public static final String DELIVERY_EXCHANGE = "notification.delivery.x";
-    public static final String EMAIL_QUEUE = "notification-service.email.q";
-    public static final String EMAIL_ROUTING_KEY = "delivery.email.v1";
-    public static final String DELIVERY_DLX = "notification.delivery.dlx";
-    public static final String EMAIL_DLQ = "notification-service.email.dlq";
-    public static final String EMAIL_DLQ_KEY = "delivery.email.dead";
+    private final RabbitNotificationProperties properties;
 
     @Bean
     TopicExchange notificationEventsExchange() {
-        return ExchangeBuilder.topicExchange(EVENTS_EXCHANGE).durable(true).build();
+        return ExchangeBuilder.topicExchange(properties.events().exchange()).durable(true).build();
     }
 
     @Bean
     TopicExchange notificationEventsDlx() {
-        return ExchangeBuilder.topicExchange(EVENTS_DLX).durable(true).build();
+        return ExchangeBuilder.topicExchange(properties.events().deadLetterExchange()).durable(true).build();
     }
 
     @Bean
     Queue notificationEventsQueue() {
-        return QueueBuilder.durable(EVENTS_QUEUE)
-                .deadLetterExchange(EVENTS_DLX)
-                .deadLetterRoutingKey(EVENTS_DLQ_KEY)
+        return QueueBuilder.durable(properties.events().queue())
+                .deadLetterExchange(properties.events().deadLetterExchange())
+                .deadLetterRoutingKey(properties.events().deadLetterRoutingKey())
                 .build();
     }
 
     @Bean
     Queue notificationEventsDlq() {
-        return QueueBuilder.durable(EVENTS_DLQ).build();
+        return QueueBuilder.durable(properties.events().deadLetterQueue()).build();
     }
 
     @Bean
     Binding notificationEventsBinding() {
         return BindingBuilder.bind(notificationEventsQueue())
                 .to(notificationEventsExchange())
-                .with(EVENTS_ROUTING_KEY);
+                .with(properties.events().routingKey());
     }
 
     @Bean
     Binding notificationEventsDlqBinding() {
         return BindingBuilder.bind(notificationEventsDlq())
                 .to(notificationEventsDlx())
-                .with(EVENTS_DLQ_KEY);
+                .with(properties.events().deadLetterRoutingKey());
     }
 
     @Bean
     DirectExchange deliveryExchange() {
-        return ExchangeBuilder.directExchange(DELIVERY_EXCHANGE).durable(true).build();
+        return ExchangeBuilder.directExchange(properties.delivery().exchange()).durable(true).build();
     }
 
     @Bean
     DirectExchange deliveryDlx() {
-        return ExchangeBuilder.directExchange(DELIVERY_DLX).durable(true).build();
+        return ExchangeBuilder.directExchange(properties.delivery().deadLetterExchange()).durable(true).build();
     }
 
     @Bean
     Queue emailQueue() {
-        return QueueBuilder.durable(EMAIL_QUEUE)
-                .deadLetterExchange(DELIVERY_DLX)
-                .deadLetterRoutingKey(EMAIL_DLQ_KEY)
+        return QueueBuilder.durable(properties.delivery().emailQueue())
+                .deadLetterExchange(properties.delivery().deadLetterExchange())
+                .deadLetterRoutingKey(properties.delivery().emailDeadLetterRoutingKey())
                 .build();
     }
 
     @Bean
     Queue emailDlq() {
-        return QueueBuilder.durable(EMAIL_DLQ).build();
+        return QueueBuilder.durable(properties.delivery().emailDeadLetterQueue()).build();
     }
 
     @Bean
     Binding emailBinding() {
         return BindingBuilder.bind(emailQueue())
                 .to(deliveryExchange())
-                .with(EMAIL_ROUTING_KEY);
+                .with(properties.delivery().emailRoutingKey());
     }
 
     @Bean
     Binding emailDlqBinding() {
         return BindingBuilder.bind(emailDlq())
                 .to(deliveryDlx())
-                .with(EMAIL_DLQ_KEY);
+                .with(properties.delivery().emailDeadLetterRoutingKey());
     }
 
     @Bean
