@@ -40,6 +40,7 @@ dependencyManagement {
 
 dependencies {
     implementation("com.github.seecret1:jwt-common:1.0.0-SNAPSHOT")
+    implementation("com.github.seecret1:notification-common:1.0.0-SNAPSHOT")
 
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-security")

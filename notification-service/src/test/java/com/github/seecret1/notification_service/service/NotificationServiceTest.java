@@ -1,10 +1,10 @@
 package com.github.seecret1.notification_service.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.github.seecret1.notification_service.entity.enums.NotificationChannel;
-import com.github.seecret1.notification_service.entity.enums.NotificationType;
+import com.github.seecret1.notification_common.enums.NotificationChannel;
+import com.github.seecret1.notification_common.enums.NotificationType;
 import com.github.seecret1.notification_service.entity.Notification;
-import com.github.seecret1.notification_service.dto.NotificationRequestedEvent;
+import com.github.seecret1.notification_common.dto.NotificationRequestedEvent;
 import com.github.seecret1.notification_service.repository.DeliveryOutboxRepository;
 import com.github.seecret1.notification_service.repository.EmailDeliveryRepository;
 import com.github.seecret1.notification_service.repository.NotificationRepository;

@@ -1,6 +1,6 @@
 package com.github.seecret1.notification_service.entity;
 
-import com.github.seecret1.notification_service.entity.enums.NotificationType;
+import com.github.seecret1.notification_common.enums.NotificationType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;

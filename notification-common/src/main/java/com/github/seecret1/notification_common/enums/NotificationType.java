@@ -1,4 +1,4 @@
-package com.github.seecret1.notification_service.entity.enums;
+package com.github.seecret1.notification_common.enums;
 
 public enum NotificationType {
 

@@ -1,7 +1,7 @@
 package com.github.seecret1.notification_service.messaging;
 
-import com.github.seecret1.notification_service.dto.NotificationRequestedEvent;
-import com.github.seecret1.notification_service.entity.enums.NotificationChannel;
+import com.github.seecret1.notification_common.dto.NotificationRequestedEvent;
+import com.github.seecret1.notification_common.enums.NotificationChannel;
 import com.github.seecret1.notification_service.service.NotificationService;
 import com.github.seecret1.notification_service.service.WebSocketNotificationService;
 import jakarta.validation.Valid;
