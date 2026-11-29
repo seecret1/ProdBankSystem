@@ -39,6 +39,8 @@ public class NotificationService {
 
     private final Clock clock;
 
+    private final NotificationContentResolver contentResolver;
+
     @Transactional
     public CreateNotificationResult create(NotificationRequestedEvent event) {
         return notificationRepository.findByEventId(event.eventId())
@@ -51,13 +53,14 @@ public class NotificationService {
 
     private NotificationResponse createNew(NotificationRequestedEvent event) {
         Instant now = clock.instant();
+        var content = contentResolver.resolve(event);
         Notification notification = notificationRepository.save(
                 Notification.builder()
                         .eventId(event.eventId())
                         .userId(event.userId())
                         .type(event.type())
-                        .title(event.title())
-                        .body(event.body())
+                        .title(content.title())
+                        .body(content.body())
                         .payload(writePayload(event.data()))
                         .createdAt(now)
                         .build()
@@ -71,8 +74,8 @@ public class NotificationService {
                     EmailDelivery.builder()
                             .notificationId(notification.getId())
                             .recipient(event.email())
-                            .subject(event.title())
-                            .body(event.body())
+                            .subject(content.title())
+                            .body(content.body())
                             .status(MessageDeliveryStatus.PENDING)
                             .createdAt(now)
                             .build()

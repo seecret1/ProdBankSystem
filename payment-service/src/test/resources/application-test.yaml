@@ -47,6 +47,11 @@ card-service:
     api-key: test-card-service-api-key
     header-name: X-Internal-Api-Key
 
+notification:
+  client:
+    exchange: bank.notifications.test.x
+    routing-key: notification.requested.test.v1
+
 springdoc:
   api-docs:
     enabled: false

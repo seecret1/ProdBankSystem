@@ -5,6 +5,7 @@ import com.github.seecret1.notification_common.enums.NotificationChannel;
 import com.github.seecret1.notification_common.enums.NotificationType;
 import com.github.seecret1.notification_service.entity.Notification;
 import com.github.seecret1.notification_common.dto.NotificationRequestedEvent;
+import com.github.seecret1.notification_service.dto.NotificationContent;
 import com.github.seecret1.notification_service.repository.DeliveryOutboxRepository;
 import com.github.seecret1.notification_service.repository.EmailDeliveryRepository;
 import com.github.seecret1.notification_service.repository.NotificationRepository;
@@ -36,6 +37,7 @@ class NotificationServiceTest {
     @Mock DeliveryOutboxRepository outboxRepository;
     @Spy ObjectMapper objectMapper = new ObjectMapper();
     @Mock Clock clock;
+    @Mock NotificationContentResolver contentResolver;
     @InjectMocks
     NotificationService service;
 
@@ -49,6 +51,7 @@ class NotificationServiceTest {
         );
         when(notificationRepository.findByEventId(eventId)).thenReturn(Optional.empty());
         when(clock.instant()).thenReturn(Instant.parse("2026-11-25T12:00:00Z"));
+        when(contentResolver.resolve(event)).thenReturn(new NotificationContent("Title", "Body"));
         when(notificationRepository.save(any())).thenAnswer(invocation -> {
             Notification notification = invocation.getArgument(0);
             notification.setId("notification-1");

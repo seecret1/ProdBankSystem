@@ -47,6 +47,6 @@ class NotificationRequestedEventTest {
                 null
         );
 
-        assertThat(validator.validate(event)).hasSize(8);
+        assertThat(validator.validate(event)).hasSize(6);
     }
 }

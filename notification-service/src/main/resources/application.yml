@@ -44,6 +44,13 @@ spring:
 app:
   notification:
     outbox-delay: ${NOTIFICATION_OUTBOX_DELAY:1000}
+    templates:
+      PAYMENT_COMPLETED:
+        title: "Платеж выполнен"
+        body: "Платеж на сумму {amount} {currency} успешно выполнен."
+      PAYMENT_FAILED:
+        title: "Платеж не выполнен"
+        body: "Платеж на сумму {amount} {currency} не выполнен."
   rabbit:
     events:
       exchange: ${NOTIFICATION_EVENTS_EXCHANGE:bank.notifications.x}

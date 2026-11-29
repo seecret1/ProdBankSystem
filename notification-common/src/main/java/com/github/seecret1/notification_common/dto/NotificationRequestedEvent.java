@@ -29,11 +29,9 @@ public record NotificationRequestedEvent(
         @NotNull
         NotificationType type,
 
-        @NotBlank
         @Size(max = 255)
         String title,
 
-        @NotBlank
         String body,
 
         Map<String, String> data,
