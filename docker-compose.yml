@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   user-postgres:
     image: postgres:17
@@ -192,114 +190,94 @@ services:
       retries: 20
 
   user-postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:latest
+    image: prometheuscommunity/postgres-exporter:v0.16.0
     container_name: user-postgres-exporter
     depends_on:
       user-postgres:
         condition: service_healthy
     environment:
-      DATA_SOURCE_NAME: postgresql://${USER_DB_USERNAME}:${USER_DB_PASSWORD}@${USER_HOST}:${POSTGRES_DB_PORT}/${USER_DB_USERNAME}?sslmode=disable
-    ports:
-      - "${USER_EXPORTER_PORT}:${POSTGRES_EXPORTER_PORT}"
+      DATA_SOURCE_NAME: postgresql://${USER_DB_USERNAME}:${USER_DB_PASSWORD}@user-postgres:${POSTGRES_DB_PORT}/${USER_DB_NAME}?sslmode=disable
 
   card-postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:latest
+    image: prometheuscommunity/postgres-exporter:v0.16.0
     container_name: card-postgres-exporter
     depends_on:
       card-postgres:
         condition: service_healthy
     environment:
-      DATA_SOURCE_NAME: postgresql://${CARD_DB_USERNAME}:${CARD_DB_PASSWORD}@${CARD_HOST}:${POSTGRES_DB_PORT}/${CARD_DB_USERNAME}?sslmode=disable
-    ports:
-      - "${CARD_EXPORTER_PORT}:${POSTGRES_EXPORTER_PORT}"
+      DATA_SOURCE_NAME: postgresql://${CARD_DB_USERNAME}:${CARD_DB_PASSWORD}@card-postgres:${POSTGRES_DB_PORT}/${CARD_DB_NAME}?sslmode=disable
 
   credit-postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:latest
+    image: prometheuscommunity/postgres-exporter:v0.16.0
     container_name: credit-postgres-exporter
     depends_on:
       credit-postgres:
         condition: service_healthy
     environment:
-      DATA_SOURCE_NAME: postgresql://${CREDIT_DB_USERNAME}:${CREDIT_DB_PASSWORD}@${CREDIT_HOST}:${POSTGRES_DB_PORT}/${CREDIT_DB_USERNAME}?sslmode=disable
-    ports:
-      - "${CREDIT_EXPORTER_PORT}:${POSTGRES_EXPORTER_PORT}"
+      DATA_SOURCE_NAME: postgresql://${CREDIT_DB_USERNAME}:${CREDIT_DB_PASSWORD}@credit-postgres:${POSTGRES_DB_PORT}/${CREDIT_DB_NAME}?sslmode=disable
 
   order-postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:latest
+    image: prometheuscommunity/postgres-exporter:v0.16.0
     container_name: order-postgres-exporter
     depends_on:
       order-postgres:
         condition: service_healthy
     environment:
-      DATA_SOURCE_NAME: postgresql://${ORDER_DB_USERNAME}:${ORDER_DB_PASSWORD}@${ORDER_HOST}:${POSTGRES_DB_PORT}/${ORDER_DB_USERNAME}?sslmode=disable
-    ports:
-      - "${ORDER_EXPORTER_PORT}:${POSTGRES_EXPORTER_PORT}"
+      DATA_SOURCE_NAME: postgresql://${ORDER_DB_USERNAME}:${ORDER_DB_PASSWORD}@order-postgres:${POSTGRES_DB_PORT}/${ORDER_DB_NAME}?sslmode=disable
 
   payment-postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:latest
+    image: prometheuscommunity/postgres-exporter:v0.16.0
     container_name: payment-postgres-exporter
     depends_on:
       payment-postgres:
         condition: service_healthy
     environment:
-      DATA_SOURCE_NAME: postgresql://${PAYMENT_DB_USERNAME}:${PAYMENT_DB_PASSWORD}@${PAYMENT_HOST}:${POSTGRES_DB_PORT}/${PAYMENT_DB_USERNAME}?sslmode=disable
-    ports:
-      - "${PAYMENT_EXPORTER_PORT}:${POSTGRES_EXPORTER_PORT}"
+      DATA_SOURCE_NAME: postgresql://${PAYMENT_DB_USERNAME}:${PAYMENT_DB_PASSWORD}@payment-postgres:${POSTGRES_DB_PORT}/${PAYMENT_DB_NAME}?sslmode=disable
 
   transaction-postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:latest
+    image: prometheuscommunity/postgres-exporter:v0.16.0
     container_name: transaction-postgres-exporter
     depends_on:
       transaction-postgres:
         condition: service_healthy
     environment:
-      DATA_SOURCE_NAME: postgresql://${TRANSACTION_DB_USERNAME}:${TRANSACTION_DB_PASSWORD}@${TRANSACTION_HOST}:${POSTGRES_DB_PORT}/${TRANSACTION_DB_USERNAME}?sslmode=disable
-    ports:
-      - "${TRANSACTION_EXPORTER_PORT}:${POSTGRES_EXPORTER_PORT}"
+      DATA_SOURCE_NAME: postgresql://${TRANSACTION_DB_USERNAME}:${TRANSACTION_DB_PASSWORD}@transaction-postgres:${POSTGRES_DB_PORT}/${TRANSACTION_DB_NAME}?sslmode=disable
 
   invoice-postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:latest
+    image: prometheuscommunity/postgres-exporter:v0.16.0
     container_name: invoice-postgres-exporter
     depends_on:
       invoice-postgres:
         condition: service_healthy
     environment:
-      DATA_SOURCE_NAME: postgresql://${INVOICE_DB_USERNAME}:${INVOICE_DB_PASSWORD}@${INVOICE_HOST}:${POSTGRES_DB_PORT}/${INVOICE_DB_USERNAME}?sslmode=disable
-    ports:
-      - "${INVOICE_EXPORTER_PORT}:${POSTGRES_EXPORTER_PORT}"
+      DATA_SOURCE_NAME: postgresql://${INVOICE_DB_USERNAME}:${INVOICE_DB_PASSWORD}@invoice-postgres:${POSTGRES_DB_PORT}/${INVOICE_DB_NAME}?sslmode=disable
 
   notification-postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:latest
+    image: prometheuscommunity/postgres-exporter:v0.16.0
     container_name: notification-postgres-exporter
     depends_on:
       notification-postgres:
         condition: service_healthy
     environment:
-      DATA_SOURCE_NAME: postgresql://${NOTIFICATION_DB_USERNAME}:${NOTIFICATION_DB_PASSWORD}@${NOTIFICATION_HOST}:${POSTGRES_DB_PORT}/${NOTIFICATION_DB_USERNAME}?sslmode=disable
-    ports:
-      - "${NOTIFICATION_EXPORTER_PORT}:${POSTGRES_EXPORTER_PORT}"
+      DATA_SOURCE_NAME: postgresql://${NOTIFICATION_DB_USERNAME}:${NOTIFICATION_DB_PASSWORD}@notification-postgres:${POSTGRES_DB_PORT}/${NOTIFICATION_DB_NAME}?sslmode=disable
 
   office-postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:latest
+    image: prometheuscommunity/postgres-exporter:v0.16.0
     container_name: office-postgres-exporter
     depends_on:
-      notification-postgres:
+      office-postgres:
         condition: service_healthy
     environment:
-      DATA_SOURCE_NAME: postgresql://${OFFICE_DB_USERNAME}:${OFFICE_DB_PASSWORD}@${OFFICE_HOST}:${POSTGRES_DB_PORT}/${OFFICE_DB_USERNAME}?sslmode=disable
-    ports:
-      - "${OFFICE_EXPORTER_PORT}:${POSTGRES_EXPORTER_PORT}"
+      DATA_SOURCE_NAME: postgresql://${OFFICE_DB_USERNAME}:${OFFICE_DB_PASSWORD}@office-postgres:${POSTGRES_DB_PORT}/${OFFICE_DB_NAME}?sslmode=disable
 
   delivery-postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:latest
+    image: prometheuscommunity/postgres-exporter:v0.16.0
     container_name: delivery-postgres-exporter
     depends_on:
-      notification-postgres:
+      delivery-postgres:
         condition: service_healthy
     environment:
-      DATA_SOURCE_NAME: postgresql://${DELIVERY_DB_USERNAME}:${DELIVERY_DB_PASSWORD}@${DELIVERY_HOST}:${POSTGRES_DB_PORT}/${DELIVERY_DB_NAME}?sslmode=disable
-    ports:
-      - "${DELIVERY_EXPORTER_PORT}:${POSTGRES_EXPORTER_PORT}"
+      DATA_SOURCE_NAME: postgresql://${DELIVERY_DB_USERNAME}:${DELIVERY_DB_PASSWORD}@delivery-postgres:${POSTGRES_DB_PORT}/${DELIVERY_DB_NAME}?sslmode=disable
 
   nexus:
     image: sonatype/nexus3:3.76.0
@@ -319,14 +297,33 @@ services:
       retries: 30
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v2.54.1
     container_name: prometheus
     ports:
       - "${PROMETHEUS_PORT}:${PROMETHEUS_PORT}"
     volumes:
-      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     healthcheck:
       test: [ "CMD", "wget", "--spider", "http://localhost:9090/-/healthy" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: alertmanager
+    command: [ "--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager" ]
+    ports:
+      - "${ALERTMANAGER_PORT:-9098}:9093"
+    volumes:
+      - ./infrastructure/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    healthcheck:
+      test: [ "CMD", "wget", "--spider", "http://localhost:9093/-/healthy" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -338,6 +335,8 @@ services:
       - "${LOKI_PORT}:${LOKI_PORT}"
     volumes:
       - ./infrastructure/loki/loki-config.yaml:/etc/loki/loki-config.yaml:ro
+      - loki_data:/loki
+    command: [ "-config.file=/etc/loki/loki-config.yaml" ]
     healthcheck:
       test: [ "CMD", "wget", "--spider", "-q", "http://localhost:3100/ready" ]
       interval: 10s
@@ -352,10 +351,10 @@ services:
       - ./infrastructure/tempo/tempo.yaml:/etc/tempo/tempo.yaml
       - tempo_data:/var/tempo
     ports:
-      - "${TEMPO_DEF_PORT}:${TEMPO_DEF_PORT}"
+      - "${TEMPO_HTTP_PORT:-3200}:3200"
 
   alloy:
-    image: grafana/alloy:latest
+    image: grafana/alloy:v1.4.2
     container_name: alloy
     user: root
     ports:
@@ -367,6 +366,7 @@ services:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock
       - /var/log:/var/log:ro
+      - alloy_data:/var/lib/alloy/data
     environment:
       GRAFANA_LOKI_URL: http://loki:3100/loki/api/v1/push
     command:
@@ -391,14 +391,14 @@ services:
         condition: service_started
     restart: on-failure
     environment:
-      GF_AUTH_ANONYMOUS_ENABLED: true
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       GF_METRICS_ENABLED: "true"
     volumes:
       - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning
       - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards
-      - nexus-data:/nexus-data
+      - grafana_data:/var/lib/grafana
     healthcheck:
       test: [ "CMD", "wget", "--spider", "http://localhost:3000/api/health" ]
       interval: 10s
@@ -509,6 +509,7 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+      - ./infrastructure/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     healthcheck:
       test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
       interval: 10s
@@ -531,6 +532,31 @@ services:
       - ${REDIS_MAXMEMORY_POLICY:-allkeys-lfu}
       - --maxmemory-samples
       - "10"
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.66.0
+    container_name: redis-exporter
+    depends_on:
+      - redis
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    ports:
+      - "${REDIS_EXPORTER_PORT:-9121}:9121"
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.8.0
+    container_name: kafka-exporter
+    depends_on:
+      - kafka1
+      - kafka2
+      - kafka3
+    command:
+      - --kafka.server=kafka1:${KAFKA1_INTERNAL_PORT}
+      - --kafka.server=kafka2:${KAFKA2_INTERNAL_PORT}
+      - --kafka.server=kafka3:${KAFKA3_INTERNAL_PORT}
+    ports:
+      - "${KAFKA_EXPORTER_PORT:-9308}:9308"
 
   wiremock:
     image: wiremock/wiremock:3.13.2
@@ -606,7 +632,8 @@ services:
       SECRET_KEY: ${SECRET_KEY:-MyVeryLongAndSecureSecretKeyForJWTTokenSigningThatIsAtLeast64CharactersLongToMeetHS512Requirements123456789}
       ENCRYPTION_SECRET: ${ENCRYPTION_SECRET:-your-strong-secret-key-here-change-in-production}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-your-internal-api-key}
-      OTLP_EXPORTER_ENDPOINT: http://tempo:4318
+      OTLP_EXPORTER_ENDPOINT: http://alloy:4318/v1/traces
+      TRACING_SAMPLING_PROBABILITY: ${TRACING_SAMPLING_PROBABILITY:-1.0}
     depends_on:
       user-postgres:
         condition: service_healthy
@@ -619,11 +646,12 @@ services:
 volumes:
   artifacts:
   tempo_data:
+  prometheus_data:
+  grafana_data:
+  alertmanager_data:
+  alloy_data:
   nexus-data:
   loki_data:
-  loki_chunks:
-  loki_index:
-  loki_rules:
 
   user_postgres_data:
   card_postgres_data:
