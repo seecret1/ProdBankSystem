@@ -109,7 +109,7 @@ tasks.register<BootRun>("bootRunDev") {
 file(".env").takeIf { it.exists() }?.readLines()?.forEach {
 	val (k, v) = it.split("=", limit = 2)
 	System.setProperty(k.trim(), v.trim())
-	logger.lifecycle("${k.trim()}=${v.trim()}")
+	logger.lifecycle("Loaded env property: ${k.trim()}")
 }
 
 val nexusUrl = System.getenv("NEXUS_URL") ?: System.getProperty("NEXUS_URL")
