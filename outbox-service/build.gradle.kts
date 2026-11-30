@@ -1,3 +1,5 @@
+import org.springframework.boot.gradle.tasks.run.BootRun
+
 val versions = mapOf(
 	"commonVersion" to "1.0.0-SNAPSHOT"
 )
@@ -65,4 +67,12 @@ dependencies {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+}
+
+tasks.register<BootRun>("bootRunDev") {
+	group = "application"
+	description = "Runs outbox-service with the dev profile"
+	classpath = sourceSets["main"].runtimeClasspath
+	mainClass.set("com.github.seecet1.outbox_service.OutboxServiceApplication")
+	systemProperty("spring.profiles.active", "dev")
 }

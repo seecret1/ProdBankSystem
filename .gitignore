@@ -4,6 +4,9 @@
 .idea/
 build/
 
+# Local service secrets
+**/.env
+
 # Generated documents, reports and previews
 /output/
 /tmp/

@@ -1,3 +1,5 @@
+import org.springframework.boot.gradle.tasks.run.BootRun
+
 plugins {
     java
     id("org.springframework.boot") version "3.5.8"
@@ -39,6 +41,14 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+}
+
+tasks.register<BootRun>("bootRunDev") {
+	group = "application"
+	description = "Runs api-gateway with the dev profile"
+	classpath = sourceSets["main"].runtimeClasspath
+	mainClass.set("com.github.seecret1.apigateway.ApiGatewayApplication")
+	systemProperty("spring.profiles.active", "dev")
 }
 
 

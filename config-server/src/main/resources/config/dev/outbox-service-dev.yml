@@ -1,0 +1,8 @@
+management:
+  tracing:
+    enabled: false
+
+spring:
+  kafka:
+    ssl:
+      enabled: false

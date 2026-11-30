@@ -1,3 +1,5 @@
+import org.springframework.boot.gradle.tasks.run.BootRun
+
 val versions = mapOf(
 	"mapstructVersion" to "1.5.5.Final",
 	"commonVersion" to "1.0.0-SNAPSHOT",
@@ -75,6 +77,7 @@ dependencies {
 	implementation("org.flywaydb:flyway-database-postgresql")
 	implementation("org.hibernate.orm:hibernate-core:${versions["hibernateVersion"]}")
 	implementation("org.hibernate.orm:hibernate-envers:${versions["hibernateVersion"]}")
+	runtimeOnly("com.h2database:h2")
 
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
 	testImplementation("org.springframework.security:spring-security-test")
@@ -89,6 +92,14 @@ dependencies {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+}
+
+tasks.register<BootRun>("bootRunDev") {
+	group = "application"
+	description = "Runs payment-service with the dev profile"
+	classpath = sourceSets["main"].runtimeClasspath
+	mainClass.set("com.github.seecret1.payment_service.PaymentServiceApplication")
+	systemProperty("spring.profiles.active", "dev")
 }
 
 
