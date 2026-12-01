@@ -57,6 +57,7 @@ public class SecurityConfig {
                                 "/api/v1/public/users/services/*", "/api/v1/public/person/services/*").permitAll()
                         .requestMatchers("/swagger-ui/**","/swagger-ui.html", "/v3/api-docs/**", "/swagger/**",
                                 "/api-docs/**", "/webjars/**","/swagger-resources/**","/swagger-resources").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus").permitAll()
                         .requestMatchers("/api/v1/auth/sign-out").authenticated()
                         .anyRequest().authenticated()
                 ).sessionManagement(session ->

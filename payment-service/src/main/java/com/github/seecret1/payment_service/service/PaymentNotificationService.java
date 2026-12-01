@@ -36,17 +36,19 @@ public class PaymentNotificationService {
             throw new IllegalArgumentException("Payment id is required for notification");
         }
 
-        notificationPublisher.publish(new NotificationRequestedEvent(
-                eventId(paymentId, message.getStatus()),
-                message.getUserId(),
-                null,
-                type,
-                null,
-                null,
-                eventData(paymentId, message),
-                Set.of(NotificationChannel.IN_APP),
-                message.getTimestamp() == null ? Instant.now() : message.getTimestamp()
-        ));
+        notificationPublisher.publish(
+                new NotificationRequestedEvent(
+                    eventId(paymentId, message.getStatus()),
+                    message.getUserId(),
+                    null,
+                    type,
+                    null,
+                    null,
+                    eventData(paymentId, message),
+                    Set.of(NotificationChannel.IN_APP),
+                    message.getTimestamp() == null ? Instant.now() : message.getTimestamp()
+                )
+        );
     }
 
     private NotificationType notificationType(PaymentStatus status) {

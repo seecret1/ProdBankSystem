@@ -5,6 +5,7 @@ import com.github.seecret1.cardservice.dto.order.OrderStatus;
 import com.github.seecret1.cardservice.dto.order.message.BaseMessage;
 import com.github.seecret1.cardservice.dto.order.message.OrderCardResponse;
 import com.github.seecret1.cardservice.service.CardService;
+import com.github.seecret1.cardservice.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class OrderProcessingServiceImpl implements OrderProcessingService {
+
+    private final NotificationService notificationService;
 
     private final CardService service;
 
@@ -36,34 +39,24 @@ public class OrderProcessingServiceImpl implements OrderProcessingService {
                 }
                 log.info("Order Card Response: {}", orderCardResponse);
                 service.activateCard(cardId, orderCardResponse.getInvoiceId());
-                sendNotification();
                 break;
 
             case PENDING:
                 // TODO: Добавить работу с retry топиком
-                sendNotification();
-                break;
+                return;
 
             case REJECTED:
                 service.rejectCard(cardId);
-                sendNotification();
                 break;
 
             case ERROR:
 //                kafkaSenderDlt.sendMessageInDlt(order); TODO: заретраить
-                sendNotification();
                 break;
 
             default:
                 log.warn("Unknown order status: {} for order: {}", status, order.getOrderId());
                 break;
         }
-    }
-
-    private void sendNotification() {
-        //TODO: Добавить обработку 1, затем заменить на 2:
-        // 1) Отправить сообщение по email (SMTP)
-        // 2) Добавить работу с notification-service
-        log.info("Send message to person");
+        notificationService.sendNotification(order);
     }
 }
