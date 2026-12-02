@@ -75,6 +75,10 @@ app:
       - individualAll
       - individualById
       - individualByPhoneNumber
+      - userActiveById
+      - individualProfileByUser
+      - individualProfileUnmaskedByUser
+      - personInfoByUser
     caches:
       userAll:
         expiry: 30m
@@ -93,6 +97,14 @@ app:
       individualById:
         expiry: 30m
       individualByPhoneNumber:
+        expiry: 10m
+      userActiveById:
+        expiry: 15m
+      individualProfileByUser:
+        expiry: 10m
+      individualProfileUnmaskedByUser:
+        expiry: 5m
+      personInfoByUser:
         expiry: 10m
 
   scheduler:
