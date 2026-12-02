@@ -9,6 +9,7 @@ import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.service.DeliveryAdminService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +23,7 @@ public class DeliveryAdminServiceImpl implements DeliveryAdminService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "deliveryAdminList", key = "#filter.toString()")
     public PageResponse<DeliveryResponse> findAll(DeliveryAdminFilter filter) {
         var pageable = filter.getPage().toPageRequest();
         var page = deliveryRepository.findForAdmin(
@@ -40,6 +42,7 @@ public class DeliveryAdminServiceImpl implements DeliveryAdminService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "deliveryById", key = "#deliveryId")
     public DeliveryResponse findById(String deliveryId) {
         CardDelivery delivery = deliveryRepository.findByIdAndDeletedFalse(deliveryId)
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -50,6 +53,7 @@ public class DeliveryAdminServiceImpl implements DeliveryAdminService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "deliveryByUser", key = "#userId")
     public DeliveryResponse findByUserId(String userId) {
         CardDelivery delivery = deliveryRepository
                 .findFirstByRecipientUserIdAndDeletedFalseOrderByCreatedAtDescIdDesc(userId)

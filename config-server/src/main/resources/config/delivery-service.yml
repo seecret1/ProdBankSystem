@@ -71,6 +71,28 @@ springdoc:
   paths-to-match: /api/v1/**
 
 app:
+  cache:
+    cache-names:
+      - deliveryTracking
+      - deliveryAdminList
+      - deliveryById
+      - deliveryByUser
+      - courierAll
+      - courierById
+    caches:
+      deliveryTracking:
+        expiry: 10s
+      deliveryAdminList:
+        expiry: 20s
+      deliveryById:
+        expiry: 20s
+      deliveryByUser:
+        expiry: 20s
+      courierAll:
+        expiry: 30s
+      courierById:
+        expiry: 30s
+
   feign:
     retry:
       initial-delay: ${FEIGN_RETRY_INITIAL_DELAY:200ms}

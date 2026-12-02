@@ -17,6 +17,8 @@ import com.github.seecret1.delivery_service.service.processed.RecipientProcessed
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +41,9 @@ public class DeliveryServiceImpl implements DeliveryService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {
+            "deliveryTracking", "deliveryAdminList", "deliveryById", "deliveryByUser", "courierAll", "courierById"
+    }, allEntries = true)
     public DeliveryResponse create(OrderCardDeliveryDto event) {
         var existing = deliveryRepository.findByTraceId(event.getTraceId());
         if (existing.isPresent()) {
@@ -70,6 +75,7 @@ public class DeliveryServiceImpl implements DeliveryService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "deliveryTracking", key = "#orderId")
     public DeliveryResponse track(String orderId) {
         CardDelivery delivery = deliveryRepository.findFirstByOrderIdAndDeletedFalse(orderId)
                 .orElseThrow(() -> new EntityNotFoundException(

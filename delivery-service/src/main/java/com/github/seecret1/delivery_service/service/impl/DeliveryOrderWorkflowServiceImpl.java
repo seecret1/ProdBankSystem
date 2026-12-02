@@ -11,6 +11,7 @@ import com.github.seecret1.delivery_service.service.DeliveryOrderWorkflowService
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,9 @@ public class DeliveryOrderWorkflowServiceImpl implements DeliveryOrderWorkflowSe
 
     @Override
     @Transactional
+    @CacheEvict(value = {
+            "deliveryTracking", "deliveryAdminList", "deliveryById", "deliveryByUser", "courierAll", "courierById"
+    }, allEntries = true)
     public DeliveryResponse updateStatusOrders(String orderDeliveryId, DeliveryStatus status) {
         log.info("Update status orders for orderDeliveryId={} to status={}", orderDeliveryId, status);
 
