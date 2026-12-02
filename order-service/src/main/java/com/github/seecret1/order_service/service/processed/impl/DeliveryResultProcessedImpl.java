@@ -5,6 +5,7 @@ import com.github.seecret1.order_service.entity.enums.OrderStatus;
 import com.github.seecret1.order_service.service.impl.DeliveryResultService;
 import com.github.seecret1.order_service.service.processed.DeliveryResultProcessed;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +17,7 @@ public class DeliveryResultProcessedImpl implements DeliveryResultProcessed {
     private final DeliveryResultService deliveryResultService;
 
     @Override
+    @CacheEvict(value = "orderCardById", allEntries = true)
     public void processDelivery(BaseMessage message) {
         validateEnvelope(message);
 

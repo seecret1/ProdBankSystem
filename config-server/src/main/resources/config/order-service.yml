@@ -78,6 +78,16 @@ logging:
     com.github.seecret1.order_service.service.processed: DEBUG
 
 app:
+  cache:
+    cache-names:
+      - orderCardById
+      - orderCreditById
+    caches:
+      orderCardById:
+        expiry: 15s
+      orderCreditById:
+        expiry: 15s
+
   feign:
     retry:
       initial-delay: ${FEIGN_RETRY_INITIAL_DELAY:200ms}

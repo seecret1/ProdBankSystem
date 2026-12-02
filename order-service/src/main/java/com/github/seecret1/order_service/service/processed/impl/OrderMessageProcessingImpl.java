@@ -6,6 +6,7 @@ import com.github.seecret1.order_service.dto.invoice.InvoiceResponse;
 import com.github.seecret1.order_service.service.OrderBaseMessageService;
 import com.github.seecret1.order_service.service.processed.OrderMessageProcessing;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +23,7 @@ public class OrderMessageProcessingImpl implements OrderMessageProcessing {
     private final ObjectMapper objectMapper;
 
     @Override
+    @CacheEvict(value = {"orderCardById", "orderCreditById"}, allEntries = true)
     public void processMessage(BaseMessage message) {
         List<InvoiceResponse> invoiceResponses = extractInvoices(message.getData());
         log.info("Invoice responses List: {}", invoiceResponses.size());
@@ -29,6 +31,7 @@ public class OrderMessageProcessingImpl implements OrderMessageProcessing {
     }
 
     @Override
+    @CacheEvict(value = {"orderCardById", "orderCreditById"}, allEntries = true)
     public void processMessageOnInvoiceService(BaseMessage message) {
         orderBaseMessageService.processingResponseInService(message);
     }

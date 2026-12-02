@@ -6,6 +6,7 @@ import com.github.seecret1.order_service.exception.CreditLimitExceededException;
 import com.github.seecret1.order_service.service.OrderMessagesService;
 import com.github.seecret1.order_service.service.processed.OrderProcessing;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +21,7 @@ public class OrderCreditProcessingImpl implements OrderProcessing<OrderCreditDto
 
     //TODO: добавить метрики
     @Override
+    @CacheEvict(value = {"orderCardById", "orderCreditById"}, allEntries = true)
     public void processOrder(OrderCreditDto event) {
         try {
             event.validate();
