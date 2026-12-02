@@ -68,6 +68,31 @@ springdoc:
   paths-to-match: /api/v1/**
 
 app:
+  cache:
+    cache-names:
+      - invoiceView
+      - invoiceHistory
+      - cardInvoiceById
+      - cardInvoiceAll
+      - operationById
+      - operationActiveAll
+      - operationAll
+    caches:
+      invoiceView:
+        expiry: 15s
+      invoiceHistory:
+        expiry: 30s
+      cardInvoiceById:
+        expiry: 30s
+      cardInvoiceAll:
+        expiry: 30s
+      operationById:
+        expiry: 1m
+      operationActiveAll:
+        expiry: 1m
+      operationAll:
+        expiry: 1m
+
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
     topic: invoices

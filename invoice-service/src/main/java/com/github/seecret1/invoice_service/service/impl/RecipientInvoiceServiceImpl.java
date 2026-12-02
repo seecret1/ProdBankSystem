@@ -7,6 +7,7 @@ import com.github.seecret1.invoice_service.service.RecipientInvoiceService;
 import com.github.seecret1.invoice_service.service.RecipientInvoiceEventService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,9 @@ public class RecipientInvoiceServiceImpl implements RecipientInvoiceService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {
+            "invoiceView", "invoiceHistory", "cardInvoiceById", "cardInvoiceAll"
+    }, allEntries = true)
     public PrimaryInvoiceResponse setPrimary(String invoiceId) {
         log.info("Setting primary invoice: invoiceId={}", invoiceId);
         var requestedInvoice = invoiceRepository.findByIdNotDeleted(invoiceId)

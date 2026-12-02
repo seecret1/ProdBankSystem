@@ -8,6 +8,7 @@ import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.service.InvoiceEntityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -63,6 +64,9 @@ public class InvoiceEntityServiceImpl implements InvoiceEntityService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
+    @CacheEvict(value = {
+            "invoiceView", "invoiceHistory", "cardInvoiceById", "cardInvoiceAll"
+    }, allEntries = true)
     public void saveAll(List<CardInvoice> invoiceList) {
         log.info("Save all invoices, size: {}", invoiceList.size());
         invoiceRepository.saveAll(invoiceList);

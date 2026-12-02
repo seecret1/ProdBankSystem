@@ -14,6 +14,7 @@ import com.github.seecret1.invoice_service.service.InvoiceStatusService;
 import com.github.seecret1.invoice_service.service.RecipientInvoiceEventService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +35,9 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {
+            "invoiceView", "invoiceHistory", "cardInvoiceById", "cardInvoiceAll"
+    }, allEntries = true)
     public InvoiceResponse restrict(String id, InvoiceType type, InvoiceStatus status) {
         log.info("Invoice restriction requested: invoiceId={}, type={}, targetStatus={}", id, type, status);
 
@@ -61,6 +65,9 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {
+            "invoiceView", "invoiceHistory", "cardInvoiceById", "cardInvoiceAll"
+    }, allEntries = true)
     public InvoiceResponse restore(String id, InvoiceType type, InvoiceStatus restrictedStatus) {
         String action = restrictedStatus == InvoiceStatus.BLOCKED ? "UNBLOCK" : "UNFREEZE";
         log.info("Invoice restoration requested: invoiceId={}, type={}, action={}", id, type, action);

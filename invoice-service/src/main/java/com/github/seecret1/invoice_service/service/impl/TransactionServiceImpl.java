@@ -6,6 +6,7 @@ import com.github.seecret1.invoice_service.service.TransactionService;
 import com.github.seecret1.invoice_service.service.payment.TransactionOperationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -18,6 +19,9 @@ public class TransactionServiceImpl implements TransactionService {
     private final Map<String, TransactionOperationService> operations;
 
     @Override
+    @CacheEvict(value = {
+            "invoiceView", "invoiceHistory", "cardInvoiceById", "cardInvoiceAll"
+    }, allEntries = true)
     public TransactionMessage transactionProcessing(
             TransactionMessage message
     ) {
