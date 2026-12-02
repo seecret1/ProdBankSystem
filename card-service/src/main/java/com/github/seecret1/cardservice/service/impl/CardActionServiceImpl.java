@@ -16,6 +16,7 @@ import com.github.seecret1.cardservice.service.CardActionService;
 import com.github.seecret1.cardservice.service.RecipientCardEventService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.*;
@@ -36,6 +37,7 @@ public class CardActionServiceImpl implements CardActionService {
     private final RecipientCardEventService recipientCardEventService;
 
     @Transactional
+    @CacheEvict(value = "cardActionById", allEntries = true)
     public OrderUpdateCardDto request(String cardId, CardAction action, String requestId) {
         if (action == null) {
             throw new InvalidCardActionException("Card action must be specified");
@@ -78,6 +80,7 @@ public class CardActionServiceImpl implements CardActionService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(value = "cardActionById", key = "#id")
     public OrderUpdateCardDto findById(String id) {
         if (id == null || id.isBlank()) {
             throw new InvalidCardActionException("Card action ID must be specified");
@@ -92,12 +95,14 @@ public class CardActionServiceImpl implements CardActionService {
     @Transactional
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.cardAll}",
-                    "${app.cache.cache-names.cardOnlyNotDeleted}",
-                    "${app.cache.cache-names.cardYour}",
-                    "${app.cache.cache-names.cardFilter}",
-                    "${app.cache.cache-names.cardById}",
-                    "${app.cache.cache-names.cardByNumber}"
+                    "cardAll",
+                    "cardOnlyNotDeleted",
+                    "cardYour",
+                    "cardFilter",
+                    "cardById",
+                    "cardByNumber",
+                    "cardByIdIncludingDeleted",
+                    "cardActionById"
             },
             allEntries = true
     )

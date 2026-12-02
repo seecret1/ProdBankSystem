@@ -122,6 +122,9 @@ app:
       - cardYour
       - cardById
       - cardByNumber
+      - cardByIdIncludingDeleted
+      - cardActionById
+      - cardSecuritySettings
     caches:
       cardAll:
         expiry: 30m
@@ -135,6 +138,12 @@ app:
         expiry: 20m
       cardByNumber:
         expiry: 10m
+      cardByIdIncludingDeleted:
+        expiry: 10m
+      cardActionById:
+        expiry: 5m
+      cardSecuritySettings:
+        expiry: 5m
 
   scheduler:
     limit:

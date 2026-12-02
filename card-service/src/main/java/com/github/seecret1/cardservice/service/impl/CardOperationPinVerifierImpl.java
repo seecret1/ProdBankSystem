@@ -13,6 +13,7 @@ import com.github.seecret1.cardservice.service.CardOperationPinVerifier;
 import com.github.seecret1.cardservice.utils.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +35,7 @@ public class CardOperationPinVerifierImpl implements CardOperationPinVerifier {
 
     @Override
     @Transactional
+    @CacheEvict(value = "cardSecuritySettings", allEntries = true)
     public void verify(String cardId, String userId, CardAuthorizationRequest request) {
         log.debug("Verifying card operation PIN: cardId={}, userId={}, operationType={}",
                 cardId, userId, request.operationType());

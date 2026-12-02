@@ -57,7 +57,7 @@ public class CardServiceImpl implements CardService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(value = "${app.cache.cache-names.cardAll}", key = "#pageModel.toString()")
+    @Cacheable(value = "cardAll", key = "#pageModel.toString()")
     public PageResponse<CardResponse> findAll(PageModel pageModel) {
         log.info("Find all page cards");
 
@@ -76,7 +76,7 @@ public class CardServiceImpl implements CardService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(value = "${app.cache.cache-names.cardOnlyNotDeleted}", key = "#pageModel.toString()")
+    @Cacheable(value = "cardOnlyNotDeleted", key = "#pageModel.toString()")
     public PageResponse<CardResponse> findOnlyNotDeleted(PageModel pageModel) {
         log.info("Find all not deleted page cards");
 
@@ -95,7 +95,7 @@ public class CardServiceImpl implements CardService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(value = "${app.cache.cache-names.cardFilter}", key = "#filter.toString()")
+    @Cacheable(value = "cardFilter", key = "#filter.toString()")
     public PageResponse<CardResponse> findByFilter(CardFilterModel filter) {
         log.info("Find card by filter: {}", filter);
         var page = cardRepository.findNotDeletedCards(
@@ -112,7 +112,7 @@ public class CardServiceImpl implements CardService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(value = "${app.cache.cache-names.cardById}", key = "#id")
+    @Cacheable(value = "cardById", key = "#id")
     public CardResponse findById(String id) {
         log.info("Find card by id: {}", id);
 
@@ -123,7 +123,7 @@ public class CardServiceImpl implements CardService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(value = "${app.cache.cache-names.cardById}", key = "#id")
+    @Cacheable(value = "cardByIdIncludingDeleted", key = "#id")
     public CardResponse findByIdDeletedOrNot(String id) {
         var card = findCardByIdDeletedOrNot(id);
         log.debug("Find by ID card: {}", card);
@@ -132,6 +132,10 @@ public class CardServiceImpl implements CardService {
 
     @Override
     @Transactional
+    @Cacheable(
+            value = "cardByNumber",
+            key = "T(com.github.seecret1.cardservice.utils.CardHashUtils).hash(#number)"
+    )
     public CardResponse findByNumber(String number) {
         var card = findCardByNumber(number);
 
@@ -141,7 +145,7 @@ public class CardServiceImpl implements CardService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(value = "${app.cache.cache-names.cardYour}", key = "{#userId, #pageModel.number, #pageModel.size, 'newest-first'}")
+    @Cacheable(value = "cardYour", key = "{#userId, #pageModel.number, #pageModel.size, 'newest-first'}")
     public PageResponse<CardResponse> findYourCards(String userId, PageModel pageModel) {
         log.info("Find cards by user criterial: {}, page: {}, size: {}",
                 userId, pageModel.getNumber(), pageModel.getSize());
@@ -163,15 +167,17 @@ public class CardServiceImpl implements CardService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.cardAll}",
-                    "${app.cache.cache-names.cardOnlyNotDeleted}",
-                    "${app.cache.cache-names.cardYour}",
-                    "${app.cache.cache-names.cardFilter}",
-                    "${app.cache.cache-names.cardByNumber}"
+                    "cardAll",
+                    "cardOnlyNotDeleted",
+                    "cardYour",
+                    "cardFilter",
+                    "cardByNumber",
+                    "cardByIdIncludingDeleted",
+                    "cardSecuritySettings"
             },
             allEntries = true
     )
-    @CachePut(value = "${app.cache.cache-names.cardById}", key = "#id")
+    @CachePut(value = "cardById", key = "#id")
     public CardResponse activateCard(String id, String invoiceId) {
         log.info("Activate card by id: {}", id);
 
@@ -197,12 +203,14 @@ public class CardServiceImpl implements CardService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.cardAll}",
-                    "${app.cache.cache-names.cardOnlyNotDeleted}",
-                    "${app.cache.cache-names.cardYour}",
-                    "${app.cache.cache-names.cardFilter}",
-                    "${app.cache.cache-names.cardById}",
-                    "${app.cache.cache-names.cardByNumber}"
+                    "cardAll",
+                    "cardOnlyNotDeleted",
+                    "cardYour",
+                    "cardFilter",
+                    "cardById",
+                    "cardByNumber",
+                    "cardByIdIncludingDeleted",
+                    "cardSecuritySettings"
             },
             allEntries = true
     )
@@ -221,12 +229,14 @@ public class CardServiceImpl implements CardService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     @CacheEvict(value = {
-            "${app.cache.cache-names.cardAll}",
-            "${app.cache.cache-names.cardOnlyNotDeleted}",
-            "${app.cache.cache-names.cardYour}",
-            "${app.cache.cache-names.cardFilter}",
-            "${app.cache.cache-names.cardById}",
-            "${app.cache.cache-names.cardByNumber}"
+            "cardAll",
+            "cardOnlyNotDeleted",
+            "cardYour",
+            "cardFilter",
+            "cardById",
+            "cardByNumber",
+            "cardByIdIncludingDeleted",
+            "cardSecuritySettings"
     }, allEntries = true)
     public CardResponse create(String userId, CardRequest request) {
         log.info("Creating a user card, userId: {}", userId);
@@ -254,15 +264,17 @@ public class CardServiceImpl implements CardService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.cardAll}",
-                    "${app.cache.cache-names.cardOnlyNotDeleted}",
-                    "${app.cache.cache-names.cardYour}",
-                    "${app.cache.cache-names.cardFilter}",
-                    "${app.cache.cache-names.cardByNumber}"
+                    "cardAll",
+                    "cardOnlyNotDeleted",
+                    "cardYour",
+                    "cardFilter",
+                    "cardByNumber",
+                    "cardByIdIncludingDeleted",
+                    "cardSecuritySettings"
             },
             allEntries = true
     )
-    @CachePut(value = "${app.cache.cache-names.cardById}", key = "#id")
+    @CachePut(value = "cardById", key = "#id")
     public CardResponse updateStatus(String id, CardStatus status) {
         if (status == CardStatus.BLOCKED || status == CardStatus.FREEZE) {
             throw new CardStatusUpdateException(
@@ -293,15 +305,17 @@ public class CardServiceImpl implements CardService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.cardAll}",
-                    "${app.cache.cache-names.cardOnlyNotDeleted}",
-                    "${app.cache.cache-names.cardYour}",
-                    "${app.cache.cache-names.cardFilter}",
-                    "${app.cache.cache-names.cardByNumber}"
+                    "cardAll",
+                    "cardOnlyNotDeleted",
+                    "cardYour",
+                    "cardFilter",
+                    "cardByNumber",
+                    "cardByIdIncludingDeleted",
+                    "cardSecuritySettings"
             },
             allEntries = true
     )
-    @CachePut(value = "${app.cache.cache-names.cardById}", key = "#id")
+    @CachePut(value = "cardById", key = "#id")
     public CardResponse extendCard(String id, LocalDate dateExpiry) {
         log.info("Extend the validity period of the card: {}", id);
 
@@ -330,12 +344,14 @@ public class CardServiceImpl implements CardService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.cardAll}",
-                    "${app.cache.cache-names.cardOnlyNotDeleted}",
-                    "${app.cache.cache-names.cardYour}",
-                    "${app.cache.cache-names.cardFilter}",
-                    "${app.cache.cache-names.cardById}",
-                    "${app.cache.cache-names.cardByNumber}"
+                    "cardAll",
+                    "cardOnlyNotDeleted",
+                    "cardYour",
+                    "cardFilter",
+                    "cardById",
+                    "cardByNumber",
+                    "cardByIdIncludingDeleted",
+                    "cardSecuritySettings"
             },
             allEntries = true
     )
@@ -357,12 +373,14 @@ public class CardServiceImpl implements CardService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.cardAll}",
-                    "${app.cache.cache-names.cardOnlyNotDeleted}",
-                    "${app.cache.cache-names.cardYour}",
-                    "${app.cache.cache-names.cardFilter}",
-                    "${app.cache.cache-names.cardById}",
-                    "${app.cache.cache-names.cardByNumber}"
+                    "cardAll",
+                    "cardOnlyNotDeleted",
+                    "cardYour",
+                    "cardFilter",
+                    "cardById",
+                    "cardByNumber",
+                    "cardByIdIncludingDeleted",
+                    "cardSecuritySettings"
             },
             allEntries = true
     )

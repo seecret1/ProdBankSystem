@@ -11,6 +11,8 @@ import com.github.seecret1.cardservice.utils.CardHashUtils;
 import com.github.seecret1.cardservice.utils.SecureTokenGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +38,7 @@ public class CardSecurityServiceImpl implements CardSecurityService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "cardSecuritySettings", key = "{#cardId, #userId}")
     public CardSecuritySettingsResponse getSettings(String cardId, String userId) {
         log.debug("Getting card security settings: cardId={}, userId={}", cardId, userId);
         requireOwnedCard(cardId, userId);
@@ -46,6 +49,7 @@ public class CardSecurityServiceImpl implements CardSecurityService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "cardSecuritySettings", allEntries = true)
     public CardSecuritySettingsResponse setPin(String cardId, String userId, String pin) {
         log.info("Setting card PIN: cardId={}, userId={}", cardId, userId);
         requireOwnedCard(cardId, userId);
@@ -64,6 +68,7 @@ public class CardSecurityServiceImpl implements CardSecurityService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "cardSecuritySettings", allEntries = true)
     public CardSecuritySettingsResponse updateSettings(
             String cardId,
             String userId,
@@ -85,6 +90,7 @@ public class CardSecurityServiceImpl implements CardSecurityService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "cardSecuritySettings", allEntries = true)
     public CardSecuritySettingsResponse removePin(String cardId, String userId) {
         log.info("Removing card PIN: cardId={}, userId={}", cardId, userId);
         requireOwnedCard(cardId, userId);
