@@ -4,6 +4,8 @@ import com.github.seecret1.payment_service.dto.security.*;
 import com.github.seecret1.payment_service.entity.PaymentSecuritySettings;
 import com.github.seecret1.payment_service.repository.PaymentSecuritySettingsRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +18,7 @@ public class PaymentSecuritySettingsService {
     private final PaymentSecuritySettingsRepository repository;
 
     @Transactional(readOnly = true)
+    @Cacheable(value = "paymentSecurityByUser", key = "#userId")
     public PaymentSecuritySettingsResponse findByUserId(String userId) {
         return repository.findByUserId(userId)
                 .map(this::toResponse)
@@ -23,6 +26,7 @@ public class PaymentSecuritySettingsService {
     }
 
     @Transactional
+    @CachePut(value = "paymentSecurityByUser", key = "#userId")
     public PaymentSecuritySettingsResponse update(String userId, PaymentSecuritySettingsRequest request) {
         PaymentSecuritySettings settings = repository.findByUserId(userId)
                 .orElseGet(() -> PaymentSecuritySettings.builder().userId(userId).build());

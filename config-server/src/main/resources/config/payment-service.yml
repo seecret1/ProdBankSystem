@@ -71,6 +71,16 @@ card-service:
     header-name: ${CARD_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
 
 app:
+  cache:
+    cache-names:
+      - paymentById
+      - paymentSecurityByUser
+    caches:
+      paymentById:
+        expiry: 30s
+      paymentSecurityByUser:
+        expiry: 1m
+
   recipient:
     phone-hmac-secret: ${RECIPIENT_PHONE_HMAC_SECRET:change-this-recipient-phone-hmac-secret}
     card-hmac-secret: ${RECIPIENT_CARD_HMAC_SECRET:change-this-recipient-card-hmac-secret}
