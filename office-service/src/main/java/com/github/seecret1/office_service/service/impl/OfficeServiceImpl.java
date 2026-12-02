@@ -16,6 +16,8 @@ import com.github.seecret1.office_service.service.OfficeService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -38,6 +40,7 @@ public class OfficeServiceImpl implements OfficeService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "officeAll", key = "#pageModel.toString()")
     public PageResponse<OfficeFullResponse> findAll(PageModel pageModel) {
         log.info("Use findAll office: {}", pageModel);
         var page = officeRepository.findAll(pageModel.toPageRequest());
@@ -52,6 +55,7 @@ public class OfficeServiceImpl implements OfficeService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "officeById", key = "#id")
     public OfficeResponse findById(String id) {
         log.info("Find office by id: {}", id);
         var office = findOfficeEntityById(id);
@@ -60,16 +64,20 @@ public class OfficeServiceImpl implements OfficeService {
     }
 
     @Override
+    @Cacheable(value = "officeByCity", key = "#city")
     public List<OfficeResponse> findOfficesByCity(String city) {
         return officeMapper.toDto(officeRepository.findOfficeByCity(city));
     }
 
     @Override
+    @Cacheable(value = "officeMain", key = "'main'")
     public OfficeMainResponse findMainOfficeNearestByCity() {
         return officeMapper.toMainResponse(officeRepository.findMainOffice());
     }
 
     @Override
+    @Cacheable(value = "officeByCityPage",
+            key = "{#city, #pageModel.number, #pageModel.size}")
     public PageResponse<OfficeResponse> findOfficesByCity(
             String city,
             PageModel pageModel
@@ -78,6 +86,7 @@ public class OfficeServiceImpl implements OfficeService {
     }
 
     @Override
+    @Cacheable(value = "officeByCityPage", key = "{#city, #number}")
     public PageResponse<OfficeResponse> findOfficesByCity(String city, int number) {
         PageModel pageModel = PageModel.builder()
                 .number(number)
@@ -90,6 +99,9 @@ public class OfficeServiceImpl implements OfficeService {
     //  также работать с *_OWNER (владельцем)
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, propagation = Propagation.REQUIRES_NEW)
+    @CacheEvict(value = {
+            "officeAll", "officeById", "officeByCity", "officeMain", "officeByCityPage"
+    }, allEntries = true)
     public OfficeFullResponse create(String userId, OfficeCreateRequest request) {
         log.info("Create office by request: {}", request);
 
@@ -104,6 +116,9 @@ public class OfficeServiceImpl implements OfficeService {
     //  также работать с *_OWNER (владельцем)
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, propagation = Propagation.REQUIRES_NEW)
+    @CacheEvict(value = {
+            "officeAll", "officeById", "officeByCity", "officeMain", "officeByCityPage"
+    }, allEntries = true)
     public OfficeResponse updateOffice(String id, OfficeUpdateRequest request) {
         log.info("Update office by request: {}", request);
 
@@ -117,6 +132,9 @@ public class OfficeServiceImpl implements OfficeService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, propagation = Propagation.REQUIRES_NEW)
+    @CacheEvict(value = {
+            "officeAll", "officeById", "officeByCity", "officeMain", "officeByCityPage"
+    }, allEntries = true)
     public void blocked(String id) {
         log.info("Blocked/deactivate office by id: {}", id);
 
@@ -129,6 +147,9 @@ public class OfficeServiceImpl implements OfficeService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, propagation = Propagation.REQUIRES_NEW)
+    @CacheEvict(value = {
+            "officeAll", "officeById", "officeByCity", "officeMain", "officeByCityPage"
+    }, allEntries = true)
     public void delete(String userId, String id) {
         log.info("Find user by id: {}", userId);
         var user = userServiceFeignClient.findUserById(userId);
