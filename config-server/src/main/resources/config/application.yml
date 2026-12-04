@@ -6,6 +6,22 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:secret}
 
+app:
+  cache:
+    fallback:
+      enabled: ${CACHE_FALLBACK_ENABLED:true}
+      redis-default-ttl: ${CACHE_REDIS_DEFAULT_TTL:10m}
+      local-default-ttl: ${CACHE_LOCAL_DEFAULT_TTL:30s}
+      maximum-size: ${CACHE_LOCAL_MAXIMUM_SIZE:10000}
+      record-stats: ${CACHE_LOCAL_RECORD_STATS:true}
+      clear-on-recovery: ${CACHE_CLEAR_ON_RECOVERY:true}
+      circuit-breaker:
+        sliding-window-size: ${CACHE_REDIS_CB_WINDOW_SIZE:3}
+        minimum-number-of-calls: ${CACHE_REDIS_CB_MIN_CALLS:3}
+        failure-rate-threshold: ${CACHE_REDIS_CB_FAILURE_RATE:100}
+        wait-duration-in-open-state: ${CACHE_REDIS_CB_WAIT_DURATION:15s}
+        permitted-calls-in-half-open-state: ${CACHE_REDIS_CB_HALF_OPEN_CALLS:1}
+
 internal-api:
   header-name: X-Internal-Api-Key
 

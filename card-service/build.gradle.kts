@@ -48,7 +48,7 @@ dependencies {
 
 	implementation("org.springframework.kafka:spring-kafka")
 
-	implementation("org.springframework.boot:spring-boot-starter-data-redis")
+	implementation("com.github.seecret1:cache-fallback-starter:1.0.0-SNAPSHOT")
 
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("com.axelixlabs:axelix-spring-boot-3-starter:1.3.1")
