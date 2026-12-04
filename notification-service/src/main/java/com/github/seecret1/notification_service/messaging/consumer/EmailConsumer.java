@@ -1,4 +1,4 @@
-package com.github.seecret1.notification_service.messaging;
+package com.github.seecret1.notification_service.messaging.consumer;
 
 import com.github.seecret1.notification_service.entity.enums.MessageDeliveryStatus;
 import com.github.seecret1.notification_service.dto.EmailSendCommand;
