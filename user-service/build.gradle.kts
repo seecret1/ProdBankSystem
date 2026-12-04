@@ -1,3 +1,5 @@
+import org.springframework.boot.gradle.tasks.run.BootRun
+
 val versions = mapOf(
 	"mapstructVersion" to "1.5.5.Final",
 	"commonVersion" to "1.0.0-SNAPSHOT",
@@ -73,6 +75,7 @@ dependencies {
 	implementation("org.postgresql:postgresql")
 	implementation("org.flywaydb:flyway-database-postgresql")
 	implementation("org.springframework.boot:spring-boot-starter-flyway")
+	runtimeOnly("com.h2database:h2")
 	implementation("org.hibernate.orm:hibernate-core:${versions["hibernateVersion"]}")
 	implementation("org.hibernate.orm:hibernate-envers:${versions["hibernateVersion"]}")
 
@@ -89,6 +92,14 @@ tasks.withType<Test> {
 	useJUnitPlatform()
 }
 
+tasks.register<BootRun>("bootRunDev") {
+	group = "application"
+	description = "Runs user-service with the dev profile"
+	classpath = sourceSets["main"].runtimeClasspath
+	mainClass.set("com.github.seecret1.userservice.UserServiceApplication")
+	systemProperty("spring.profiles.active", "dev")
+}
+
 /*
 ──────────────────────────────────────────────────────
 ============== Resolve NEXUS credentials =============
@@ -98,7 +109,7 @@ tasks.withType<Test> {
 file(".env").takeIf { it.exists() }?.readLines()?.forEach {
 	val (k, v) = it.split("=", limit = 2)
 	System.setProperty(k.trim(), v.trim())
-	logger.lifecycle("${k.trim()}=${v.trim()}")
+	logger.lifecycle("Loaded env property: ${k.trim()}")
 }
 
 val nexusUrl = System.getenv("NEXUS_URL") ?: System.getProperty("NEXUS_URL")

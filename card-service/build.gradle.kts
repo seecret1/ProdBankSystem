@@ -1,3 +1,5 @@
+import org.springframework.boot.gradle.tasks.run.BootRun
+
 val versions = mapOf(
 	"mapstructVersion" to "1.5.5.Final",
 	"commonVersion" to "1.0.0-SNAPSHOT",
@@ -71,6 +73,7 @@ dependencies {
 
 	implementation("org.postgresql:postgresql")
 	implementation("org.flywaydb:flyway-database-postgresql")
+	runtimeOnly("com.h2database:h2")
 	implementation("org.hibernate.orm:hibernate-envers")
 
 	implementation("com.fasterxml.jackson.core:jackson-databind")
@@ -89,6 +92,14 @@ dependencies {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+}
+
+tasks.register<BootRun>("bootRunDev") {
+	group = "application"
+	description = "Runs card-service with the dev profile"
+	classpath = sourceSets["main"].runtimeClasspath
+	mainClass.set("com.github.seecret1.cardservice.CardServiceApplication")
+	systemProperty("spring.profiles.active", "dev")
 }
 
 

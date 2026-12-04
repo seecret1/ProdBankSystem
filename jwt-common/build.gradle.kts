@@ -75,7 +75,7 @@ file(".env").takeIf { it.exists() }?.readLines()?.forEach {
 	if (it.contains("=") && !it.startsWith("#")) {
 		val (k, v) = it.split("=", limit = 2)
 		System.setProperty(k.trim(), v.trim())
-		logger.lifecycle("Loaded env: ${k.trim()}=${v.trim()}")
+		logger.lifecycle("Loaded env property: ${k.trim()}")
 	}
 }
 
