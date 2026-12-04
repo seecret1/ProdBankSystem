@@ -4,6 +4,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -29,6 +30,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
+@Slf4j
 @AutoConfiguration(
         before = CacheAutoConfiguration.class,
         after = RedisAutoConfiguration.class
@@ -43,8 +45,6 @@ import java.util.Map;
 )
 @EnableConfigurationProperties(CacheFallbackProperties.class)
 public class CacheFallbackAutoConfiguration {
-
-    private static final Logger log = LoggerFactory.getLogger(CacheFallbackAutoConfiguration.class);
 
     @Bean
     CircuitBreakerRegistry redisCacheCircuitBreakerRegistry(CacheFallbackProperties properties) {

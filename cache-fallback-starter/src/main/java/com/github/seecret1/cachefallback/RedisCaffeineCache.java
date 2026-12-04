@@ -1,28 +1,21 @@
 package com.github.seecret1.cachefallback;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.cache.Cache;
 import org.springframework.lang.Nullable;
 
 import java.util.concurrent.Callable;
 
+@RequiredArgsConstructor
 final class RedisCaffeineCache implements Cache {
 
     private final String name;
-    private final Cache redis;
-    private final Cache local;
-    private final RedisCircuitExecutor circuitExecutor;
 
-    RedisCaffeineCache(
-            String name,
-            Cache redis,
-            Cache local,
-            RedisCircuitExecutor circuitExecutor
-    ) {
-        this.name = name;
-        this.redis = redis;
-        this.local = local;
-        this.circuitExecutor = circuitExecutor;
-    }
+    private final Cache redis;
+
+    private final Cache local;
+
+    private final RedisCircuitExecutor circuitExecutor;
 
     @Override
     public String getName() {

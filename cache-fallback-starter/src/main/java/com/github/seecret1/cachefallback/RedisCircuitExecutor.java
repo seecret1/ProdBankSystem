@@ -2,21 +2,16 @@ package com.github.seecret1.cachefallback;
 
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import lombok.RequiredArgsConstructor;
 
 import java.util.function.Supplier;
 
+@RequiredArgsConstructor
 final class RedisCircuitExecutor {
 
     private final CircuitBreaker circuitBreaker;
-    private final CacheRecoveryCoordinator recoveryCoordinator;
 
-    RedisCircuitExecutor(
-            CircuitBreaker circuitBreaker,
-            CacheRecoveryCoordinator recoveryCoordinator
-    ) {
-        this.circuitBreaker = circuitBreaker;
-        this.recoveryCoordinator = recoveryCoordinator;
-    }
+    private final CacheRecoveryCoordinator recoveryCoordinator;
 
     <T> T execute(Supplier<T> redisOperation, Supplier<T> fallback) {
         try {

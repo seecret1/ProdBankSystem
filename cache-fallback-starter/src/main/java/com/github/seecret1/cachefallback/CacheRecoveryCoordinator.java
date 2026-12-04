@@ -1,5 +1,7 @@
 package com.github.seecret1.cachefallback;
 
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.Cache;
@@ -9,24 +11,17 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+@Slf4j
+@RequiredArgsConstructor
 final class CacheRecoveryCoordinator {
 
-    private static final Logger log = LoggerFactory.getLogger(CacheRecoveryCoordinator.class);
-
     private final CacheManager redisCacheManager;
-    private final CacheManager localCacheManager;
-    private final boolean clearOnRecovery;
-    private final AtomicBoolean recoveryInProgress = new AtomicBoolean();
 
-    CacheRecoveryCoordinator(
-            CacheManager redisCacheManager,
-            CacheManager localCacheManager,
-            boolean clearOnRecovery
-    ) {
-        this.redisCacheManager = redisCacheManager;
-        this.localCacheManager = localCacheManager;
-        this.clearOnRecovery = clearOnRecovery;
-    }
+    private final CacheManager localCacheManager;
+
+    private final boolean clearOnRecovery;
+
+    private final AtomicBoolean recoveryInProgress = new AtomicBoolean();
 
     void recoverIfRequired() {
         if (!clearOnRecovery || !recoveryInProgress.compareAndSet(false, true)) {

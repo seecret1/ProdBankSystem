@@ -13,8 +13,11 @@ import java.util.concurrent.ConcurrentMap;
 final class FallbackCacheManager implements CacheManager {
 
     private final CacheManager redisCacheManager;
+
     private final CacheManager localCacheManager;
+
     private final RedisCircuitExecutor circuitExecutor;
+
     private final ConcurrentMap<String, Cache> caches = new ConcurrentHashMap<>();
 
     FallbackCacheManager(

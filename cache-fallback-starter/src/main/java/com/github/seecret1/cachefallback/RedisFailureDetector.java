@@ -1,12 +1,11 @@
 package com.github.seecret1.cachefallback;
 
+import lombok.NoArgsConstructor;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.RedisConnectionFailureException;
 
+@NoArgsConstructor
 final class RedisFailureDetector {
-
-    private RedisFailureDetector() {
-    }
 
     static boolean isRedisUnavailable(Throwable exception) {
         Throwable current = exception;
