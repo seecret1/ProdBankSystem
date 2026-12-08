@@ -20,8 +20,8 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "recipient_events_outbox", schema = "person_bank")
-public class RecipientEventOutbox {
+@Table(name = "person_events_outbox", schema = "person_bank")
+public class PersonEventOutbox {
     @Id
     private String id;
 

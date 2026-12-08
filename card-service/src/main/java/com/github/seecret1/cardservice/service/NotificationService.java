@@ -48,8 +48,9 @@ public class NotificationService {
 
     private NotificationType notificationType(OrderStatus status) {
         return switch (status) {
-            case SUCCESS -> NotificationType.PAYMENT_COMPLETED;
-            case ERROR, REJECTED -> NotificationType.PAYMENT_FAILED;
+            case SUCCESS -> NotificationType.ORDER_COMPLETED;
+            case REJECTED -> NotificationType.SYSTEM; //TODO: NotificationType.ORDER_REJECTED
+            case ERROR -> NotificationType.SYSTEM;
             default -> null;
         };
     }

@@ -5,7 +5,7 @@ import com.github.seecret1.cardservice.entity.*;
 import com.github.seecret1.cardservice.entity.enums.*;
 import com.github.seecret1.cardservice.mapper.CardActionMapper;
 import com.github.seecret1.cardservice.repository.*;
-import com.github.seecret1.cardservice.service.impl.CardActionServiceImpl;
+import com.github.seecret1.cardservice.service.impl.CardActionService;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -18,13 +18,13 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-class CardActionServiceImplTest {
+class CardActionProcessingImplTest {
     private final CardRepository cards = mock(CardRepository.class);
     private final CardActionRequestRepository requests = mock(CardActionRequestRepository.class);
     private final DateExpiryProperties properties = mock(DateExpiryProperties.class);
     private final RecipientCardEventService recipientCardEventService =
             mock(RecipientCardEventService.class);
-    private final CardActionService service = new CardActionServiceImpl(
+    private final com.github.seecret1.cardservice.service.CardActionService service = new CardActionService(
             new CardActionMapper(), cards, requests, properties, recipientCardEventService);
     private Card card;
 

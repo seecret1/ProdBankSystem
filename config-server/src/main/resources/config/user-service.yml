@@ -24,6 +24,9 @@ spring:
   flyway:
     enabled: true
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
+
   encryption:
     algorithm: ${ENCRYPTION_ALGORITHM:AES}
     transformation: ${ENCRYPTION_TRANSFORMATION:AES/ECB/PKCS5Padding}
@@ -58,11 +61,28 @@ internal-api:
   api-key: ${USER_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
 
 app:
+  outbox:
+    fixed-delay: ${USER_OUTBOX_FIXED_DELAY:1000}
+    batch-size: ${USER_OUTBOX_BATCH_SIZE:100}
+    lease-duration: ${USER_OUTBOX_LEASE_DURATION:5m}
+
   recipient:
     phone-hmac-secret: ${RECIPIENT_PHONE_HMAC_SECRET:change-this-recipient-phone-hmac-secret}
 
   kafka:
+    bootstrap-servers: ${spring.kafka.bootstrap-servers}
     recipient-users-topic: recipient-users
+    group-id: person-group-id
+    max-poll-records: 10
+    partitions: 3
+    replicas: 3
+    timeout-seconds: 6
+
+  retry:
+    max-attempts: 3
+    delay: 1500
+    multiplier: 2
+    max-interval: 10000
 
   cache:
     cache-names:

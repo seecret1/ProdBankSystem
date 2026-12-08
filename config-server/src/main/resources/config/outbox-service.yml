@@ -28,16 +28,6 @@ spring:
 
 app:
   datasource:
-    card:
-      url: ${CARD_DB_URL:jdbc:postgresql://${HOST:localhost}:${CARD_DB_PORT:5434}/${CARD_DB_NAME:card_db}}
-      username: ${CARD_DB_USERNAME:postgres}
-      password: ${CARD_DB_PASSWORD:postgres}
-
-    user:
-      url: ${USER_DB_URL:jdbc:postgresql://${HOST:localhost}:${USER_DB_PORT:5433}/${USER_DB_NAME:user_db}}
-      username: ${USER_DB_USERNAME:postgres}
-      password: ${USER_DB_PASSWORD:postgres}
-
     payment:
       url: ${PAYMENT_DB_URL:jdbc:postgresql://${HOST:localhost}:${PAYMENT_DB_PORT:5436}/${PAYMENT_DB_NAME:payment_db}}
       username: ${PAYMENT_DB_USERNAME:postgres}
@@ -90,15 +80,7 @@ app:
       fixed-delay: 1000
       limit: 300
       lease-duration: 5m
-    recipient-user:
-      fixed-delay: 1000
-      limit: 100
-      lease-duration: 5m
     recipient-invoice:
-      fixed-delay: 1000
-      limit: 100
-      lease-duration: 5m
-    recipient-card:
       fixed-delay: 1000
       limit: 100
       lease-duration: 5m

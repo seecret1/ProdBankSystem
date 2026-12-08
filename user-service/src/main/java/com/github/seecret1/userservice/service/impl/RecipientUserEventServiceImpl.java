@@ -3,12 +3,12 @@ package com.github.seecret1.userservice.service.impl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.common.utils.PhoneLookupKeyUtils;
 import com.github.seecret1.userservice.config.kafka.properties.KafkaProperties;
-import com.github.seecret1.userservice.dto.recipient.RecipientUserEvent;
-import com.github.seecret1.userservice.entity.RecipientEventOutbox;
+import com.github.seecret1.userservice.dto.outbox.RecipientUserEvent;
+import com.github.seecret1.userservice.entity.PersonEventOutbox;
 import com.github.seecret1.userservice.entity.User;
 import com.github.seecret1.userservice.entity.enums.UserStatus;
 import com.github.seecret1.userservice.exception.PhoneNumberUnavailableException;
-import com.github.seecret1.userservice.repository.RecipientEventOutboxRepository;
+import com.github.seecret1.userservice.repository.PersonEventOutboxRepository;
 import com.github.seecret1.userservice.service.RecipientUserEventService;
 import com.github.seecret1.userservice.utils.EncryptionUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +23,7 @@ import java.util.UUID;
 @Slf4j
 public class RecipientUserEventServiceImpl implements RecipientUserEventService {
 
-    private final RecipientEventOutboxRepository recipientEventOutboxRepository;
+    private final PersonEventOutboxRepository personEventOutboxRepository;
 
     private final EncryptionUtils encryptionUtils;
 
@@ -34,14 +34,14 @@ public class RecipientUserEventServiceImpl implements RecipientUserEventService 
     private final KafkaProperties kafkaProperties;
 
     public RecipientUserEventServiceImpl(
-            RecipientEventOutboxRepository recipientEventOutboxRepository,
+            PersonEventOutboxRepository personEventOutboxRepository,
             EncryptionUtils encryptionUtils,
             ObjectMapper objectMapper,
             @Value("${app.recipient.phone-hmac-secret}") String phoneHmacSecret,
             KafkaProperties kafkaProperties
     ) {
         PhoneLookupKeyUtils.validateSecret(phoneHmacSecret);
-        this.recipientEventOutboxRepository = recipientEventOutboxRepository;
+        this.personEventOutboxRepository = personEventOutboxRepository;
         this.encryptionUtils = encryptionUtils;
         this.objectMapper = objectMapper;
         this.phoneHmacSecret = phoneHmacSecret;
@@ -54,15 +54,15 @@ public class RecipientUserEventServiceImpl implements RecipientUserEventService 
         String phone = decryptPhone(encryptedPhoneNumber);
         String lookupKey = PhoneLookupKeyUtils.create(phone, phoneHmacSecret);
         boolean active = !Boolean.TRUE.equals(user.getDeleted()) && user.getStatus() == UserStatus.ACTIVE && lookupKey != null;
-        long version = recipientEventOutboxRepository.nextEventVersion();
+        long version = personEventOutboxRepository.nextEventVersion();
         String eventId = UUID.randomUUID().toString();
 
         var event = new RecipientUserEvent(eventId, user.getId(), lookupKey, active, version, Instant.now());
         log.debug("Enqueuing recipient user event: eventId={}, userId={}, active={}, version={}",
                 eventId, user.getId(), active, version);
         try {
-            recipientEventOutboxRepository.save(
-                    RecipientEventOutbox.builder()
+            personEventOutboxRepository.save(
+                    PersonEventOutbox.builder()
                             .id(eventId)
                             .aggregateKey(user.getId())
                             .eventVersion(version)

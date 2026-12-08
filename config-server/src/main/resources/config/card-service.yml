@@ -58,6 +58,11 @@ user-service:
 internal-api:
   api-key: ${CARD_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
 
+notification:
+  client:
+    exchange: ${NOTIFICATION_EVENTS_EXCHANGE:bank.notifications.x}
+    routing-key: ${NOTIFICATION_EVENTS_ROUTING_KEY:notification.requested.v1}
+
 card-security:
   authorization-ttl: ${CARD_AUTHORIZATION_TTL:1m}
   pin-pepper: ${CARD_PIN_PEPPER:change-this-card-pin-pepper-in-production}
@@ -80,6 +85,11 @@ springdoc:
   paths-to-match: /api/v1/**
 
 app:
+  outbox:
+    fixed-delay: ${CARD_OUTBOX_FIXED_DELAY:1000}
+    batch-size: ${CARD_OUTBOX_BATCH_SIZE:100}
+    lease-duration: ${CARD_OUTBOX_LEASE_DURATION:5m}
+
   recipient:
     card-hmac-secret: ${RECIPIENT_CARD_HMAC_SECRET:change-this-recipient-card-hmac-secret}
 
@@ -99,6 +109,7 @@ app:
     card-action-completed: card-action-completed
     group-id: cards-group-id
     retry-group-id: cards-retry-group-id
+    retry-action-results-topic: card-retry-action-results
     dlt-topic: ${CARD_ORDER_DLT_TOPIC:cards.DLT}
     dlt-group-id: cards-group-id.dlt
     recipient-cards-topic: recipient-cards

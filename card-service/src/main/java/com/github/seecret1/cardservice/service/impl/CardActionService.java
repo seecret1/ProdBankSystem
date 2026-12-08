@@ -12,7 +12,6 @@ import com.github.seecret1.cardservice.exception.InvalidCardActionException;
 import com.github.seecret1.cardservice.exception.LimitException;
 import com.github.seecret1.cardservice.mapper.CardActionMapper;
 import com.github.seecret1.cardservice.repository.*;
-import com.github.seecret1.cardservice.service.CardActionService;
 import com.github.seecret1.cardservice.service.RecipientCardEventService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
@@ -23,7 +22,7 @@ import java.util.*;
 
 @Service
 @RequiredArgsConstructor
-public class CardActionServiceImpl implements CardActionService {
+public class CardActionService implements com.github.seecret1.cardservice.service.CardActionService {
 
     private final CardActionMapper cardActionMapper;
 

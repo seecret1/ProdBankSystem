@@ -1,21 +1,21 @@
-package com.github.seecret1.cardservice.kafka;
+package com.github.seecret1.cardservice.service.processing;
 
 import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
 import com.github.seecret1.cardservice.entity.enums.CardAction;
 import com.github.seecret1.cardservice.entity.enums.CardActionStatus;
-import com.github.seecret1.cardservice.service.impl.CardActionServiceImpl;
+import com.github.seecret1.cardservice.service.impl.CardActionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
+
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
-@Component
+@Service
 @RequiredArgsConstructor
-public class CardActionMessaging {
+public class CardActionProcessing {
 
     @Value("${app.kafka.orders-update-card:orders-update-card}")
     private String requestsTopic;
@@ -23,28 +23,36 @@ public class CardActionMessaging {
     @Value("${app.kafka.card-action-completed:card-action-completed}")
     private String completedTopic;
 
-    private final CardActionServiceImpl service;
+    private final CardActionService cardActionService;
 
     private final KafkaTemplate<String, OrderUpdateCardDto> cardActionKafkaTemplate;
 
     public OrderUpdateCardDto request(String cardId, CardAction action, String requestId) {
-        var request = service.request(cardId, action, requestId);
-        if (request.getStatus() == CardActionStatus.PENDING) send(requestsTopic, request);
+        var request = cardActionService.request(cardId, action, requestId);
+
+        if (request.getStatus() == CardActionStatus.PENDING) {
+            send(requestsTopic, request);
+        }
         return request;
     }
 
-    @KafkaListener(
-            topics = "${app.kafka.card-action-results:card-action-results}",
-            containerFactory = "cardActionKafkaListenerContainerFactory"
-    )
     public void complete(OrderUpdateCardDto result) {
-        var completed = service.complete(result); // DB commits before acknowledgement is sent.
+        var completed = cardActionService.complete(result);
         send(completedTopic, completed);
     }
 
     private void send(String topic, OrderUpdateCardDto dto) {
-        try { cardActionKafkaTemplate.send(topic, dto.getCardId(), dto).get(10, TimeUnit.SECONDS); }
-        catch (InterruptedException ex) { Thread.currentThread().interrupt(); throw new IllegalStateException(ex); }
-        catch (Exception ex) { throw new IllegalStateException(ex); }
+        try {
+            cardActionKafkaTemplate
+                    .send(topic, dto.getCardId(), dto)
+                    .get(10, TimeUnit.SECONDS);
+        }
+        catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(ex);
+        }
+        catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 }

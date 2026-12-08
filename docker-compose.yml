@@ -597,6 +597,7 @@ services:
       USER_DB_LOCAL_URL: jdbc:postgresql://user-postgres:5432/user_db
       USER_DB_USERNAME: ${USER_DB_USERNAME:-postgres}
       USER_DB_PASSWORD: ${USER_DB_PASSWORD:-postgres}
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:${KAFKA1_INTERNAL_PORT},kafka2:${KAFKA2_INTERNAL_PORT},kafka3:${KAFKA3_INTERNAL_PORT}
       HOST: redis
       REDIS_PORT: 6379
       REDIS_TIMEOUT: 2000ms

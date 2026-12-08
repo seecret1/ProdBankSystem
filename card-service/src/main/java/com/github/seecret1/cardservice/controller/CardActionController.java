@@ -5,8 +5,8 @@ import com.github.seecret1.cardservice.aop.CardAccess;
 import com.github.seecret1.cardservice.aop.CardResource;
 import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
 import com.github.seecret1.cardservice.entity.enums.CardAction;
-import com.github.seecret1.cardservice.kafka.CardActionMessaging;
-import com.github.seecret1.cardservice.service.impl.CardActionServiceImpl;
+import com.github.seecret1.cardservice.service.processing.CardActionProcessing;
+import com.github.seecret1.cardservice.service.impl.CardActionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,9 +18,9 @@ import org.springframework.web.bind.annotation.*;
 @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
 public class CardActionController {
 
-    private final CardActionServiceImpl actions;
+    private final CardActionService actions;
 
-    private final CardActionMessaging messaging;
+    private final CardActionProcessing messaging;
 
     @PatchMapping("/{id}/extend")
     @CardAccess(resource = CardResource.CARD_ID, mode = AccessMode.WRITE)

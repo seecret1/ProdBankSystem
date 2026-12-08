@@ -3,8 +3,8 @@ package com.github.seecret1.cardservice.service;
 import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
 import com.github.seecret1.cardservice.entity.enums.CardAction;
 import com.github.seecret1.cardservice.entity.enums.CardActionStatus;
-import com.github.seecret1.cardservice.kafka.CardActionMessaging;
-import com.github.seecret1.cardservice.service.impl.CardActionServiceImpl;
+import com.github.seecret1.cardservice.service.processing.CardActionProcessing;
+import com.github.seecret1.cardservice.service.impl.CardActionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -13,10 +13,10 @@ import java.util.concurrent.CompletableFuture;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-class CardActionMessagingTest {
-    private final CardActionServiceImpl service = mock(CardActionServiceImpl.class);
+class CardActionProcessingImplTest {
+    private final CardActionService service = mock(CardActionService.class);
     private final KafkaTemplate<String, OrderUpdateCardDto> kafka = mock(KafkaTemplate.class);
-    private final CardActionMessaging messaging = new CardActionMessaging(service, kafka);
+    private final CardActionProcessing messaging = new CardActionProcessing(service, kafka);
     private final OrderUpdateCardDto request = new OrderUpdateCardDto();
 
     @BeforeEach void setup() {
