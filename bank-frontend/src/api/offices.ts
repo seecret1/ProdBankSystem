@@ -10,5 +10,17 @@ export async function fetchOfficesByCity(
     params: { city, number: page },
     signal,
   })
-  return data
+  return {
+    ...data,
+    data: (data.data ?? []).filter((office) => office?.address).map((office) => ({
+      ...office,
+      address: {
+        ...office.address,
+        address: office.address.address ?? '',
+        zipCode: office.address.zipCode ?? '',
+        city: office.address.city ?? '',
+        countryCode: office.address.countryCode?.trim().toUpperCase() || 'RUS',
+      },
+    })),
+  }
 }

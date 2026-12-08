@@ -1,4 +1,4 @@
-import { BadgeRussianRuble, CreditCard, Landmark, LayoutGrid, LogOut, Send, ShieldCheck, UserRoundCheck } from 'lucide-react'
+import { BadgeRussianRuble, CreditCard, LayoutGrid, LogOut, Send, ShieldCheck, UserRoundCheck } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -15,7 +15,6 @@ const links = [
   { to: '/app', label: 'Главная', icon: LayoutGrid, end: true },
   { to: '/app/cards', label: 'Карты', icon: CreditCard, end: false },
   { to: '/app/credits', label: 'Кредиты', icon: BadgeRussianRuble, end: false },
-  { to: '/app/accounts', label: 'Счета', icon: Landmark, end: false },
   { to: '/app/transfer', label: 'Переводы', icon: Send, end: false },
   { to: '/app/security', label: 'Безопасность', icon: ShieldCheck, end: false },
   { to: '/app/profile', label: 'Профиль', icon: UserRoundCheck, end: false },

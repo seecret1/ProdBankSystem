@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -53,6 +54,20 @@ class TransferServiceImplTest {
         PaymentRequest request = capturePaymentRequest();
         assertThat(request.destinationInvoiceId()).isEqualTo("destination");
         assertThat(request.type()).isEqualTo(PaymentType.TRANSFER);
+    }
+
+    @Test
+    void createsTransferWithoutConfirmationWhenSecuritySettingsAreMissing() {
+        when(securitySettingsService.requiresConfirmation("user", new BigDecimal("100.00")))
+                .thenReturn(false);
+
+        PaymentResponse response = transferService.createByInvoice("user", new InvoiceTransferRequest(
+                "source", "destination", new BigDecimal("100.00"), "RUB"
+        ));
+
+        assertThat(response.confirmationRequired()).isFalse();
+        verify(paymentService).create(any(), any());
+        verify(recipientDirectoryService, never()).resolveInvoiceIdByCard(any());
     }
 
     @Test

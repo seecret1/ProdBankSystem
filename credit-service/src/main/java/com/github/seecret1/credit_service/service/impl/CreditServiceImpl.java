@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Objects;
 
 @Slf4j
@@ -36,6 +37,22 @@ public class CreditServiceImpl implements CreditService {
         log.debug("Successfully created credit: ID={}", entity.getId());
         creditMessageKafkaProducerService.sendWithWait(mapper.toOrderCreditDto(entity, userId, request.comment()));
         return mapper.toResponse(entity);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CreditResponse> findAllByUserId(String userId) {
+        return creditRepository.findAllByUserIdAndDeletedFalseOrderByCreatedAtDesc(userId).stream()
+                .map(mapper::toResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CreditResponse findById(String creditId, String userId) {
+        return creditRepository.findByIdAndUserIdAndDeletedFalse(creditId, userId)
+                .map(mapper::toResponse)
+                .orElseThrow(() -> new EntityNotFoundException("Credit not found: " + creditId));
     }
 
     @Override
