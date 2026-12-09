@@ -188,7 +188,7 @@ public class IndividualServiceImpl implements IndividualService {
         log.info("IN - softDelete: individual by id=[{}]", id);
         var individual = individualRepository.findById(id);
         individualRepository.softDelete(id);
-        individual.ifPresent(value -> recipientUserEventService.enqueue(value.getUser(), null));
+        individual.ifPresent(value -> recipientUserEventService.enqueueInactive(value.getUser().getId()));
     }
 
     @Override
@@ -204,7 +204,7 @@ public class IndividualServiceImpl implements IndividualService {
     public void hardDelete(String id) {
         var individual = findIndividual(id);
         log.info("IN - hardDelete: individual by id=[{}]", id);
-        recipientUserEventService.enqueue(individual.getUser(), null);
+        recipientUserEventService.enqueueInactive(individual.getUser().getId());
         individualRepository.delete(individual);
     }
 

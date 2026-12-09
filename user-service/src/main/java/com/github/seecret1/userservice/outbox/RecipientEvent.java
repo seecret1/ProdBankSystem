@@ -1,6 +1,6 @@
 package com.github.seecret1.userservice.outbox;
 
-record PersonOutboxEvent(
+record RecipientEvent(
         String id,
         String aggregateKey,
         String topic,

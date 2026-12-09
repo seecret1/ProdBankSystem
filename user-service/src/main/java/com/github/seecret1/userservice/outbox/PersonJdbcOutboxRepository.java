@@ -12,11 +12,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PersonJdbcOutboxRepository {
 
-    private static final String TABLE = "person_bank.person_events_outbox";
+    private static final String TABLE = "person_bank.recipient_events_outbox";
 
     private final JdbcTemplate jdbcTemplate;
 
-    public List<PersonOutboxEvent> claimBatch(int limit, Instant claimedAt, Instant leaseExpiredAt) {
+    public List<RecipientEvent> claimBatch(int limit, Instant claimedAt, Instant leaseExpiredAt) {
         String sql = """
                 WITH candidates AS (
                     SELECT id
@@ -36,7 +36,7 @@ public class PersonJdbcOutboxRepository {
 
         return jdbcTemplate.query(
                 sql,
-                (resultSet, rowNumber) -> new PersonOutboxEvent(
+                (resultSet, rowNumber) -> new RecipientEvent(
                         resultSet.getString("id"),
                         resultSet.getString("aggregate_key"),
                         resultSet.getString("topic"),
@@ -64,7 +64,7 @@ public class PersonJdbcOutboxRepository {
         });
     }
 
-    public void releaseFailed(List<PersonOutboxFailure> failures) {
+    public void releaseFailed(List<RecipientEventsOutboxFailure> failures) {
         if (failures.isEmpty()) {
             return;
         }

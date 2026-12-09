@@ -1,10 +1,11 @@
 package com.github.seecret1.userservice.service.impl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.common.utils.PhoneLookupKeyUtils;
 import com.github.seecret1.userservice.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.userservice.dto.outbox.RecipientUserEvent;
-import com.github.seecret1.userservice.entity.PersonEventOutbox;
+import com.github.seecret1.userservice.entity.RecipientEventsOutbox;
 import com.github.seecret1.userservice.entity.User;
 import com.github.seecret1.userservice.entity.enums.UserStatus;
 import com.github.seecret1.userservice.exception.PhoneNumberUnavailableException;
@@ -62,7 +63,7 @@ public class RecipientUserEventServiceImpl implements RecipientUserEventService 
                 eventId, user.getId(), active, version);
         try {
             personEventOutboxRepository.save(
-                    PersonEventOutbox.builder()
+                    RecipientEventsOutbox.builder()
                             .id(eventId)
                             .aggregateKey(user.getId())
                             .eventVersion(version)
@@ -78,6 +79,39 @@ public class RecipientUserEventServiceImpl implements RecipientUserEventService 
             log.error("Could not enqueue recipient user event: eventId={}, userId={}",
                     eventId, user.getId(), exception);
             throw new IllegalStateException("Could not create recipient user event", exception);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void enqueueInactive(String userId) {
+        long version = personEventOutboxRepository.nextEventVersion();
+        String eventId = UUID.randomUUID().toString();
+        Instant occurredAt = Instant.now();
+
+        var event = new RecipientUserEvent(
+                eventId,
+                userId,
+                null,
+                false,
+                version,
+                occurredAt
+        );
+
+        try {
+            personEventOutboxRepository.save(
+                    RecipientEventsOutbox.builder()
+                            .id(eventId)
+                            .aggregateKey(userId)
+                            .eventVersion(version)
+                            .topic(kafkaProperties.getRecipientUsersTopic())
+                            .payload(objectMapper.writeValueAsString(event))
+                            .createdAt(occurredAt)
+                            .retryCount(0)
+                            .build()
+            );
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Could not create inactive recipient event", exception);
         }
     }
 

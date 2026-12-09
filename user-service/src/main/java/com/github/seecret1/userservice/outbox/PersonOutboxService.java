@@ -33,7 +33,7 @@ public class PersonOutboxService {
 
     public void publishPending() {
         Instant claimedAt = Instant.now();
-        List<PersonOutboxEvent> events = repository.claimBatch(
+        List<RecipientEvent> events = repository.claimBatch(
                 batchSize,
                 claimedAt,
                 claimedAt.minus(leaseDuration)
@@ -56,9 +56,9 @@ public class PersonOutboxService {
                         .toList(),
                 Instant.now()
         );
-        List<PersonOutboxFailure> failures = results.stream()
+        List<RecipientEventsOutboxFailure> failures = results.stream()
                 .filter(result -> !result.successful())
-                .map(result -> new PersonOutboxFailure(result.id(), errorMessage(result.error())))
+                .map(result -> new RecipientEventsOutboxFailure(result.id(), errorMessage(result.error())))
                 .toList();
         repository.releaseFailed(failures);
         if (!failures.isEmpty()) {
@@ -66,7 +66,7 @@ public class PersonOutboxService {
         }
     }
 
-    private CompletableFuture<DeliveryResult> send(PersonOutboxEvent event) {
+    private CompletableFuture<DeliveryResult> send(RecipientEvent event) {
         try {
             RecipientUserEvent payload = objectMapper.readValue(event.payload(), RecipientUserEvent.class);
             var record = new ProducerRecord<>(event.topic(), event.aggregateKey(), payload);

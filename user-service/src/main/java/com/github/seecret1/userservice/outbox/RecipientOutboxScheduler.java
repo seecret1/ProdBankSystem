@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-class PersonOutboxScheduler {
+class RecipientOutboxScheduler {
 
     private final PersonOutboxService personOutboxService;
 
