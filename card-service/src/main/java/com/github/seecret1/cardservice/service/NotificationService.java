@@ -1,5 +1,6 @@
 package com.github.seecret1.cardservice.service;
 
+import com.github.seecret1.cardservice.client.UserServiceClient;
 import com.github.seecret1.cardservice.dto.order.OrderStatus;
 import com.github.seecret1.cardservice.dto.order.message.BaseMessage;
 import com.github.seecret1.notification_common.dto.NotificationRequestedEvent;
@@ -20,6 +21,8 @@ public class NotificationService {
 
     private final NotificationPublisher notificationPublisher;
 
+    private final UserServiceClient userServiceClient;
+
     public void sendNotification(BaseMessage message) {
 
         var notificationType = notificationType(message.getStatus());
@@ -27,11 +30,14 @@ public class NotificationService {
         if (notificationType == null) {
             return;
         }
+
+        var personInfo = userServiceClient.findUserById(message.getUserId());
+
         notificationPublisher.publish(
                 new NotificationRequestedEvent(
                         eventId(message.getOrderId(), message.getStatus()),
                         message.getUserId(),
-                        null, //TODO: достать email
+                        personInfo.email(),
                         notificationType,
                         null,
                         null,
@@ -49,8 +55,8 @@ public class NotificationService {
     private NotificationType notificationType(OrderStatus status) {
         return switch (status) {
             case SUCCESS -> NotificationType.ORDER_COMPLETED;
-            case REJECTED -> NotificationType.SYSTEM; //TODO: NotificationType.ORDER_REJECTED
-            case ERROR -> NotificationType.SYSTEM;
+            case REJECTED -> NotificationType.ORDER_REJECTED;
+            case ERROR -> NotificationType.SYSTEM_ERROR;
             default -> null;
         };
     }
