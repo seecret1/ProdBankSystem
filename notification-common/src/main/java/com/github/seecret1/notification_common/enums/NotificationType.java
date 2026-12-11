@@ -12,5 +12,7 @@ public enum NotificationType {
 
     ORDER_COMPLETED,
 
-    SYSTEM
+    ORDER_REJECTED,
+
+    SYSTEM_ERROR
 }
