@@ -31,7 +31,9 @@ class CreditCreationTest {
 
     private final CreditRepository repository = mock(CreditRepository.class);
     private final CreditMessageKafkaProducerService producer = mock(CreditMessageKafkaProducerService.class);
-    private final CreditServiceImpl service = new CreditServiceImpl(producer, repository, new CreditMapper());
+    private final CreditNotificationService notifications = mock(CreditNotificationService.class);
+    private final CreditServiceImpl service =
+            new CreditServiceImpl(producer, repository, new CreditMapper(), notifications);
 
     @Test
     void savesCreditWithOwnerBeforeSendingOrder() {

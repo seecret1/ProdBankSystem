@@ -12,7 +12,9 @@ import static org.mockito.Mockito.*;
 
 class OrderResponseProcessingTest {
     private final CardService cards = mock(CardService.class);
-    private final OrderProcessingServiceImpl service = new OrderProcessingServiceImpl(cards, new ObjectMapper());
+    private final NotificationService notifications = mock(NotificationService.class);
+    private final OrderProcessingServiceImpl service =
+            new OrderProcessingServiceImpl(notifications, cards, new ObjectMapper());
 
     private BaseMessage message(OrderStatus status, Object data) {
         var message = new BaseMessage();

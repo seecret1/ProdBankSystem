@@ -11,6 +11,7 @@ import com.github.seecret1.invoice_service.mapper.InvoiceMapper;
 import com.github.seecret1.invoice_service.repository.InvoiceActionRepository;
 import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.service.InvoiceStatusService;
+import com.github.seecret1.invoice_service.service.InvoiceNotificationService;
 import com.github.seecret1.invoice_service.service.RecipientInvoiceEventService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
     private final InvoiceActionMapper invoiceActionMapper;
     private final InvoiceActionRepository actionRepository;
     private final RecipientInvoiceEventService recipientInvoiceEventService;
+    private final InvoiceNotificationService invoiceNotificationService;
 
     @Override
     @Transactional
@@ -52,6 +54,7 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
             actionRepository.save(invoiceActionMapper.toAction(id, invoice.getUserId(), status.name(), previousStatus));
             invoice.setStatus(status);
             publishRecipientStateIfPrimary(invoice);
+            invoiceNotificationService.sendStatusNotification(invoice, status.name());
             logAfterCommit(id, type, previousStatus, status, status.name());
         } else {
             log.info("Invoice restriction is already applied: invoiceId={}, status={}", id, status);
@@ -87,6 +90,7 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
         actionRepository.save(invoiceActionMapper.toAction(id, invoice.getUserId(), action, previousStatus));
         invoice.setStatus(InvoiceStatus.ACTIVE);
         publishRecipientStateIfPrimary(invoice);
+        invoiceNotificationService.sendStatusNotification(invoice, action);
         logAfterCommit(id, type, previousStatus, InvoiceStatus.ACTIVE, action);
         return toResponse(invoice);
     }

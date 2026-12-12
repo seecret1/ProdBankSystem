@@ -59,6 +59,20 @@ springdoc:
     enabled: false
 
 app:
+  notification:
+    types:
+      completed:
+        type: PAYMENT_COMPLETED
+        title: Payment completed
+        body: Payment completed.
+      failed:
+        type: PAYMENT_FAILED
+        title: Payment failed
+        body: Payment failed.
+      cancelled:
+        type: PAYMENT_CANCELLED
+        title: Payment cancelled
+        body: Payment cancelled.
   recipient:
     phone-hmac-secret: test-recipient-phone-hmac-secret-123456789
     card-hmac-secret: test-recipient-card-hmac-secret-1234567890

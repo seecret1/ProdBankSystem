@@ -71,6 +71,21 @@ card-service:
     header-name: ${CARD_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
 
 app:
+  notification:
+    types:
+      completed:
+        type: PAYMENT_COMPLETED
+        title: "Платёж выполнен"
+        body: "Платёж на сумму {amount} {currency} успешно выполнен."
+      failed:
+        type: PAYMENT_FAILED
+        title: "Платёж не выполнен"
+        body: "Платёж на сумму {amount} {currency} не выполнен."
+      cancelled:
+        type: PAYMENT_CANCELLED
+        title: "Платёж отменён"
+        body: "Платёж на сумму {amount} {currency} отменён."
+
   recipient:
     phone-hmac-secret: ${RECIPIENT_PHONE_HMAC_SECRET:change-this-recipient-phone-hmac-secret}
     card-hmac-secret: ${RECIPIENT_CARD_HMAC_SECRET:change-this-recipient-card-hmac-secret}

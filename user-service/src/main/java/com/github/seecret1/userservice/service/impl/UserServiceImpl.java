@@ -16,6 +16,7 @@ import com.github.seecret1.userservice.repository.specification.UserSpecificatio
 import com.github.seecret1.userservice.service.InternalUserService;
 import com.github.seecret1.userservice.service.UserService;
 import com.github.seecret1.userservice.service.RecipientUserEventService;
+import com.github.seecret1.userservice.service.UserNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.MessageFormat;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -44,6 +46,8 @@ public class UserServiceImpl implements UserService, InternalUserService {
     private final IndividualRepository individualRepository;
 
     private final RecipientUserEventService recipientUserEventService;
+
+    private final UserNotificationService userNotificationService;
 
     @Override
     @Cacheable(value = "${app.cache.cache-names.userAll}", key = "#pageModel.toString()")
@@ -191,6 +195,8 @@ public class UserServiceImpl implements UserService, InternalUserService {
         log.info("Full update user by id: {}", id);
 
         User existingUser = findUserEntityById(id);
+        String previousEmail = existingUser.getEmail();
+        UserStatus previousStatus = existingUser.getStatus();
 
         existingUser.setUsername(request.username());
         existingUser.setStatus(request.status());
@@ -205,6 +211,12 @@ public class UserServiceImpl implements UserService, InternalUserService {
         User savedUser = userRepository.save(existingUser);
         individualRepository.findByUserIdAndDeletedFalse(id)
                 .ifPresent(individual -> recipientUserEventService.enqueue(savedUser, individual.getPhoneNumber()));
+        if (!Objects.equals(previousEmail, savedUser.getEmail())) {
+            userNotificationService.sendEmailChanged(savedUser);
+        }
+        if (previousStatus != UserStatus.BLOCKED && savedUser.getStatus() == UserStatus.BLOCKED) {
+            userNotificationService.sendAccountBlocked(savedUser);
+        }
 
         log.debug("Success full update user: {}", savedUser);
         return userMapper.toResponse(savedUser);
@@ -227,6 +239,7 @@ public class UserServiceImpl implements UserService, InternalUserService {
         log.info("Update user by id: {}", userId);
 
         var userUpdate = findUserEntityById(userId);
+        String previousEmail = userUpdate.getEmail();
         try {
             if (request.username() != null) {
                 userUpdate.setUsername(request.username());
@@ -236,6 +249,9 @@ public class UserServiceImpl implements UserService, InternalUserService {
             }
 
             userRepository.save(userUpdate);
+            if (!Objects.equals(previousEmail, userUpdate.getEmail())) {
+                userNotificationService.sendEmailChanged(userUpdate);
+            }
             log.debug("Success update user: {}", userUpdate);
             return userMapper.toResponse(userUpdate);
 

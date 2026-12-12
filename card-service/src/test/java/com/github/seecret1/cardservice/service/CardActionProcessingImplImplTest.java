@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-class CardActionProcessingImplTest {
+class CardActionProcessingImplImplTest {
     private final CardRepository cards = mock(CardRepository.class);
     private final CardActionRequestRepository requests = mock(CardActionRequestRepository.class);
     private final DateExpiryProperties properties = mock(DateExpiryProperties.class);

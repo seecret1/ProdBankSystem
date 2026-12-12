@@ -18,7 +18,7 @@ class InvoiceStatusServiceTest {
     private final InvoiceActionRepository actions = mock(InvoiceActionRepository.class);
     private final InvoiceStatusService service = new InvoiceStatusServiceImpl(
             invoices, new InvoiceMapper(), new InvoiceActionMapper(), actions,
-            mock(RecipientInvoiceEventService.class));
+            mock(RecipientInvoiceEventService.class), mock(InvoiceNotificationService.class));
 
     @ParameterizedTest
     @CsvSource({"DEBIT,BLOCKED", "DEBIT,FREEZE", "DEBIT_PERSONAL,BLOCKED", "DEBIT_PERSONAL,FREEZE",

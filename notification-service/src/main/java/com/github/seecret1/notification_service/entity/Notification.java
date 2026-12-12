@@ -1,6 +1,5 @@
 package com.github.seecret1.notification_service.entity;
 
-import com.github.seecret1.notification_common.enums.NotificationType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -27,9 +26,8 @@ public class Notification {
     @Column(name = "user_id", nullable = false)
     private String userId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private NotificationType type;
+    @Column(nullable = false, length = 64)
+    private String type;
 
     @Column(nullable = false)
     private String title;

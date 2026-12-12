@@ -1,7 +1,6 @@
 package com.github.seecret1.notification_common.dto;
 
 import com.github.seecret1.notification_common.enums.NotificationChannel;
-import com.github.seecret1.notification_common.enums.NotificationType;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
@@ -22,7 +21,7 @@ class NotificationRequestedEventTest {
                 "payment:123:COMPLETED",
                 "user-1",
                 "user@example.com",
-                NotificationType.PAYMENT_COMPLETED,
+                "PAYMENT_COMPLETED",
                 "Payment completed",
                 "Payment was completed successfully",
                 Map.of("paymentId", "123"),

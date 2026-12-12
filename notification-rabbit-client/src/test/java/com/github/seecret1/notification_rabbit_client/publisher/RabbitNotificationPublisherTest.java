@@ -2,7 +2,6 @@ package com.github.seecret1.notification_rabbit_client.publisher;
 
 import com.github.seecret1.notification_common.dto.NotificationRequestedEvent;
 import com.github.seecret1.notification_common.enums.NotificationChannel;
-import com.github.seecret1.notification_common.enums.NotificationType;
 import com.github.seecret1.notification_rabbit_client.config.NotificationClientProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -25,7 +24,7 @@ class RabbitNotificationPublisherTest {
                 "event-1",
                 "user-1",
                 "user@example.com",
-                NotificationType.PAYMENT_COMPLETED,
+                "PAYMENT_COMPLETED",
                 "Payment completed",
                 "Your payment was completed",
                 null,

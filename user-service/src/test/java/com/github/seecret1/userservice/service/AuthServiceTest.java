@@ -55,6 +55,9 @@ class AuthServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private UserNotificationService userNotificationService;
+
     @InjectMocks
     private AuthServiceImpl authService;
 

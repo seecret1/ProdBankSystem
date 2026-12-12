@@ -1,17 +1,18 @@
 package com.github.seecret1.cardservice.service;
 
 import com.github.seecret1.cardservice.client.UserServiceClient;
+import com.github.seecret1.cardservice.config.notification.NotificationTypeProperties;
 import com.github.seecret1.cardservice.dto.order.OrderStatus;
 import com.github.seecret1.cardservice.dto.order.message.BaseMessage;
 import com.github.seecret1.notification_common.dto.NotificationRequestedEvent;
 import com.github.seecret1.notification_common.enums.NotificationChannel;
-import com.github.seecret1.notification_common.enums.NotificationType;
 import com.github.seecret1.notification_common.publisher.NotificationPublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.Set;
 
 @Slf4j
@@ -23,11 +24,13 @@ public class NotificationService {
 
     private final UserServiceClient userServiceClient;
 
+    private final NotificationTypeProperties notificationTypeProperties;
+
     public void sendNotification(BaseMessage message) {
 
-        var notificationType = notificationType(message.getStatus());
+        var notificationInfo = notification(message.getStatus());
 
-        if (notificationType == null) {
+        if (notificationInfo == null) {
             return;
         }
 
@@ -38,10 +41,10 @@ public class NotificationService {
                         eventId(message.getOrderId(), message.getStatus()),
                         message.getUserId(),
                         personInfo.email(),
-                        notificationType,
-                        null,
-                        null,
-                        null, //TODO: передать сообщение
+                        notificationInfo.type(),
+                        notificationInfo.title(),
+                        notificationInfo.body(),
+                        Map.of("cardId", message.getProductId()),
                         Set.of(NotificationChannel.IN_APP, NotificationChannel.EMAIL),
                         message.getTimestamp() == null ? Instant.now() : message.getTimestamp()
                 )
@@ -52,11 +55,14 @@ public class NotificationService {
         return "order:" + orderId + ":" + status.name().toLowerCase();
     }
 
-    private NotificationType notificationType(OrderStatus status) {
+
+
+    private NotificationTypeProperties.Definition notification(OrderStatus status) {
+        var types = notificationTypeProperties.types();
         return switch (status) {
-            case SUCCESS -> NotificationType.ORDER_COMPLETED;
-            case REJECTED -> NotificationType.ORDER_REJECTED;
-            case ERROR -> NotificationType.SYSTEM_ERROR;
+            case SUCCESS -> types.orderCompleted();
+            case REJECTED -> types.orderRejected();
+            case ERROR -> types.systemError();
             default -> null;
         };
     }

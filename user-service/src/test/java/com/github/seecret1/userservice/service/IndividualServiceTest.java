@@ -65,6 +65,9 @@ class IndividualServiceTest {
     @Mock
     private EncryptionUtils encryptionUtils;
 
+    @Mock
+    private UserNotificationService userNotificationService;
+
     @InjectMocks
     private IndividualServiceImpl individualService;
 

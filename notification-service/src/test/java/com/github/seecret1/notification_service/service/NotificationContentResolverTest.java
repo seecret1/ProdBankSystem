@@ -2,7 +2,6 @@ package com.github.seecret1.notification_service.service;
 
 import com.github.seecret1.notification_common.dto.NotificationRequestedEvent;
 import com.github.seecret1.notification_common.enums.NotificationChannel;
-import com.github.seecret1.notification_common.enums.NotificationType;
 import com.github.seecret1.notification_service.config.NotificationTemplateProperties;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +16,7 @@ class NotificationContentResolverTest {
 
     private final NotificationContentResolver resolver = new NotificationContentResolver(
             new NotificationTemplateProperties(Map.of(
-                    NotificationType.PAYMENT_COMPLETED,
+                    "PAYMENT_COMPLETED",
                     new NotificationTemplateProperties.Template(
                             "Платеж выполнен",
                             "Платеж на сумму {amount} {currency} успешно выполнен."
@@ -28,7 +27,7 @@ class NotificationContentResolverTest {
     @Test
     void rendersConfiguredTemplate() {
         var content = resolver.resolve(event(
-                NotificationType.PAYMENT_COMPLETED,
+                "PAYMENT_COMPLETED",
                 null,
                 null,
                 Map.of("amount", "100.00", "currency", "RUB")
@@ -43,7 +42,7 @@ class NotificationContentResolverTest {
     @Test
     void keepsContentProvidedByProducerForBackwardCompatibility() {
         var content = resolver.resolve(event(
-                NotificationType.SYSTEM,
+                "SYSTEM",
                 "Технические работы",
                 "Сервис временно недоступен",
                 Map.of()
@@ -54,9 +53,21 @@ class NotificationContentResolverTest {
     }
 
     @Test
+    void rendersArgumentsInContentProvidedByProducer() {
+        var content = resolver.resolve(event(
+                "PAYMENT_COMPLETED",
+                "Платёж выполнен",
+                "Платёж на сумму {amount} {currency} выполнен.",
+                Map.of("amount", "100.00", "currency", "RUB")
+        ));
+
+        assertThat(content.body()).isEqualTo("Платёж на сумму 100.00 RUB выполнен.");
+    }
+
+    @Test
     void rejectsTemplateWithMissingArgument() {
         assertThatThrownBy(() -> resolver.resolve(event(
-                NotificationType.PAYMENT_COMPLETED,
+                "PAYMENT_COMPLETED",
                 null,
                 null,
                 Map.of("amount", "100.00")
@@ -66,7 +77,7 @@ class NotificationContentResolverTest {
     }
 
     private NotificationRequestedEvent event(
-            NotificationType type,
+            String type,
             String title,
             String body,
             Map<String, String> data

@@ -32,12 +32,14 @@ public class NotificationContentResolver {
             }
         }
 
-        String title = StringUtils.hasText(event.title())
+        String titleTemplate = StringUtils.hasText(event.title())
                 ? event.title()
-                : render(template.title(), event.data());
-        String body = StringUtils.hasText(event.body())
+                : template.title();
+        String bodyTemplate = StringUtils.hasText(event.body())
                 ? event.body()
-                : render(template.body(), event.data());
+                : template.body();
+        String title = render(titleTemplate, event.data());
+        String body = render(bodyTemplate, event.data());
         return new NotificationContent(title, body);
     }
 

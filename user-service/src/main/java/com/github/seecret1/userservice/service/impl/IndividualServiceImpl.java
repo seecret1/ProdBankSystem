@@ -16,6 +16,7 @@ import com.github.seecret1.userservice.repository.UserRepository;
 import com.github.seecret1.userservice.service.IndividualService;
 import com.github.seecret1.userservice.service.InternalUserService;
 import com.github.seecret1.userservice.service.RecipientUserEventService;
+import com.github.seecret1.userservice.service.UserNotificationService;
 import com.github.seecret1.userservice.utils.AuthUtil;
 import com.github.seecret1.userservice.utils.EncryptionUtils;
 import com.github.seecret1.userservice.utils.PassportMaskUtils;
@@ -30,6 +31,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -47,6 +50,8 @@ public class IndividualServiceImpl implements IndividualService {
     private final EncryptionUtils encryptionUtils;
 
     private final RecipientUserEventService recipientUserEventService;
+
+    private final UserNotificationService userNotificationService;
 
     @Override
     @Cacheable(value = "${app.cache.cache-names.individualAll}", key = "#pageModel.toString()")
@@ -226,6 +231,10 @@ public class IndividualServiceImpl implements IndividualService {
         checkPassportAndPhone(individual, request);
 
         var user = individual.getUser();
+        boolean phoneNumberChanged = !Objects.equals(
+                individual.getPhoneNumber(),
+                encryptionUtils.encrypt(request.phoneNumber())
+        );
 
         if (user.getStatus() == UserStatus.INACTIVE) {
             user.setStatus(UserStatus.ACTIVE);
@@ -235,6 +244,11 @@ public class IndividualServiceImpl implements IndividualService {
         individualMapper.update(individual, request);
         individualRepository.save(individual);
         recipientUserEventService.enqueue(user, individual.getPhoneNumber());
+        if (phoneNumberChanged) {
+            userNotificationService.sendPhoneNumberChanged(user);
+        } else {
+            userNotificationService.sendPersonalDataUpdated(user);
+        }
         return individualMapper.toResponseDto(individual);
     }
 

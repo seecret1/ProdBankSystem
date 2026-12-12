@@ -3,8 +3,8 @@ package com.github.seecret1.payment_service.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.notification_common.dto.NotificationRequestedEvent;
 import com.github.seecret1.notification_common.enums.NotificationChannel;
-import com.github.seecret1.notification_common.enums.NotificationType;
 import com.github.seecret1.notification_common.publisher.NotificationPublisher;
+import com.github.seecret1.payment_service.config.notification.NotificationTypeProperties;
 import com.github.seecret1.payment_service.dto.message.TransactionMessage;
 import com.github.seecret1.payment_service.dto.transaction.TransactionDto;
 import com.github.seecret1.payment_service.entity.enums.PaymentStatus;
@@ -24,9 +24,11 @@ public class PaymentNotificationService {
 
     private final ObjectMapper objectMapper;
 
+    private final NotificationTypeProperties notificationTypeProperties;
+
     public void sendStatusNotification(TransactionMessage message) {
-        NotificationType type = notificationType(message.getStatus());
-        if (type == null) {
+        var notification = notification(message.getStatus());
+        if (notification == null) {
             return;
         }
 
@@ -41,9 +43,9 @@ public class PaymentNotificationService {
                     eventId(paymentId, message.getStatus()),
                     message.getUserId(),
                     null,
-                    type,
-                    null,
-                    null,
+                    notification.type(),
+                    notification.title(),
+                    notification.body(),
                     eventData(paymentId, message),
                     Set.of(NotificationChannel.IN_APP),
                     message.getTimestamp() == null ? Instant.now() : message.getTimestamp()
@@ -51,15 +53,18 @@ public class PaymentNotificationService {
         );
     }
 
-    private NotificationType notificationType(PaymentStatus status) {
+    private NotificationTypeProperties.Definition notification(PaymentStatus status) {
+        var types = notificationTypeProperties.types();
         if (status == PaymentStatus.COMPLETED) {
-            return NotificationType.PAYMENT_COMPLETED;
+            return types.completed();
         }
         if (status == PaymentStatus.FAILED || status == PaymentStatus.REJECTED) {
-            return NotificationType.PAYMENT_FAILED;
+            return types.failed();
+        }
+        if (status == PaymentStatus.CANCELLED) {
+            return types.cancelled();
         }
 
-        //TODO: добавить отправку при CANCELLED
         return null;
     }
 

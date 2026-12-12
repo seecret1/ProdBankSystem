@@ -1,6 +1,5 @@
 package com.github.seecret1.notification_service.dto;
 
-import com.github.seecret1.notification_common.enums.NotificationType;
 import com.github.seecret1.notification_service.entity.Notification;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -13,7 +12,7 @@ public record NotificationResponse(
 
         String id,
 
-        NotificationType type,
+        String type,
 
         String title,
 

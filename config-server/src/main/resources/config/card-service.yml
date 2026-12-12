@@ -85,6 +85,21 @@ springdoc:
   paths-to-match: /api/v1/**
 
 app:
+  notification:
+    types:
+      order-completed:
+        type: CARD_ORDER_COMPLETED
+        title: "Карта выпущена"
+        body: "Ваша карта успешно выпущена."
+      order-rejected:
+        type: CARD_ORDER_REJECTED
+        title: "Выпуск карты отклонён"
+        body: "Не удалось выпустить карту."
+      system-error:
+        type: CARD_SYSTEM_ERROR
+        title: "Не удалось обработать заявку"
+        body: "При обработке заявки на карту произошла ошибка."
+
   outbox:
     fixed-delay: ${CARD_OUTBOX_FIXED_DELAY:1000}
     batch-size: ${CARD_OUTBOX_BATCH_SIZE:100}

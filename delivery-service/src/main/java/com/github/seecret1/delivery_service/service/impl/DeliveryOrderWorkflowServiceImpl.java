@@ -7,6 +7,7 @@ import com.github.seecret1.delivery_service.exception.DeliveryStatusException;
 import com.github.seecret1.delivery_service.mapper.DeliveryMapper;
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
+import com.github.seecret1.delivery_service.service.DeliveryNotificationService;
 import com.github.seecret1.delivery_service.service.DeliveryOrderWorkflowService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,8 @@ public class DeliveryOrderWorkflowServiceImpl implements DeliveryOrderWorkflowSe
 
     private final Clock clock;
 
+    private final DeliveryNotificationService deliveryNotificationService;
+
     @Override
     @Transactional
     public DeliveryResponse updateStatusOrders(String orderDeliveryId, DeliveryStatus status) {
@@ -43,6 +46,7 @@ public class DeliveryOrderWorkflowServiceImpl implements DeliveryOrderWorkflowSe
 
         updateStatus(orderDelivery, status);
         deliveryRepository.save(orderDelivery);
+        deliveryNotificationService.sendStatusNotification(orderDelivery);
         return deliveryMapper.toResponse(orderDelivery);
     }
 
@@ -70,7 +74,6 @@ public class DeliveryOrderWorkflowServiceImpl implements DeliveryOrderWorkflowSe
         }
 
         log.info("Courier updated order={}, status={}", orderDelivery.getId(), status);
-        //TODO: добавить отправку уведомлений
     }
 
     private void validateTransition(DeliveryStatus currentStatus, DeliveryStatus targetStatus) {

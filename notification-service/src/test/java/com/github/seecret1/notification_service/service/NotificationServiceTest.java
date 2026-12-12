@@ -2,7 +2,6 @@ package com.github.seecret1.notification_service.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.notification_common.enums.NotificationChannel;
-import com.github.seecret1.notification_common.enums.NotificationType;
 import com.github.seecret1.notification_service.entity.Notification;
 import com.github.seecret1.notification_common.dto.NotificationRequestedEvent;
 import com.github.seecret1.notification_service.dto.NotificationContent;
@@ -45,7 +44,7 @@ class NotificationServiceTest {
     void createsInAppNotificationIdempotently() {
         String eventId = "event-1";
         NotificationRequestedEvent event = new NotificationRequestedEvent(
-                eventId, "user-1", null, NotificationType.SYSTEM,
+                eventId, "user-1", null, "SYSTEM",
                 "Title", "Body", Map.of("url", "/home"),
                 Set.of(NotificationChannel.IN_APP), Instant.now()
         );

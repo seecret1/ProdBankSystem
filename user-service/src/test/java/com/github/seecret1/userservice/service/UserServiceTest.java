@@ -55,6 +55,9 @@ class UserServiceTest {
     @Mock
     private RecipientUserEventService recipientUserEventService;
 
+    @Mock
+    private UserNotificationService userNotificationService;
+
     @InjectMocks
     private UserServiceImpl userService;
 
