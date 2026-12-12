@@ -9,6 +9,7 @@ import ThemeSwitcher from './components/ThemeSwitcher'
 import App from './App.tsx'
 import { AuthProvider } from './context/AuthContext.tsx'
 import { PaymentTrackingProvider } from './context/PaymentTrackingContext.tsx'
+import { NotificationProvider } from './context/NotificationContext.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -16,8 +17,10 @@ createRoot(document.getElementById('root')!).render(
       <ThemeProvider>
       <AuthProvider>
         <PaymentTrackingProvider>
-          <App />
-          <ThemeSwitcher />
+          <NotificationProvider>
+            <App />
+            <ThemeSwitcher />
+          </NotificationProvider>
         </PaymentTrackingProvider>
       </AuthProvider>
       </ThemeProvider>

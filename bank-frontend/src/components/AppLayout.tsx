@@ -1,7 +1,9 @@
-import { BadgeRussianRuble, CreditCard, LayoutGrid, LogOut, Send, ShieldCheck, UserRoundCheck } from 'lucide-react'
+import { BadgeRussianRuble, Bell, CreditCard, LayoutGrid, LogOut, Send, ShieldCheck, UserRoundCheck } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useNotifications } from '../context/NotificationContext'
+import NotificationBell from './NotificationBell'
 
 const DEFAULT_SIDEBAR_WIDTH = 272
 const MIN_SIDEBAR_WIDTH = 224
@@ -18,10 +20,12 @@ const links = [
   { to: '/app/transfer', label: 'Переводы', icon: Send, end: false },
   { to: '/app/security', label: 'Безопасность', icon: ShieldCheck, end: false },
   { to: '/app/profile', label: 'Профиль', icon: UserRoundCheck, end: false },
+  { to: '/app/notifications', label: 'Уведомления', icon: Bell, end: false },
 ]
 
 export default function AppLayout() {
   const { user, logout } = useAuth()
+  const { unreadCount } = useNotifications()
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     try {
       const saved = Number(localStorage.getItem('aster-bank:sidebar-width'))
@@ -115,7 +119,10 @@ export default function AppLayout() {
                       }
                     >
                       <Icon size={18} />
-                      {link.label}
+                      <span>{link.label}</span>
+                      {link.to === '/app/notifications' && unreadCount > 0 && (
+                        <span className="nav-notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>
+                      )}
                     </NavLink>
                   )
                 })}
@@ -151,8 +158,11 @@ export default function AppLayout() {
                   {user?.firstName} {user?.lastName}
                 </h2>
               </div>
-              <div className="text-end">
-                <div className="muted small">{user?.email}</div>
+              <div className="topbar__actions">
+                <NotificationBell />
+                <div className="text-end topbar__user">
+                  <div className="muted small">{user?.email}</div>
+                </div>
               </div>
             </div>
             <Outlet />

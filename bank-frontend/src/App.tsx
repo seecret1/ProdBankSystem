@@ -12,6 +12,7 @@ import Register from './pages/Register'
 import TransferPage from './pages/TransferPage'
 import ProfilePage from './pages/ProfilePage'
 import SecurityPage from './pages/SecurityPage'
+import NotificationsPage from './pages/NotificationsPage'
 
 export default function App() {
   return (
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="transfer" element={<TransferPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="security" element={<SecurityPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
