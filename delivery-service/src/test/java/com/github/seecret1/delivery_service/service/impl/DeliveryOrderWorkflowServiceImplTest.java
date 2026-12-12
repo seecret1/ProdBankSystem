@@ -8,6 +8,7 @@ import com.github.seecret1.delivery_service.exception.DeliveryStatusException;
 import com.github.seecret1.delivery_service.mapper.DeliveryMapper;
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
+import com.github.seecret1.delivery_service.service.DeliveryNotificationService;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,9 @@ class DeliveryOrderWorkflowServiceImplTest {
 
     @Mock
     private Clock clock;
+
+    @Mock
+    private DeliveryNotificationService deliveryNotificationService;
 
     @InjectMocks
     private DeliveryOrderWorkflowServiceImpl service;

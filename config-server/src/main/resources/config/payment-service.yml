@@ -71,6 +71,21 @@ card-service:
     header-name: ${CARD_SERVICE_INTERNAL_KEY:X-Internal-Api-Key}
 
 app:
+  notification:
+    types:
+      completed:
+        type: PAYMENT_COMPLETED
+        title: "Платёж выполнен"
+        body: "Платёж на сумму {amount} {currency} успешно выполнен."
+      failed:
+        type: PAYMENT_FAILED
+        title: "Платёж не выполнен"
+        body: "Платёж на сумму {amount} {currency} не выполнен."
+      cancelled:
+        type: PAYMENT_CANCELLED
+        title: "Платёж отменён"
+        body: "Платёж на сумму {amount} {currency} отменён."
+
   cache:
     cache-names:
       - paymentById

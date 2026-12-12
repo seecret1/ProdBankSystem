@@ -71,7 +71,27 @@ springdoc:
   packages-to-scan: com.github.seecret1.credit_service.controller
   paths-to-match: /api/v1/**
 
+notification:
+  client:
+    exchange: ${NOTIFICATION_EVENTS_EXCHANGE:bank.notifications.x}
+    routing-key: ${NOTIFICATION_EVENTS_ROUTING_KEY:notification.requested.v1}
+
 app:
+  notification:
+    types:
+      approved:
+        type: CREDIT_APPROVED
+        title: "Кредит одобрен"
+        body: "Ваша заявка на кредит одобрена."
+      rejected:
+        type: CREDIT_REJECTED
+        title: "Кредит не одобрен"
+        body: "Ваша заявка на кредит отклонена."
+      error:
+        type: CREDIT_ERROR
+        title: "Не удалось обработать кредит"
+        body: "При обработке заявки на кредит произошла ошибка."
+
   kafka:
     bootstrap-servers: ${spring.kafka.bootstrap-servers}
     topic: credits

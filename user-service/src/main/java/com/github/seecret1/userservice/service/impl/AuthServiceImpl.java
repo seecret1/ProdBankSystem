@@ -12,6 +12,7 @@ import com.github.seecret1.userservice.security.jwt.JwtService;
 import com.github.seecret1.userservice.service.AuthService;
 import com.github.seecret1.userservice.service.InternalUserService;
 import com.github.seecret1.userservice.service.UserService;
+import com.github.seecret1.userservice.service.UserNotificationService;
 import com.github.seecret1.userservice.utils.AuthUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +38,8 @@ public class AuthServiceImpl implements AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
 
     private final PasswordEncoder passwordEncoder;
+
+    private final UserNotificationService userNotificationService;
 
     @Override
     @Transactional
@@ -106,6 +109,7 @@ public class AuthServiceImpl implements AuthService {
         log.debug("Revoke tokens and save user");
         refreshTokenRepository.revokeAllByUserId(userId);
         internalUserService.saveUser(user);
+        userNotificationService.sendPasswordChanged(user);
 
         log.debug("Successfully change user password");
         return jwtService.generateAuthToken(user.getEmail());

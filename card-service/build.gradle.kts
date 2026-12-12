@@ -40,6 +40,7 @@ dependencies {
 	implementation("com.github.seecret1:common:${versions["commonVersion"]}@jar")
 	implementation("com.github.seecret1:jwt-common:${versions["commonVersion"]}")
 	implementation("com.github.seecret1:kafka-common:${versions["commonVersion"]}")
+	implementation("com.github.seecret1:notification-rabbit-client:${versions["commonVersion"]}")
 
 	implementation("io.micrometer:micrometer-registry-prometheus")
 

@@ -1,0 +1,29 @@
+package com.github.seecret1.notification_service.messaging.consumer;
+
+import com.github.seecret1.notification_common.dto.NotificationRequestedEvent;
+import com.github.seecret1.notification_common.enums.NotificationChannel;
+import com.github.seecret1.notification_service.service.NotificationService;
+import com.github.seecret1.notification_service.service.WebSocketNotificationService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.stereotype.Component;
+import org.springframework.validation.annotation.Validated;
+
+@Validated
+@Component
+@RequiredArgsConstructor
+public class NotificationEventConsumer {
+
+    private final NotificationService notificationService;
+
+    private final WebSocketNotificationService webSocketService;
+
+    @RabbitListener(queues = "#{notificationEventsQueue.name}")
+    public void consume(@Valid NotificationRequestedEvent event) {
+        var result = notificationService.create(event);
+        if (result.created() && event.channels().contains(NotificationChannel.IN_APP)) {
+            webSocketService.send(event.userId(), result.notification());
+        }
+    }
+}

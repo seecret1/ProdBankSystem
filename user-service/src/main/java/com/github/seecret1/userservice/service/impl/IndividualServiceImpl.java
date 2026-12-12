@@ -16,6 +16,7 @@ import com.github.seecret1.userservice.repository.UserRepository;
 import com.github.seecret1.userservice.service.IndividualService;
 import com.github.seecret1.userservice.service.InternalUserService;
 import com.github.seecret1.userservice.service.RecipientUserEventService;
+import com.github.seecret1.userservice.service.UserNotificationService;
 import com.github.seecret1.userservice.utils.AuthUtil;
 import com.github.seecret1.userservice.utils.EncryptionUtils;
 import com.github.seecret1.userservice.utils.PassportMaskUtils;
@@ -30,6 +31,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -47,6 +50,8 @@ public class IndividualServiceImpl implements IndividualService {
     private final EncryptionUtils encryptionUtils;
 
     private final RecipientUserEventService recipientUserEventService;
+
+    private final UserNotificationService userNotificationService;
 
     @Override
     @Cacheable(value = "individualAll", key = "#pageModel.toString()")
@@ -224,7 +229,7 @@ public class IndividualServiceImpl implements IndividualService {
         log.info("IN - softDelete: individual by id=[{}]", id);
         var individual = individualRepository.findById(id);
         individualRepository.softDelete(id);
-        individual.ifPresent(value -> recipientUserEventService.enqueue(value.getUser(), null));
+        individual.ifPresent(value -> recipientUserEventService.enqueueInactive(value.getUser().getId()));
     }
 
     @Override
@@ -250,7 +255,7 @@ public class IndividualServiceImpl implements IndividualService {
     public void hardDelete(String id) {
         var individual = findIndividual(id);
         log.info("IN - hardDelete: individual by id=[{}]", id);
-        recipientUserEventService.enqueue(individual.getUser(), null);
+        recipientUserEventService.enqueueInactive(individual.getUser().getId());
         individualRepository.delete(individual);
     }
 
@@ -272,6 +277,10 @@ public class IndividualServiceImpl implements IndividualService {
         checkPassportAndPhone(individual, request);
 
         var user = individual.getUser();
+        boolean phoneNumberChanged = !Objects.equals(
+                individual.getPhoneNumber(),
+                encryptionUtils.encrypt(request.phoneNumber())
+        );
 
         if (user.getStatus() == UserStatus.INACTIVE) {
             user.setStatus(UserStatus.ACTIVE);
@@ -281,6 +290,11 @@ public class IndividualServiceImpl implements IndividualService {
         individualMapper.update(individual, request);
         individualRepository.save(individual);
         recipientUserEventService.enqueue(user, individual.getPhoneNumber());
+        if (phoneNumberChanged) {
+            userNotificationService.sendPhoneNumberChanged(user);
+        } else {
+            userNotificationService.sendPersonalDataUpdated(user);
+        }
         return individualMapper.toResponseDto(individual);
     }
 

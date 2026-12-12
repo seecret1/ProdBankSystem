@@ -24,6 +24,9 @@ spring:
   flyway:
     enabled: true
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
+
   encryption:
     algorithm: ${ENCRYPTION_ALGORITHM:AES}
     transformation: ${ENCRYPTION_TRANSFORMATION:AES/ECB/PKCS5Padding}
@@ -57,12 +60,61 @@ springdoc:
 internal-api:
   api-key: ${USER_SERVICE_INTERNAL_API_KEY:your-internal-api-key}
 
+notification:
+  client:
+    exchange: ${NOTIFICATION_EVENTS_EXCHANGE:bank.notifications.x}
+    routing-key: ${NOTIFICATION_EVENTS_ROUTING_KEY:notification.requested.v1}
+
 app:
+  notification:
+    types:
+      password-changed:
+        type: USER_PASSWORD_CHANGED
+        title: "Пароль изменён"
+        body: "Пароль вашей учётной записи был изменён."
+      email-changed:
+        type: USER_EMAIL_CHANGED
+        title: "Email изменён"
+        body: "Email вашей учётной записи был изменён."
+      personal-data-updated:
+        type: USER_PERSONAL_DATA_UPDATED
+        title: "Персональные данные обновлены"
+        body: "Ваши персональные данные были успешно обновлены."
+      phone-number-changed:
+        type: USER_PHONE_NUMBER_CHANGED
+        title: "Номер телефона изменён"
+        body: "Номер телефона вашей учётной записи был изменён."
+      account-blocked:
+        type: USER_ACCOUNT_BLOCKED
+        title: "Учётная запись заблокирована"
+        body: "Ваша учётная запись была заблокирована."
+      profile-inactive:
+        type: USER_PROFILE_INACTIVE
+        title: "Профиль неактивен"
+        body: "Обновите персональные данные, чтобы снова активировать профиль."
+
+  outbox:
+    fixed-delay: ${USER_OUTBOX_FIXED_DELAY:1000}
+    batch-size: ${USER_OUTBOX_BATCH_SIZE:100}
+    lease-duration: ${USER_OUTBOX_LEASE_DURATION:5m}
+
   recipient:
     phone-hmac-secret: ${RECIPIENT_PHONE_HMAC_SECRET:change-this-recipient-phone-hmac-secret}
 
   kafka:
+    bootstrap-servers: ${spring.kafka.bootstrap-servers}
     recipient-users-topic: recipient-users
+    group-id: person-group-id
+    max-poll-records: 10
+    partitions: 3
+    replicas: 3
+    timeout-seconds: 6
+
+  retry:
+    max-attempts: 3
+    delay: 1500
+    multiplier: 2
+    max-interval: 10000
 
   cache:
     cache-names:
