@@ -100,12 +100,14 @@ export default function CardsPage() {
   }, [])
 
   useEffect(() => {
-    if (form.receivingMethod !== 'OFFICE' || cityQuery.trim().length < 2) {
+    if (form.receivingMethod !== 'OFFICE' || cityQuery.trim().length < 2 || selectedOffice) {
       return
     }
 
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
+      setOfficesLoading(true)
+      setOfficeError('')
       void fetchOfficesByCity(cityQuery.trim(), officePage, controller.signal)
         .then((page) => {
           setOffices(page.data ?? [])
@@ -125,10 +127,13 @@ export default function CardsPage() {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [cityQuery, form.receivingMethod, officePage])
+  }, [cityQuery, form.receivingMethod, officePage, selectedOffice])
 
   const selectOffice = (office: OfficeOption) => {
+    const countryCode = office.address.countryCode?.trim().toUpperCase() || 'RUS'
     setSelectedOffice(office)
+    setOfficesLoading(false)
+    setOfficeError('')
     setCityQuery(office.address.city)
     setAddressQuery(office.address.address)
     setDelivery((current) => ({
@@ -136,7 +141,7 @@ export default function CardsPage() {
       address: office.address.address,
       zipCode: office.address.zipCode,
       city: office.address.city,
-      countryCode: office.address.countryCode.toUpperCase(),
+      countryCode,
     }))
     setError('')
   }
@@ -235,7 +240,12 @@ export default function CardsPage() {
                   { value: 'DEBIT_PERSONAL', label: 'Именная дебетовая' },
                   { value: 'CREDIT', label: 'Кредитная' },
                 ]} onChange={(type) => {
-                  setForm({ ...form, type, receivingMethod: type === 'DEBIT_PERSONAL' && form.receivingMethod === 'DIGITAL' ? 'OFFICE' : form.receivingMethod })
+                  setForm({
+                    ...form,
+                    type,
+                    balance: type === 'CREDIT' ? 0 : form.balance,
+                    receivingMethod: type === 'DEBIT_PERSONAL' && form.receivingMethod === 'DIGITAL' ? 'OFFICE' : form.receivingMethod,
+                  })
                 }} />
               </div>
               <div className="col-md-3">
@@ -246,13 +256,13 @@ export default function CardsPage() {
                 <label className="form-label" htmlFor="currency">Валюта</label>
                 <CustomSelect id="currency" value={form.currency} options={[{ value: 'RUB', label: 'RUB' }, { value: 'USD', label: 'USD' }, { value: 'EUR', label: 'EUR' }]} onChange={(currency) => setForm({ ...form, currency })} />
               </div>
-              <div className="col-md-3">
-                <label className="form-label" htmlFor="balance">{form.type === 'CREDIT' ? 'Кредитный лимит' : 'Начальный баланс'}</label>
-                <input id="balance" type="number" min={form.type === 'CREDIT' ? '0.01' : '0'} step="0.01" className="form-control" value={form.balance} onFocus={(event) => { if (form.balance === 0) event.currentTarget.select() }} onChange={(event) => {
+              {form.type !== 'CREDIT' && <div className="col-md-3">
+                <label className="form-label" htmlFor="balance">Начальный баланс</label>
+                <input id="balance" type="number" min="0" step="0.01" className="form-control" value={form.balance} onFocus={(event) => { if (form.balance === 0) event.currentTarget.select() }} onChange={(event) => {
                   const normalized = event.target.value.replace(/^0+(?=\d)/, '')
                   setForm({ ...form, balance: normalized === '' ? 0 : Number(normalized) })
                 }} required />
-              </div>
+              </div>}
               <div className="col-md-3">
                 <label className="form-label" htmlFor="receiving">Получение</label>
                 <CustomSelect id="receiving" value={form.receivingMethod} options={[

@@ -39,10 +39,10 @@ public class PaymentSecuritySettingsService {
 
     public boolean requiresConfirmation(String userId, java.math.BigDecimal amount) {
         return repository.findByUserId(userId)
-                .filter(PaymentSecuritySettings::isTransferConfirmationEnabled)
-                .filter(settings -> settings.getConfirmationThreshold() == null
-                        || amount.compareTo(settings.getConfirmationThreshold()) >= 0)
-                .isPresent();
+                .map(settings -> settings.isTransferConfirmationEnabled()
+                        && (settings.getConfirmationThreshold() == null
+                        || amount.compareTo(settings.getConfirmationThreshold()) >= 0))
+                .orElse(false);
     }
 
     private PaymentSecuritySettingsResponse toResponse(PaymentSecuritySettings settings) {

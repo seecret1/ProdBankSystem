@@ -1,11 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from './components/AppLayout'
 import ProtectedRoute from './components/ProtectedRoute'
-import AccountsPage from './pages/AccountsPage'
 import CardsPage from './pages/CardsPage'
 import CardDetailsPage from './pages/CardDetailsPage'
 import Dashboard from './pages/Dashboard'
 import CreditsPage from './pages/CreditsPage'
+import CreditDetailsPage from './pages/CreditDetailsPage'
 import Login from './pages/Login'
 import Landing from './pages/Landing'
 import Register from './pages/Register'
@@ -31,7 +31,8 @@ export default function App() {
         <Route path="cards" element={<CardsPage />} />
         <Route path="cards/:id" element={<CardDetailsPage />} />
         <Route path="credits" element={<CreditsPage />} />
-        <Route path="accounts" element={<AccountsPage />} />
+        <Route path="credits/:id" element={<CreditDetailsPage />} />
+        <Route path="accounts" element={<Navigate to="/app" replace />} />
         <Route path="transfer" element={<TransferPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="security" element={<SecurityPage />} />
