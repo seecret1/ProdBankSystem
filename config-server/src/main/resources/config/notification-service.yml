@@ -1,5 +1,5 @@
 server:
-  port: 8098
+  port: 8097
 
 spring:
   application:
@@ -50,18 +50,32 @@ spring:
           max-attempts: 5
 
   mail:
-    host: ${MAIL_HOST:localhost}
-    port: ${MAIL_PORT:1025}
-    username: ${MAIL_USERNAME:}
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:naintonight@gmail.com}
     password: ${MAIL_PASSWORD:}
+    protocol: ${MAIL_PROTOCOL:smtps}
     properties:
-      mail.smtp:
-        auth: ${MAIL_AUTH:false}
-        starttls.enable: ${MAIL_STARTTLS:false}
+      mail:
+        debug: ${MAIL_DEBUG:false}
+        smtps:
+          auth: ${MAIL_AUTH:true}
+          ssl:
+            enable: ${MAIL_SSL:true}
+            trust: ${MAIL_SSL_TRUST:smtp.gmail.com}
+          socketFactory:
+            port: ${MAIL_SOCKET_FACTORY_PORT:465}
+            class: javax.net.ssl.SSLSocketFactory
+            fallback: false
+          connectiontimeout: ${MAIL_CONNECTION_TIMEOUT:10000}
+          timeout: ${MAIL_READ_TIMEOUT:10000}
+          writetimeout: ${MAIL_WRITE_TIMEOUT:10000}
 
 app:
   notification:
     outbox-delay: ${NOTIFICATION_OUTBOX_DELAY:1000}
+    mail:
+      from: ${MAIL_USERNAME:naintonight@gmail.com}
   rabbit:
     events:
       exchange: ${NOTIFICATION_EVENTS_EXCHANGE:bank.notifications.x}

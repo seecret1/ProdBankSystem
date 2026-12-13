@@ -1,5 +1,10 @@
 package com.github.seecret1.cachefallback;
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
@@ -24,6 +29,7 @@ import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.RedisSerializer;
+import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import java.time.Duration;
@@ -71,9 +77,10 @@ public class CacheFallbackAutoConfiguration {
     @Bean("fallbackRedisCacheManager")
     RedisCacheManager fallbackRedisCacheManager(
             RedisConnectionFactory connectionFactory,
-            CacheFallbackProperties properties
+            CacheFallbackProperties properties,
+            ObjectMapper objectMapper
     ) {
-        RedisSerializer<Object> serializer = RedisSerializer.json();
+        RedisSerializer<Object> serializer = redisValueSerializer(objectMapper);
         RedisCacheConfiguration defaults = RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(properties.getFallback().getRedisDefaultTtl())
                 .disableCachingNullValues()
@@ -89,6 +96,27 @@ public class CacheFallbackAutoConfiguration {
                 .cacheDefaults(defaults)
                 .withInitialCacheConfigurations(configurations)
                 .build();
+    }
+
+    static RedisSerializer<Object> redisValueSerializer(ObjectMapper objectMapper) {
+        ObjectMapper redisObjectMapper = objectMapper.copy();
+        redisObjectMapper.registerModule(new JavaTimeModule());
+        redisObjectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        redisObjectMapper.activateDefaultTyping(
+                BasicPolymorphicTypeValidator.builder()
+                        .allowIfSubType("com.github.seecret1")
+                        .allowIfSubType("java.util")
+                        .allowIfSubType("java.time")
+                        .allowIfSubType("java.math")
+                        .allowIfSubType(Number.class)
+                        .allowIfSubType(Boolean.class)
+                        .allowIfSubType(Character.class)
+                        .allowIfSubType(String.class)
+                        .build(),
+                ObjectMapper.DefaultTyping.EVERYTHING,
+                JsonTypeInfo.As.PROPERTY
+        );
+        return new GenericJackson2JsonRedisSerializer(redisObjectMapper);
     }
 
     @Bean("fallbackLocalCacheManager")

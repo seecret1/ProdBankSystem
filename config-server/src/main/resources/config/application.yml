@@ -1,10 +1,39 @@
 # Общие настройки для ВСЕХ сервисов
 spring:
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_APP_USER:notification-service}
+    password: ${RABBITMQ_APP_PASSWORD:notification-local-password}
+    virtual-host: ${RABBITMQ_VHOST:/bank}
+
   data:
     redis:
       host: ${HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:secret}
+
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    protocol: ${MAIL_PROTOCOL:smtps}
+    properties:
+      mail:
+        debug: ${MAIL_DEBUG:false}
+        smtps:
+          auth: ${MAIL_AUTH:true}
+          ssl:
+            enable: ${MAIL_SSL:true}
+            trust: ${MAIL_SSL_TRUST:smtp.gmail.com}
+          socketFactory:
+            port: ${MAIL_SOCKET_FACTORY_PORT:465}
+            class: javax.net.ssl.SSLSocketFactory
+            fallback: false
+          connectiontimeout: ${MAIL_CONNECTION_TIMEOUT:10000}
+          timeout: ${MAIL_READ_TIMEOUT:10000}
+          writetimeout: ${MAIL_WRITE_TIMEOUT:10000}
 
 app:
   cache:

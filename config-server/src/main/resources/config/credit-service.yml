@@ -55,6 +55,7 @@ user-service:
   client:
     api-key: ${INTERNAL_API_KEY:your-internal-api-key}
     x-internal-key: ${INTERNAL_KEY:X-Internal-Api-Key}
+    header-name: ${INTERNAL_KEY:X-Internal-Api-Key}
 
 springdoc:
   api-docs:

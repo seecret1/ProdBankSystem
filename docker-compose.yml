@@ -496,7 +496,6 @@ services:
     volumes:
       - kafka3_data:/var/lib/kafka/data
 
-  # TODO: исправить RabbitMQ
   rabbitmq:
     image: rabbitmq:3.10.7-management
     container_name: rabbitmq
@@ -505,8 +504,9 @@ services:
       - "${RABBITMQ_WEB_PORT}:${RABBITMQ_WEB_PORT}"
     restart: on-failure
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_APP_USER:-notification-service}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_APP_PASSWORD:-notification-local-password}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-/bank}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
       - ./infrastructure/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
@@ -662,8 +662,16 @@ services:
       RABBITMQ_APP_PASSWORD: ${RABBITMQ_APP_PASSWORD}
       RABBITMQ_VHOST: ${RABBITMQ_VHOST}
       SECRET_KEY: ${SECRET_KEY:-MyVeryLongAndSecureSecretKeyForJWTTokenSigningThatIsAtLeast64CharactersLongToMeetHS512Requirements123456789}
-      MAIL_HOST: ${MAIL_HOST:-host.docker.internal}
-      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-465}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_PROTOCOL: ${MAIL_PROTOCOL:-smtps}
+      MAIL_AUTH: ${MAIL_AUTH:-true}
+      MAIL_SSL: ${MAIL_SSL:-true}
+      MAIL_SSL_TRUST: ${MAIL_SSL_TRUST:-smtp.gmail.com}
+      MAIL_SOCKET_FACTORY_PORT: ${MAIL_SOCKET_FACTORY_PORT:-465}
+      MAIL_FROM: ${MAIL_FROM:-${MAIL_USERNAME:-}}
     depends_on:
       notification-postgres:
         condition: service_healthy
