@@ -107,9 +107,10 @@ public class InvoicePaymentService {
         destinationInvoice.setOperation(destinationInvoiceOperation);
         invoiceRepository.saveAll(List.of(sourceInvoice, destinationInvoice));
 
-        message.setStatus(PaymentStatus.PROCESSING);
-        log.info("Transaction {} prepared: sourceType={}, destinationType={}",
-                message.getTraceId(), sourceInvoice.getInvoiceType(), destinationInvoice.getInvoiceType());
+        var status = operationType == OperationType.TRANSFER ? PaymentStatus.COMPLETED : PaymentStatus.PROCESSING;
+        message.setStatus(status);
+        log.info("Transaction {} processed: status={}, sourceType={}, destinationType={}",
+                message.getTraceId(), status, sourceInvoice.getInvoiceType(), destinationInvoice.getInvoiceType());
         return message;
     }
 

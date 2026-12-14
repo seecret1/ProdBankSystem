@@ -39,7 +39,8 @@ class TransactionServiceIT extends AbstractIntegrationTest {
         var message = TransactionMessage.builder().traceId(UUID.randomUUID().toString())
                 .userId("user-src").sourceInvoiceId(credit.getId()).destinationInvoiceId(dest.getId())
                 .amount(new BigDecimal("300")).currency("RUB").paymentType(type).build();
-        assertThat(transactionService.transactionProcessing(message).getStatus()).isEqualTo(PaymentStatus.PROCESSING);
+        PaymentStatus expectedStatus = type == PaymentType.TRANSFER ? PaymentStatus.COMPLETED : PaymentStatus.PROCESSING;
+        assertThat(transactionService.transactionProcessing(message).getStatus()).isEqualTo(expectedStatus);
         entityManager.flush();
         entityManager.clear();
         var stored = (com.github.seecret1.invoice_service.entity.CreditInvoice) allInvoices.findById(credit.getId()).orElseThrow();
