@@ -26,6 +26,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -56,6 +58,15 @@ class IndividualMapperTest {
         now = Instant.now();
         individualMapper.setDateTimeUtil(dateTimeUtil);
         individualMapper.setEncryptionUtils(encryptionUtils);
+        lenient().when(encryptionUtils.encrypt(anyString()))
+                .thenAnswer(invocation -> "encrypted:" + invocation.getArgument(0, String.class));
+        lenient().when(encryptionUtils.decrypt(anyString()))
+                .thenAnswer(invocation -> {
+                    String value = invocation.getArgument(0, String.class);
+                    return value.startsWith("encrypted:")
+                            ? value.substring("encrypted:".length())
+                            : value;
+                });
 
         country = new Country();
         country.setId(1);

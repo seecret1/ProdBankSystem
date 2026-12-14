@@ -16,6 +16,7 @@ import com.github.seecret1.userservice.repository.UserRepository;
 import com.github.seecret1.userservice.service.IndividualService;
 import com.github.seecret1.userservice.service.InternalUserService;
 import com.github.seecret1.userservice.service.RecipientUserEventService;
+import com.github.seecret1.userservice.service.UserNotificationService;
 import com.github.seecret1.userservice.utils.AuthUtil;
 import com.github.seecret1.userservice.utils.EncryptionUtils;
 import com.github.seecret1.userservice.utils.PassportMaskUtils;
@@ -30,6 +31,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -48,8 +51,10 @@ public class IndividualServiceImpl implements IndividualService {
 
     private final RecipientUserEventService recipientUserEventService;
 
+    private final UserNotificationService userNotificationService;
+
     @Override
-    @Cacheable(value = "${app.cache.cache-names.individualAll}", key = "#pageModel.toString()")
+    @Cacheable(value = "individualAll", key = "#pageModel.toString()")
     @Transactional(readOnly = true)
     public PageResponse<IndividualResponse> findAll(PageModel pageModel) {
         log.info("Find all individuals");
@@ -67,7 +72,7 @@ public class IndividualServiceImpl implements IndividualService {
     }
 
     @Override
-    @Cacheable(value = "${app.cache.cache-names.individualById}", key = "#id")
+    @Cacheable(value = "individualById", key = "#id")
     @Transactional(readOnly = true)
     public IndividualResponse findById(String id) {
         var individual = findIndividual(id);
@@ -76,7 +81,7 @@ public class IndividualServiceImpl implements IndividualService {
     }
 
     @Override
-    @Cacheable(value = "${app.cache.cache-names.individualByPhoneNumber}", key = "#phoneNumber")
+    @Cacheable(value = "individualByPhoneNumber", key = "#phoneNumber")
     @Transactional(readOnly = true)
     public IndividualResponse findByPhoneNumber(String phoneNumber) {
         String phoneEncrypt = encryptionUtils.encrypt(phoneNumber);
@@ -90,6 +95,7 @@ public class IndividualServiceImpl implements IndividualService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "individualProfileByUser", key = "#userId")
     public IndividualProfileResponse findYour(String userId) {
         var individual = findIndividualByUserId(userId);
         return individualMapper.toProfileResponse(individual);
@@ -97,6 +103,7 @@ public class IndividualServiceImpl implements IndividualService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "individualProfileUnmaskedByUser", key = "#userId")
     public IndividualProfileResponse findYourUnmasked(String userId) {
         var individual = findIndividualByUserId(userId);
         return individualMapper.toUnmaskedProfileResponse(individual);
@@ -105,15 +112,19 @@ public class IndividualServiceImpl implements IndividualService {
     @Override
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.individualAll}",
-                    "${app.cache.cache-names.individualById}",
-                    "${app.cache.cache-names.individualByPhoneNumber}",
-                    "${app.cache.cache-names.userAll}",
-                    "${app.cache.cache-names.userActiveAll}",
-                    "${app.cache.cache-names.userFilter}",
-                    "${app.cache.cache-names.userById}",
-                    "${app.cache.cache-names.userByEmail}",
-                    "${app.cache.cache-names.userByUsername}"
+                    "individualAll",
+                    "individualById",
+                    "individualByPhoneNumber",
+                    "userAll",
+                    "userActiveAll",
+                    "userFilter",
+                    "userById",
+                    "userByEmail",
+                    "userByUsername",
+                    "userActiveById",
+                    "individualProfileByUser",
+                    "individualProfileUnmaskedByUser",
+                    "personInfoByUser"
             },
             allEntries = true
     )
@@ -143,11 +154,21 @@ public class IndividualServiceImpl implements IndividualService {
     @Override
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.individualAll}",
-                    "${app.cache.cache-names.individualByPhoneNumber}"
+                    "individualAll",
+                    "individualByPhoneNumber",
+                    "individualProfileByUser",
+                    "individualProfileUnmaskedByUser",
+                    "personInfoByUser",
+                    "userAll",
+                    "userActiveAll",
+                    "userFilter",
+                    "userById",
+                    "userByEmail",
+                    "userByUsername",
+                    "userActiveById"
             }, allEntries = true
     )
-    @CachePut(value = "${app.cache.cache-names.individualById}", key = "#id")
+    @CachePut(value = "individualById", key = "#id")
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public IndividualResponse update(String id, IndividualRequest request) {
         var individual = findIndividual(id);
@@ -158,11 +179,21 @@ public class IndividualServiceImpl implements IndividualService {
     @Override
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.individualAll}",
-                    "${app.cache.cache-names.individualByPhoneNumber}"
+                    "individualAll",
+                    "individualByPhoneNumber",
+                    "individualProfileByUser",
+                    "individualProfileUnmaskedByUser",
+                    "personInfoByUser",
+                    "userAll",
+                    "userActiveAll",
+                    "userFilter",
+                    "userById",
+                    "userByEmail",
+                    "userByUsername",
+                    "userActiveById"
             }, allEntries = true
     )
-    @CachePut(value = "${app.cache.cache-names.individualById}", key = "#result.id()")
+    @CachePut(value = "individualById", key = "#result.id()")
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public IndividualResponse updateYour(String userId, IndividualRequest request) {
         var user = userRepository.findById(userId)
@@ -177,9 +208,19 @@ public class IndividualServiceImpl implements IndividualService {
     @Override
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.individualAll}",
-                    "${app.cache.cache-names.individualById}",
-                    "${app.cache.cache-names.individualByPhoneNumber}"
+                    "individualAll",
+                    "individualById",
+                    "individualByPhoneNumber",
+                    "individualProfileByUser",
+                    "individualProfileUnmaskedByUser",
+                    "personInfoByUser",
+                    "userAll",
+                    "userActiveAll",
+                    "userFilter",
+                    "userById",
+                    "userByEmail",
+                    "userByUsername",
+                    "userActiveById"
             },
             allEntries = true
     )
@@ -188,15 +229,25 @@ public class IndividualServiceImpl implements IndividualService {
         log.info("IN - softDelete: individual by id=[{}]", id);
         var individual = individualRepository.findById(id);
         individualRepository.softDelete(id);
-        individual.ifPresent(value -> recipientUserEventService.enqueue(value.getUser(), null));
+        individual.ifPresent(value -> recipientUserEventService.enqueueInactive(value.getUser().getId()));
     }
 
     @Override
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.individualAll}",
-                    "${app.cache.cache-names.individualById}",
-                    "${app.cache.cache-names.individualByPhoneNumber}"
+                    "individualAll",
+                    "individualById",
+                    "individualByPhoneNumber",
+                    "individualProfileByUser",
+                    "individualProfileUnmaskedByUser",
+                    "personInfoByUser",
+                    "userAll",
+                    "userActiveAll",
+                    "userFilter",
+                    "userById",
+                    "userByEmail",
+                    "userByUsername",
+                    "userActiveById"
             },
             allEntries = true
     )
@@ -204,7 +255,7 @@ public class IndividualServiceImpl implements IndividualService {
     public void hardDelete(String id) {
         var individual = findIndividual(id);
         log.info("IN - hardDelete: individual by id=[{}]", id);
-        recipientUserEventService.enqueue(individual.getUser(), null);
+        recipientUserEventService.enqueueInactive(individual.getUser().getId());
         individualRepository.delete(individual);
     }
 
@@ -226,6 +277,10 @@ public class IndividualServiceImpl implements IndividualService {
         checkPassportAndPhone(individual, request);
 
         var user = individual.getUser();
+        boolean phoneNumberChanged = !Objects.equals(
+                individual.getPhoneNumber(),
+                encryptionUtils.encrypt(request.phoneNumber())
+        );
 
         if (user.getStatus() == UserStatus.INACTIVE) {
             user.setStatus(UserStatus.ACTIVE);
@@ -235,6 +290,11 @@ public class IndividualServiceImpl implements IndividualService {
         individualMapper.update(individual, request);
         individualRepository.save(individual);
         recipientUserEventService.enqueue(user, individual.getPhoneNumber());
+        if (phoneNumberChanged) {
+            userNotificationService.sendPhoneNumberChanged(user);
+        } else {
+            userNotificationService.sendPersonalDataUpdated(user);
+        }
         return individualMapper.toResponseDto(individual);
     }
 

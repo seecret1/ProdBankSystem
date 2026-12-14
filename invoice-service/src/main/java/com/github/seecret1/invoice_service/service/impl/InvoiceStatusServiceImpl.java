@@ -11,9 +11,11 @@ import com.github.seecret1.invoice_service.mapper.InvoiceMapper;
 import com.github.seecret1.invoice_service.repository.InvoiceActionRepository;
 import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.service.InvoiceStatusService;
+import com.github.seecret1.invoice_service.service.InvoiceNotificationService;
 import com.github.seecret1.invoice_service.service.RecipientInvoiceEventService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,9 +33,13 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
     private final InvoiceActionMapper invoiceActionMapper;
     private final InvoiceActionRepository actionRepository;
     private final RecipientInvoiceEventService recipientInvoiceEventService;
+    private final InvoiceNotificationService invoiceNotificationService;
 
     @Override
     @Transactional
+    @CacheEvict(value = {
+            "invoiceView", "invoiceHistory", "cardInvoiceById", "cardInvoiceAll"
+    }, allEntries = true)
     public InvoiceResponse restrict(String id, InvoiceType type, InvoiceStatus status) {
         log.info("Invoice restriction requested: invoiceId={}, type={}, targetStatus={}", id, type, status);
 
@@ -52,6 +58,7 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
             actionRepository.save(invoiceActionMapper.toAction(id, invoice.getUserId(), status.name(), previousStatus));
             invoice.setStatus(status);
             publishRecipientStateIfPrimary(invoice);
+            invoiceNotificationService.sendStatusNotification(invoice, status.name());
             logAfterCommit(id, type, previousStatus, status, status.name());
         } else {
             log.info("Invoice restriction is already applied: invoiceId={}, status={}", id, status);
@@ -61,6 +68,9 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {
+            "invoiceView", "invoiceHistory", "cardInvoiceById", "cardInvoiceAll"
+    }, allEntries = true)
     public InvoiceResponse restore(String id, InvoiceType type, InvoiceStatus restrictedStatus) {
         String action = restrictedStatus == InvoiceStatus.BLOCKED ? "UNBLOCK" : "UNFREEZE";
         log.info("Invoice restoration requested: invoiceId={}, type={}, action={}", id, type, action);
@@ -87,6 +97,7 @@ public class InvoiceStatusServiceImpl implements InvoiceStatusService {
         actionRepository.save(invoiceActionMapper.toAction(id, invoice.getUserId(), action, previousStatus));
         invoice.setStatus(InvoiceStatus.ACTIVE);
         publishRecipientStateIfPrimary(invoice);
+        invoiceNotificationService.sendStatusNotification(invoice, action);
         logAfterCommit(id, type, previousStatus, InvoiceStatus.ACTIVE, action);
         return toResponse(invoice);
     }

@@ -9,6 +9,7 @@ import com.github.seecret1.delivery_service.exception.ActiveDeliveryExistsExcept
 import com.github.seecret1.delivery_service.mapper.DeliveryMapper;
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
+import com.github.seecret1.delivery_service.service.DeliveryNotificationService;
 import com.github.seecret1.delivery_service.service.processed.impl.AddressProcessedImpl;
 import com.github.seecret1.delivery_service.service.processed.impl.RecipientProcessedImpl;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
@@ -50,6 +51,9 @@ class DeliveryServiceImplTest {
 
     @Mock
     private CourierService courierService;
+
+    @Mock
+    private DeliveryNotificationService deliveryNotificationService;
 
     @InjectMocks
     private DeliveryServiceImpl deliveryService;

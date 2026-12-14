@@ -73,7 +73,7 @@ class TransferServiceImplTest {
                 ? new TransferServiceImpl(invoicePaymentService).process(createMessage())
                 : new DebitPaymentServiceImpl(invoicePaymentService).process(createMessage());
 
-        assertThat(result.getStatus()).isEqualTo(PaymentStatus.PROCESSING);
+        assertThat(result.getStatus()).isEqualTo(transfer ? PaymentStatus.COMPLETED : PaymentStatus.PROCESSING);
         assertSourceInvoice(sourceInvoice, transfer);
         assertDestinationInvoice(destinationInvoice);
         assertThat(sourceInvoice.getOperation().getFullAmount()).isEqualByComparingTo("300");

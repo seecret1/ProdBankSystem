@@ -7,6 +7,7 @@ import com.github.seecret1.userservice.repository.UserRepository;
 import com.github.seecret1.userservice.repository.IndividualRepository;
 import com.github.seecret1.userservice.service.PersonSchedulerService;
 import com.github.seecret1.userservice.service.RecipientUserEventService;
+import com.github.seecret1.userservice.service.UserNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,6 +38,8 @@ public class PersonSchedulerServiceImpl implements PersonSchedulerService {
     private final IndividualRepository individualRepository;
 
     private final RecipientUserEventService recipientUserEventService;
+
+    private final UserNotificationService userNotificationService;
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -116,6 +119,7 @@ public class PersonSchedulerServiceImpl implements PersonSchedulerService {
                 }
 
                 userRepository.saveAll(updatedUsers);
+                updatedUsers.forEach(userNotificationService::sendProfileInactive);
                 updatedUsers.forEach(user -> individualRepository.findByUserIdAndDeletedFalse(user.getId())
                         .ifPresent(individual -> recipientUserEventService.enqueue(user, individual.getPhoneNumber())));
 

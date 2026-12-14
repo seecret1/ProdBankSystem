@@ -3,6 +3,9 @@ package com.github.seecret1.delivery_service.service.impl;
 import com.github.seecret1.delivery_service.SpringBootApplicationTest;
 import com.github.seecret1.delivery_service.client.UserServiceClient;
 import com.github.seecret1.delivery_service.dto.CourierDto;
+import com.github.seecret1.delivery_service.dto.user.UserResponse;
+import com.github.seecret1.common.entity.RoleType;
+import com.github.seecret1.common.entity.UserStatus;
 import com.github.seecret1.delivery_service.entity.Courier;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
 import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
@@ -35,7 +38,11 @@ class CourierServiceIT extends SpringBootApplicationTest {
     @BeforeEach
     void allowActiveCourierCandidate() {
         when(userServiceClient.findUserById(anyString()))
-                .thenAnswer(invocation -> new UserResponse(invocation.getArgument(0), "ACTIVE", false));
+                .thenAnswer(invocation -> new UserResponse(
+                        invocation.getArgument(0), "courier", UserStatus.ACTIVE, "courier@example.com",
+                        "Test", "Courier", "Middle", null, RoleType.ROLE_USER,
+                        null, null, false, null, null
+                ));
     }
 
     @Test

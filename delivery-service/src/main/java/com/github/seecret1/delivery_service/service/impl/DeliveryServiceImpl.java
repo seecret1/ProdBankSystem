@@ -11,12 +11,15 @@ import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
 import com.github.seecret1.delivery_service.mapper.DeliveryMapper;
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
+import com.github.seecret1.delivery_service.service.DeliveryNotificationService;
 import com.github.seecret1.delivery_service.service.DeliveryService;
 import com.github.seecret1.delivery_service.service.processed.AddressProcessed;
 import com.github.seecret1.delivery_service.service.processed.RecipientProcessed;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,8 +40,13 @@ public class DeliveryServiceImpl implements DeliveryService {
 
     private final CourierService courierService;
 
+    private final DeliveryNotificationService deliveryNotificationService;
+
     @Override
     @Transactional
+    @CacheEvict(value = {
+            "deliveryTracking", "deliveryAdminList", "deliveryById", "deliveryByUser", "courierAll", "courierById"
+    }, allEntries = true)
     public DeliveryResponse create(OrderCardDeliveryDto event) {
         var existing = deliveryRepository.findByTraceId(event.getTraceId());
         if (existing.isPresent()) {
@@ -64,12 +72,14 @@ public class DeliveryServiceImpl implements DeliveryService {
         assignCourier(delivery);
 
         deliveryRepository.save(delivery);
+        deliveryNotificationService.sendStatusNotification(delivery);
         log.debug("Delivery prepared for commit: orderId={}", event.getOrderId());
         return deliveryMapper.toResponse(delivery);
     }
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "deliveryTracking", key = "#orderId")
     public DeliveryResponse track(String orderId) {
         CardDelivery delivery = deliveryRepository.findFirstByOrderIdAndDeletedFalse(orderId)
                 .orElseThrow(() -> new EntityNotFoundException(

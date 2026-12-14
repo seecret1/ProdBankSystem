@@ -12,3 +12,8 @@ logging:
   config: "classpath:logback.xml"
   level:
     com.github.seecret1.order_service: DEBUG
+
+notification:
+  client:
+    exchange: ${NOTIFICATION_EXCHANGE:bank.notifications.x}
+    routing-key: ${NOTIFICATION_ROUTING_KEY:notification.requested.v1}

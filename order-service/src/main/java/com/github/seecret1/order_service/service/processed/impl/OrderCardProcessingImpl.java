@@ -4,6 +4,7 @@ import com.github.seecret1.order_service.dto.card.OrderCardDto;
 import com.github.seecret1.order_service.service.OrderMessagesService;
 import com.github.seecret1.order_service.service.processed.OrderProcessing;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +17,7 @@ public class OrderCardProcessingImpl implements OrderProcessing<OrderCardDto> {
 
     //TODO: добавить метрики
     @Override
+    @CacheEvict(value = {"orderCardById", "orderCreditById"}, allEntries = true)
     public void processOrder(OrderCardDto event) {
         try {
             event.validate();
