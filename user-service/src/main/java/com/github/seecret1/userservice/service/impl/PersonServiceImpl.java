@@ -11,6 +11,7 @@ import com.github.seecret1.userservice.utils.PhoneUtils;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +28,7 @@ public class PersonServiceImpl implements PersonService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "personInfoByUser", key = "#userId")
     public PersonInfo getPersonInfo(String userId) {
         var user = userRepository.findById(userId)
                 .orElseThrow(EntityNotFoundException::new);

@@ -7,6 +7,7 @@ import com.github.seecret1.cardservice.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.cardservice.config.kafka.properties.RetryProperties;
 import com.github.seecret1.cardservice.dto.order.message.BaseMessage;
 import com.github.seecret1.cardservice.service.CardService;
+import com.github.seecret1.cardservice.service.NotificationService;
 import com.github.seecret1.cardservice.service.processing.OrderProcessingServiceImpl;
 import com.github.seecret1.kafka_common.KafkaCommonProperties;
 import com.github.seecret1.kafka_common.KafkaProducerSettings;
@@ -60,7 +61,8 @@ class OrderResponseContractTest {
         assertThat(message).isNotNull();
         assertThat(message.getAuthor()).isEqualTo("DEBIT");
         var cards = mock(CardService.class);
-        new OrderProcessingServiceImpl(cards, jackson.objectMapper()).orderProcessing(message);
+        var notifications = mock(NotificationService.class);
+        new OrderProcessingServiceImpl(notifications, cards, jackson.objectMapper()).orderProcessing(message);
         verify(cards).activateCard("card", "invoice");
     }
 

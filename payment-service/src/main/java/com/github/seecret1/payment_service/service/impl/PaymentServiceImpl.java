@@ -18,6 +18,9 @@ import com.github.seecret1.payment_service.service.PaymentService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -81,6 +84,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "paymentById", key = "{#userId, #paymentId}")
     public PaymentResponse getById(String userId, String paymentId) {
         return paymentRepository.findByIdAndUserId(paymentId, userId)
                 .map(paymentMapper::toPaymentResponse)
@@ -90,6 +94,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    @CachePut(value = "paymentById", key = "{#userId, #paymentId}")
     public PaymentResponse confirm(String userId, String paymentId, String confirmationToken) {
         Payment payment = paymentRepository.findByIdForUpdate(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -115,6 +120,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    @CacheEvict(value = "paymentById", allEntries = true)
     public PaymentResponse update(TransactionMessage message) {
         log.info("Update payment the user: {}", message.getUserId());
 
@@ -130,6 +136,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    @CacheEvict(value = "paymentById", allEntries = true)
     public void updateBatch(List<TransactionMessage> messages) {
         Map<String, PaymentStatus> statusesByPaymentId = new LinkedHashMap<>();
         for (TransactionMessage message : messages) {

@@ -54,7 +54,7 @@ public class CardServiceSecurityConfig {
                                 "/v3/api-docs/**", "/api-docs/**",
                                 "/swagger-resources/**", "/webjars/**"
                         ).permitAll()
-                        .requestMatchers("/actuator/**").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus").permitAll()
                         .requestMatchers(
                                 "/api/v1/internal/cards/authorizations/consume",
                                 "/api/v1/internal/cards/recipients/resolve"

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.userservice.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.userservice.entity.User;
 import com.github.seecret1.userservice.exception.PhoneNumberUnavailableException;
-import com.github.seecret1.userservice.repository.RecipientEventOutboxRepository;
+import com.github.seecret1.userservice.repository.PersonEventOutboxRepository;
 import com.github.seecret1.userservice.service.impl.RecipientUserEventServiceImpl;
 import com.github.seecret1.userservice.utils.EncryptionUtils;
 import org.junit.jupiter.api.Test;
@@ -16,7 +16,7 @@ class RecipientUserEventServiceImplTest {
 
     @Test
     void rejectsUnreadablePhoneBeforeWritingOutbox() {
-        var repository = mock(RecipientEventOutboxRepository.class);
+        var repository = mock(PersonEventOutboxRepository.class);
         var encryption = mock(EncryptionUtils.class);
         when(encryption.decrypt("broken-ciphertext"))
                 .thenThrow(new RuntimeException("decrypt failed"));

@@ -204,3 +204,23 @@ export interface Operation {
   date: string
   direction: 'in' | 'out'
 }
+
+export interface NotificationItem {
+  id: string
+  type: string
+  title: string
+  body: string
+  data: Record<string, string>
+  readAt: string | null
+  createdAt: string
+}
+
+export interface SpringPage<T> {
+  content: T[]
+  totalElements: number
+  totalPages: number
+  number: number
+  size: number
+  first: boolean
+  last: boolean
+}

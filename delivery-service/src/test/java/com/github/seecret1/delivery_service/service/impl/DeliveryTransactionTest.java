@@ -9,6 +9,7 @@ import com.github.seecret1.delivery_service.repository.CourierRepository;
 import com.github.seecret1.delivery_service.repository.DeliveryRepository;
 import com.github.seecret1.delivery_service.service.CourierService;
 import com.github.seecret1.delivery_service.service.DeliveryService;
+import com.github.seecret1.delivery_service.service.DeliveryNotificationService;
 import com.github.seecret1.delivery_service.service.processed.impl.AddressProcessedImpl;
 import com.github.seecret1.delivery_service.service.processed.impl.RecipientProcessedImpl;
 import com.github.seecret1.delivery_service.utils.DeliveryTestDataFactory;
@@ -100,6 +101,9 @@ class DeliveryTransactionTest {
         @Bean CourierRepository courierRepository() { return mock(CourierRepository.class); }
         @Bean DeliveryRepository deliveryRepository() { return mock(DeliveryRepository.class); }
         @Bean DeliveryMapper deliveryMapper() { return mock(DeliveryMapper.class); }
+        @Bean DeliveryNotificationService deliveryNotificationService() {
+            return mock(DeliveryNotificationService.class);
+        }
         @Bean
         AddressProcessedImpl addressProcessed() { return mock(AddressProcessedImpl.class); }
         @Bean
@@ -111,9 +115,15 @@ class DeliveryTransactionTest {
                     mock(UserServiceClient.class)
             );
         }
-        @Bean DeliveryService deliveryService(RecipientProcessedImpl recipient, DeliveryRepository repository,
-                                              DeliveryMapper mapper, AddressProcessedImpl addresses, CourierService courier) {
-            return new DeliveryServiceImpl(recipient, repository, mapper, addresses, courier);
+        @Bean DeliveryService deliveryService(
+                RecipientProcessedImpl recipient,
+                DeliveryRepository repository,
+                DeliveryMapper mapper,
+                AddressProcessedImpl addresses,
+                CourierService courier,
+                DeliveryNotificationService notifications
+        ) {
+            return new DeliveryServiceImpl(recipient, repository, mapper, addresses, courier, notifications);
         }
     }
 }

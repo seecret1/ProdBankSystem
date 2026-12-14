@@ -7,6 +7,7 @@ import com.github.seecret1.credit_service.kafka.producer.CreditMessageKafkaProdu
 import com.github.seecret1.credit_service.mapper.CreditMapper;
 import com.github.seecret1.credit_service.repository.CreditRepository;
 import com.github.seecret1.credit_service.service.CreditService;
+import com.github.seecret1.credit_service.service.CreditNotificationService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Objects;
 
 @Slf4j
@@ -28,6 +30,8 @@ public class CreditServiceImpl implements CreditService {
 
     private final CreditMapper mapper;
 
+    private final CreditNotificationService creditNotificationService;
+
     @Override
     public CreditResponse create(CreditCreateRequest request, String userId) {
         log.info("Create credit: {}", request);
@@ -36,6 +40,22 @@ public class CreditServiceImpl implements CreditService {
         log.debug("Successfully created credit: ID={}", entity.getId());
         creditMessageKafkaProducerService.sendWithWait(mapper.toOrderCreditDto(entity, userId, request.comment()));
         return mapper.toResponse(entity);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CreditResponse> findAllByUserId(String userId) {
+        return creditRepository.findAllByUserIdAndDeletedFalseOrderByCreatedAtDesc(userId).stream()
+                .map(mapper::toResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CreditResponse findById(String creditId, String userId) {
+        return creditRepository.findByIdAndUserIdAndDeletedFalse(creditId, userId)
+                .map(mapper::toResponse)
+                .orElseThrow(() -> new EntityNotFoundException("Credit not found: " + creditId));
     }
 
     @Override
@@ -60,6 +80,7 @@ public class CreditServiceImpl implements CreditService {
             credit.setInvoiceId(invoiceId);
         }
         creditRepository.save(credit);
+        creditNotificationService.sendStatusNotification(credit);
         return mapper.toResponse(credit);
     }
 }

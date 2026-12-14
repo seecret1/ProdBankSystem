@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeRussianRuble, CreditCard, Landmark, Plus, Send, Sparkles } from 'lucide-react'
+import { ArrowRight, BadgeRussianRuble, CreditCard, Plus, Send, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchYourCards } from '../api/cards'
@@ -27,7 +27,6 @@ export default function Dashboard() {
     { to: '/app/transfer', icon: Send, label: 'Перевести' },
     { to: '/app/cards', icon: CreditCard, label: 'Карты' },
     { to: '/app/credits', icon: BadgeRussianRuble, label: 'Кредит' },
-    { to: '/app/accounts', icon: Landmark, label: 'Счета' },
     { to: '/app/cards', icon: Plus, label: 'Новая карта' },
   ]
 

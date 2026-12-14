@@ -1,3 +1,5 @@
+import org.springframework.boot.gradle.tasks.run.BootRun
+
 val versions = mapOf(
 	"mapstructVersion" to "1.5.5.Final",
 	"commonVersion" to "1.0.0-SNAPSHOT",
@@ -43,6 +45,7 @@ dependencies {
 	implementation("com.github.seecret1:common:${versions["commonVersion"]}")
 	implementation("com.github.seecret1:jwt-common:${versions["commonVersion"]}")
 	implementation("com.github.seecret1:kafka-common:${versions["commonVersion"]}")
+	implementation("com.github.seecret1:notification-rabbit-client:${versions["commonVersion"]}")
 
 	implementation("io.micrometer:micrometer-registry-prometheus")
 
@@ -50,7 +53,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-aop")
 	implementation("org.springframework.boot:spring-boot-starter-web")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-	implementation("org.springframework.boot:spring-boot-starter-data-redis")
+	implementation("com.github.seecret1:cache-fallback-starter:1.0.0-SNAPSHOT")
 
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("com.axelixlabs:axelix-spring-boot-3-starter:1.3.1")
@@ -76,6 +79,7 @@ dependencies {
 
 	implementation("org.postgresql:postgresql")
 	implementation("org.flywaydb:flyway-database-postgresql")
+	runtimeOnly("com.h2database:h2")
 	implementation("org.hibernate.orm:hibernate-core:${versions["hibernateVersion"]}")
 	implementation("org.hibernate.orm:hibernate-envers:${versions["hibernateVersion"]}")
 
@@ -86,6 +90,14 @@ dependencies {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+}
+
+tasks.register<BootRun>("bootRunDev") {
+	group = "application"
+	description = "Runs delivery-service with the dev profile"
+	classpath = sourceSets["main"].runtimeClasspath
+	mainClass.set("com.github.seecret1.delivery_service.DeliveryServiceApplication")
+	systemProperty("spring.profiles.active", "dev")
 }
 
 

@@ -16,6 +16,7 @@ import com.github.seecret1.invoice_service.repository.InvoiceRepository;
 import com.github.seecret1.invoice_service.service.CreditInvoiceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -75,6 +76,7 @@ public class CreditInvoiceServiceImpl implements CreditInvoiceService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"invoiceView", "invoiceHistory"}, allEntries = true)
     public CreditInvoiceResponse create(CreditInvoiceCreateRequest request) {
         if (invoiceRepository.existsByInvoiceNumber(request.invoiceNumber())) {
             throw new InvoiceAlreadyExistsException("Invoice already exists by invoiceNumber: " + request.invoiceNumber());
@@ -89,6 +91,7 @@ public class CreditInvoiceServiceImpl implements CreditInvoiceService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"invoiceView", "invoiceHistory"}, allEntries = true)
     public void softDelete(String id, String deletedBy) {
         CreditInvoice invoice = creditRepository.findById(id)
                 .orElseThrow(() -> new InvoiceNotFoundException("Credit invoice not found by id: " + id));
@@ -101,6 +104,7 @@ public class CreditInvoiceServiceImpl implements CreditInvoiceService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"invoiceView", "invoiceHistory"}, allEntries = true)
     public void hardDelete(String id) {
         CreditInvoice invoice = creditRepository.findById(id)
                 .orElseThrow(() -> new InvoiceNotFoundException("Credit invoice not found by id: " + id));

@@ -11,6 +11,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/public/credits")
@@ -23,5 +25,18 @@ public class PublicCreditController {
     public CreditResponse create(@AuthenticationPrincipal UserPrincipal principal,
                                  @Valid @RequestBody CreditCreateRequest request) {
         return creditService.create(request, principal.getUserId());
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
+    public List<CreditResponse> findAll(@AuthenticationPrincipal UserPrincipal principal) {
+        return creditService.findAllByUserId(principal.getUserId());
+    }
+
+    @GetMapping("/{creditId}")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_MANAGER')")
+    public CreditResponse findById(@AuthenticationPrincipal UserPrincipal principal,
+                                   @PathVariable String creditId) {
+        return creditService.findById(creditId, principal.getUserId());
     }
 }

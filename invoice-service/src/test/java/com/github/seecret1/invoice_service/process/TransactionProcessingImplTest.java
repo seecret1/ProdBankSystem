@@ -30,7 +30,7 @@ class TransactionProcessingImplTest {
     @Test @DisplayName("should call transactionService and then producer")
     void shouldProcessTransaction() {
         TransactionMessage msg = TransactionMessage.builder().traceId("t1").userId("u1").sourceInvoiceId("src1").destinationInvoiceId("dst1").amount(new BigDecimal("100.00")).currency("RUB").paymentType(PaymentType.TRANSFER).status(PaymentStatus.PROCESSING).build();
-        TransactionMessage processed = TransactionMessage.builder().traceId("t1").status(PaymentStatus.PROCESSING).build();
+        TransactionMessage processed = TransactionMessage.builder().traceId("t1").status(PaymentStatus.COMPLETED).build();
         when(inboxService.tryRegister(msg)).thenReturn(true);
         when(transactionService.transactionProcessing(msg)).thenReturn(processed);
 

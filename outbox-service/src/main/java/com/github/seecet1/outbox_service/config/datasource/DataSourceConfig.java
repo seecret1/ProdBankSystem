@@ -12,32 +12,6 @@ import org.springframework.context.annotation.Configuration;
 public class DataSourceConfig {
 
     @Bean
-    @ConfigurationProperties("app.datasource.card")
-    public DataSourceProperties cardDataSourceProperties() {
-        return new DataSourceProperties();
-    }
-
-    @Bean
-    public DataSource cardDataSource(
-            @Qualifier("cardDataSourceProperties") DataSourceProperties properties
-    ) {
-        return properties.initializeDataSourceBuilder().build();
-    }
-
-    @Bean
-    @ConfigurationProperties("app.datasource.user")
-    public DataSourceProperties userDataSourceProperties() {
-        return new DataSourceProperties();
-    }
-
-    @Bean
-    public DataSource userDataSource(
-            @Qualifier("userDataSourceProperties") DataSourceProperties properties
-    ) {
-        return properties.initializeDataSourceBuilder().build();
-    }
-
-    @Bean
     @ConfigurationProperties("app.datasource.payment")
     public DataSourceProperties paymentDataSourceProperties() {
         return new DataSourceProperties();

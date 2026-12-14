@@ -15,6 +15,20 @@ logging:
     com.github.seecret1.cardservice: DEBUG
 
 app:
+  notification:
+    types:
+      order-completed:
+        type: CARD_ORDER_COMPLETED
+        title: Card issued
+        body: Your card was issued.
+      order-rejected:
+        type: CARD_ORDER_REJECTED
+        title: Card rejected
+        body: Card issue was rejected.
+      system-error:
+        type: CARD_SYSTEM_ERROR
+        title: Card error
+        body: Card request failed.
   scheduler:
     pageSize: 10
     expiry:

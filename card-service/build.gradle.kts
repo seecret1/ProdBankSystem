@@ -1,3 +1,5 @@
+import org.springframework.boot.gradle.tasks.run.BootRun
+
 val versions = mapOf(
 	"mapstructVersion" to "1.5.5.Final",
 	"commonVersion" to "1.0.0-SNAPSHOT",
@@ -38,6 +40,7 @@ dependencies {
 	implementation("com.github.seecret1:common:${versions["commonVersion"]}@jar")
 	implementation("com.github.seecret1:jwt-common:${versions["commonVersion"]}")
 	implementation("com.github.seecret1:kafka-common:${versions["commonVersion"]}")
+	implementation("com.github.seecret1:notification-rabbit-client:${versions["commonVersion"]}")
 
 	implementation("io.micrometer:micrometer-registry-prometheus")
 
@@ -48,7 +51,7 @@ dependencies {
 
 	implementation("org.springframework.kafka:spring-kafka")
 
-	implementation("org.springframework.boot:spring-boot-starter-data-redis")
+	implementation("com.github.seecret1:cache-fallback-starter:1.0.0-SNAPSHOT")
 
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("com.axelixlabs:axelix-spring-boot-3-starter:1.3.1")
@@ -71,6 +74,7 @@ dependencies {
 
 	implementation("org.postgresql:postgresql")
 	implementation("org.flywaydb:flyway-database-postgresql")
+	runtimeOnly("com.h2database:h2")
 	implementation("org.hibernate.orm:hibernate-envers")
 
 	implementation("com.fasterxml.jackson.core:jackson-databind")
@@ -89,6 +93,14 @@ dependencies {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+}
+
+tasks.register<BootRun>("bootRunDev") {
+	group = "application"
+	description = "Runs card-service with the dev profile"
+	classpath = sourceSets["main"].runtimeClasspath
+	mainClass.set("com.github.seecret1.cardservice.CardServiceApplication")
+	systemProperty("spring.profiles.active", "dev")
 }
 
 

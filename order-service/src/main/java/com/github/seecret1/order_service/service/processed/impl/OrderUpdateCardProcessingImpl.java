@@ -5,6 +5,7 @@ import com.github.seecret1.order_service.service.impl.OrderUpdateCardServiceImpl
 import com.github.seecret1.order_service.kafka.CardActionMessaging;
 import com.github.seecret1.order_service.service.processed.OrderProcessing;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +19,7 @@ public class OrderUpdateCardProcessingImpl implements OrderProcessing<OrderUpdat
     private final CardActionMessaging messaging;
 
     @Override
+    @CacheEvict(value = "orderCardById", allEntries = true)
     public void processOrder(OrderUpdateCardDto event) {
         try {
             event.validate();

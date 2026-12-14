@@ -7,7 +7,7 @@ import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
 import com.github.seecret1.cardservice.dto.response.CardResponse;
 import com.github.seecret1.cardservice.entity.enums.CardAction;
 import com.github.seecret1.cardservice.entity.enums.CardStatus;
-import com.github.seecret1.cardservice.kafka.CardActionMessaging;
+import com.github.seecret1.cardservice.service.processing.CardActionProcessing;
 import com.github.seecret1.cardservice.model.CardFilterModel;
 import com.github.seecret1.cardservice.service.CardService;
 import com.github.seecret1.common.dto.PageResponse;
@@ -36,7 +36,7 @@ public class PrivateCardController {
 
     private final CardService cardService;
 
-    private final CardActionMessaging cardActions;
+    private final CardActionProcessing cardActions;
 
     @GetMapping("/{id}")
     @CardAccess(resource = CardResource.CARD_ID, mode = AccessMode.READ)
