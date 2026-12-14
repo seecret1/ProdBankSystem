@@ -2,6 +2,9 @@ package com.github.seecret1.delivery_service.service.impl;
 
 import com.github.seecret1.delivery_service.client.UserServiceClient;
 import com.github.seecret1.delivery_service.dto.CourierDto;
+import com.github.seecret1.delivery_service.dto.user.UserResponse;
+import com.github.seecret1.common.entity.RoleType;
+import com.github.seecret1.common.entity.UserStatus;
 import com.github.seecret1.delivery_service.entity.Courier;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
 import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
@@ -59,7 +62,7 @@ class CourierServiceImplTest {
 
         when(courierRepository.existsByUserId(COURIER_USER_ID)).thenReturn(false);
         when(userServiceClient.findUserById(COURIER_USER_ID))
-                .thenReturn(new UserResponse(COURIER_USER_ID, "ACTIVE", false));
+                .thenReturn(userResponse(UserStatus.ACTIVE));
         when(courierMapper.toEntity(dto)).thenReturn(entity);
         when(courierRepository.save(entity)).thenReturn(entity);
         when(courierMapper.toDto(entity)).thenReturn(dto);
@@ -92,7 +95,7 @@ class CourierServiceImplTest {
 
         when(courierRepository.existsByUserId(COURIER_USER_ID)).thenReturn(false);
         when(userServiceClient.findUserById(COURIER_USER_ID))
-                .thenReturn(new UserResponse(COURIER_USER_ID, "PENDING_PROFILE", false));
+                .thenReturn(userResponse(UserStatus.PENDING_PROFILE));
 
         assertThatThrownBy(() -> courierService.create(dto))
                 .isInstanceOf(InvalidCourierCandidateException.class)
@@ -213,5 +216,13 @@ class CourierServiceImplTest {
         assertThat(courier.getDeleted()).isTrue();
         assertThat(courier.getDeletedAt()).isNotNull();
         assertThat(courier.getDeletedBy()).isEqualTo("test-author");
+    }
+
+    private UserResponse userResponse(UserStatus status) {
+        return new UserResponse(
+                COURIER_USER_ID, "courier", status, "courier@example.com",
+                "Test", "Courier", "Middle", null, RoleType.ROLE_USER,
+                null, null, false, null, null
+        );
     }
 }

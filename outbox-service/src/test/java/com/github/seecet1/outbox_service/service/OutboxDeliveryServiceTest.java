@@ -4,19 +4,15 @@ import com.github.seecet1.outbox_service.dto.KafkaSendResult;
 import com.github.seecet1.outbox_service.dto.OutboxRetry;
 import com.github.seecet1.outbox_service.entity.InvoiceOutbox;
 import com.github.seecet1.outbox_service.entity.PaymentOutbox;
-import com.github.seecet1.outbox_service.entity.RecipientOutbox;
 import com.github.seecet1.outbox_service.entity.TransactionOutbox;
 import com.github.seecet1.outbox_service.producer.InvoiceOutboxKafkaProducerService;
 import com.github.seecet1.outbox_service.producer.PaymentMessageKafkaProducerService;
-import com.github.seecet1.outbox_service.producer.RecipientOutboxKafkaProducerService;
 import com.github.seecet1.outbox_service.producer.TransactionOutboxKafkaProducerService;
 import com.github.seecet1.outbox_service.repository.InvoiceOutboxRepository;
 import com.github.seecet1.outbox_service.repository.PaymentOutboxRepository;
-import com.github.seecet1.outbox_service.repository.UserRecipientOutboxRepository;
 import com.github.seecet1.outbox_service.repository.TransactionOutboxRepository;
 import com.github.seecet1.outbox_service.service.impl.InvoiceOutboxServiceImpl;
 import com.github.seecet1.outbox_service.service.impl.PaymentOutboxServiceImpl;
-import com.github.seecet1.outbox_service.service.impl.UserRecipientOutboxServiceImpl;
 import com.github.seecet1.outbox_service.service.impl.TransactionOutboxServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,8 +38,6 @@ class OutboxDeliveryServiceTest {
     @Mock private TransactionOutboxKafkaProducerService transactionProducer;
     @Mock private InvoiceOutboxRepository invoiceRepository;
     @Mock private InvoiceOutboxKafkaProducerService invoiceProducer;
-    @Mock private UserRecipientOutboxRepository userRecipientRepository;
-    @Mock private RecipientOutboxKafkaProducerService recipientProducer;
 
     @Test
     void paymentBatchMarksSuccessAndReleasesFailure() {
@@ -142,27 +136,4 @@ class OutboxDeliveryServiceTest {
         ));
     }
 
-    @Test
-    void recipientBatchMarksSuccessAndReleasesFailure() {
-        RecipientOutbox success = RecipientOutbox.builder().id("recipient-outbox-1").build();
-        RecipientOutbox failure = RecipientOutbox.builder().id("recipient-outbox-2").build();
-        when(userRecipientRepository.claimBatch(eq(100), any(Instant.class), any(Instant.class)))
-                .thenReturn(List.of(success, failure));
-        when(recipientProducer.sendBatch(List.of(success, failure))).thenReturn(List.of(
-                new KafkaSendResult(success.getId(), true, null),
-                new KafkaSendResult(failure.getId(), false, new RuntimeException("timeout"))
-        ));
-        var service = new UserRecipientOutboxServiceImpl(
-                userRecipientRepository, recipientProducer, 100, Duration.ofMinutes(5)
-        );
-
-        service.getAndSendInKafka();
-
-        verify(userRecipientRepository).markProcessedBatch(
-                eq(List.of(success)), any(Instant.class)
-        );
-        verify(userRecipientRepository).releaseForRetryBatch(List.of(
-                new OutboxRetry(failure.getId(), "timeout")
-        ));
-    }
 }

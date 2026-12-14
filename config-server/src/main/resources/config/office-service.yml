@@ -54,6 +54,25 @@ springdoc:
   paths-to-match: /api/v1/**
 
 app:
+  cache:
+    cache-names:
+      - officeAll
+      - officeById
+      - officeByCity
+      - officeMain
+      - officeByCityPage
+    caches:
+      officeAll:
+        expiry: 15m
+      officeById:
+        expiry: 15m
+      officeByCity:
+        expiry: 10m
+      officeMain:
+        expiry: 30m
+      officeByCityPage:
+        expiry: 10m
+
   feign:
     retry:
       initial-delay: ${FEIGN_RETRY_INITIAL_DELAY:200ms}

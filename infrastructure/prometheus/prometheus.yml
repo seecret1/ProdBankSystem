@@ -3,138 +3,89 @@ global:
   scrape_timeout: 10s
   evaluation_interval: 15s
 
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: [ "alertmanager:9093" ]
 
 scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: [ "prometheus:9090" ]
 
-  - job_name: user-service
+  # Services may run from the IDE or as containers with published ports.
+  - job_name: bank-services
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: [ 'user-service:8091' ]
+      - targets:
+          - host.docker.internal:8080
+          - host.docker.internal:8085
+          - host.docker.internal:8091
+          - host.docker.internal:8092
+          - host.docker.internal:8093
+          - host.docker.internal:8094
+          - host.docker.internal:8095
+          - host.docker.internal:8096
+          - host.docker.internal:8098
+          - host.docker.internal:8099
+          - host.docker.internal:8100
+        labels:
+          environment: local
 
-  - job_name: card-service
+  - job_name: platform-services
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: [ 'card-service:8092' ]
-
-  - job_name: order-service
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: [ 'order-service:8093' ]
-
-  - job_name: payment-service
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: [ 'payment-service:8094' ]
-
-  - job_name: transaction-service
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: [ 'transaction-service:8095' ]
-
-  - job_name: invoice-service
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: [ 'invoice-service:8096' ]
-
-  - job_name: notification-service
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: [ 'notification-service:8097' ]
-
-  - job_name: office-service
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: [ 'office-service:8098' ]
-
-  - job_name: office-service
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: [ 'office-service:8099' ]
-
-  - job_name: credit-service
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: [ 'credit-service:8100' ]
+      - targets:
+          - host.docker.internal:8761
+          - host.docker.internal:8888
+        labels:
+          environment: local
 
   - job_name: grafana
-    metrics_path: /metrics
     static_configs:
-      - targets: [ 'grafana:3000' ]
+      - targets: [ "grafana:3000" ]
 
   - job_name: alloy
-    metrics_path: /metrics
     static_configs:
-      - targets: [ 'alloy:9080' ]
+      - targets: [ "alloy:12345" ]
 
   - job_name: loki
-    metrics_path: /metrics
     static_configs:
-      - targets: [ 'loki:3100' ]
+      - targets: [ "loki:3100" ]
 
   - job_name: tempo
-    metrics_path: /metrics
     static_configs:
-      - targets: [ 'tempo:3200' ]
+      - targets: [ "tempo:3200" ]
 
-  - job_name: user-postgres
+  - job_name: alertmanager
     static_configs:
-      - targets: [ 'user-postgres-exporter:9187' ]
+      - targets: [ "alertmanager:9093" ]
 
-  - job_name: card-postgres
+  - job_name: postgres
     static_configs:
-      - targets: [ 'card-postgres-exporter:9187' ]
-
-  - job_name: credit-postgres
-    static_configs:
-      - targets: [ 'credit-postgres-exporter:9187' ]
-
-  - job_name: order-postgres
-    static_configs:
-      - targets: [ 'order-postgres-exporter:9187' ]
-
-  - job_name: payment-postgres
-    static_configs:
-      - targets: [ 'payment-postgres-exporter:9187' ]
-
-  - job_name: transaction-postgres
-    static_configs:
-      - targets: [ 'transaction-postgres-exporter:9187' ]
-
-  - job_name: invoice-postgres
-    static_configs:
-      - targets: [ 'invoice-postgres-exporter:9187' ]
-
-  - job_name: notification-postgres
-    static_configs:
-      - targets: [ 'notification-postgres-exporter:9187' ]
-
-  - job_name: office-postgres
-    static_configs:
-      - targets: [ 'office-postgres-exporter:9187' ]
+      - targets:
+          - user-postgres-exporter:9187
+          - card-postgres-exporter:9187
+          - credit-postgres-exporter:9187
+          - order-postgres-exporter:9187
+          - payment-postgres-exporter:9187
+          - transaction-postgres-exporter:9187
+          - invoice-postgres-exporter:9187
+          - notification-postgres-exporter:9187
+          - office-postgres-exporter:9187
+          - delivery-postgres-exporter:9187
 
   - job_name: redis
     static_configs:
-      - targets: [ 'redis:6379' ]
+      - targets: [ "redis-exporter:9121" ]
 
-  - job_name: zookeeper
+  - job_name: kafka
     static_configs:
-      - targets: [ 'zookeeper:2181' ]
-
-  - job_name: kafka1
-    static_configs:
-      - targets: [ 'kafka1:9092' ]
-
-  - job_name: kafka2
-    static_configs:
-      - targets: [ 'kafka2:9093' ]
-
-  - job_name: kafka3
-    static_configs:
-      - targets: [ 'kafka3:9094' ]
+      - targets: [ "kafka-exporter:9308" ]
 
   - job_name: rabbitmq
     static_configs:
-      - targets: [ 'rabbitmq:5672', 'rabbitmq:15672' ]
+      - targets: [ "rabbitmq:15692" ]

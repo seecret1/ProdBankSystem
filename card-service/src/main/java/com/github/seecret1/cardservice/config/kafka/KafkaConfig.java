@@ -6,6 +6,7 @@ import com.github.seecret1.cardservice.config.kafka.properties.RetryProperties;
 import com.github.seecret1.cardservice.dto.order.message.OrderCardDto;
 import com.github.seecret1.cardservice.dto.order.message.BaseMessage;
 import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
+import com.github.seecret1.cardservice.dto.recipient.RecipientCardEvent;
 import com.github.seecret1.kafka_common.KafkaProducerSettings;
 import com.github.seecret1.kafka_common.KafkaTopicFactory;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.TopicPartition;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -55,33 +57,18 @@ public class KafkaConfig {
     private final KafkaProducerSettings kafkaProducerSettings;
 
     @Bean
-    public KafkaTemplate<String, OrderUpdateCardDto> cardActionKafkaTemplate() {
-        return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(getBaseProducerConfig(),
-                new StringSerializer(), new JsonSerializer<>(objectMapper)));
-    }
-
-    @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, OrderUpdateCardDto>
-            cardActionKafkaListenerContainerFactory() {
-        var factory = new ConcurrentKafkaListenerContainerFactory<String, OrderUpdateCardDto>();
-        var config = getBaseConsumerConfig(kafkaProperties.getGroupId());
-        config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
-        factory.setConsumerFactory(getDefaultKafkaConsumerFactory(config,
-                OrderUpdateCardDto.class));
-        factory.setCommonErrorHandler(new DefaultErrorHandler(new FixedBackOff(5000L, FixedBackOff.UNLIMITED_ATTEMPTS)));
-        return factory;
-    }
-
-    @Bean
     public NewTopics cardActionTopics(
             @Value("${app.kafka.orders-update-card:orders-update-card}") String requests,
             @Value("${app.kafka.card-action-results:card-action-results}") String results,
-            @Value("${app.kafka.card-action-completed:card-action-completed}") String completed
+            @Value("${app.kafka.card-action-completed:card-action-completed}") String completed,
+            @Value("${app.kafka.retry-action-results:card-retry-action-results}") String retryResult
     ) {
         return new NewTopics(
                 kafkaTopicFactory.regular(requests, kafkaProperties.getPartitions(), kafkaProperties.getReplicas()),
                 kafkaTopicFactory.regular(results, kafkaProperties.getPartitions(), kafkaProperties.getReplicas()),
-                kafkaTopicFactory.regular(completed, kafkaProperties.getPartitions(), kafkaProperties.getReplicas()));
+                kafkaTopicFactory.regular(completed, kafkaProperties.getPartitions(), kafkaProperties.getReplicas()),
+                kafkaTopicFactory.regular(retryResult, kafkaProperties.getPartitions(), kafkaProperties.getReplicas())
+        );
     }
 
     @Bean
@@ -121,6 +108,24 @@ public class KafkaConfig {
     }
 
     @Bean
+    public ProducerFactory<String, OrderUpdateCardDto> cardActionProducerFactory() {
+        return new DefaultKafkaProducerFactory<>(
+                getBaseProducerConfig(),
+                new StringSerializer(),
+                new JsonSerializer<>(objectMapper)
+        );
+    }
+
+    @Bean
+    public ProducerFactory<String, RecipientCardEvent> cardRecipientProducerFactory() {
+        return new DefaultKafkaProducerFactory<>(
+                getBaseProducerConfig(),
+                new StringSerializer(),
+                new JsonSerializer<>(objectMapper)
+        );
+    }
+
+    @Bean
     public RetryTemplate kafkaRetryTemplate() {
         RetryTemplate retryTemplate = new RetryTemplate();
 
@@ -139,6 +144,13 @@ public class KafkaConfig {
     }
 
     @Bean
+    public KafkaTemplate<String, OrderUpdateCardDto> cardActionKafkaTemplate(
+            ProducerFactory<String, OrderUpdateCardDto> producerFactory
+    ) {
+        return new KafkaTemplate<>(producerFactory);
+    }
+
+    @Bean
     public KafkaTemplate<String, Object> orderCardKafkaTemplate(
             ProducerFactory<String, Object> producerFactory
     ) {
@@ -153,6 +165,13 @@ public class KafkaConfig {
     }
 
     @Bean
+    public KafkaTemplate<String, RecipientCardEvent> cardOutboxKafkaTemplate(
+            ProducerFactory<String, RecipientCardEvent> producerFactory
+    ) {
+        return new KafkaTemplate<>(producerFactory);
+    }
+
+    @Bean
     public ConsumerFactory<String, BaseMessage> consumerFactory() {
         Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getGroupId());
         config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, BaseMessage.class.getName());
@@ -162,12 +181,30 @@ public class KafkaConfig {
     }
 
     @Bean
+    public ConsumerFactory<String, OrderUpdateCardDto> cardActionConsumerFactory() {
+        Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getGroupId());
+        config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, OrderUpdateCardDto.class.getName());
+        config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
+
+        return getDefaultKafkaConsumerFactory(config, OrderUpdateCardDto.class);
+    }
+
+    @Bean
     public ConsumerFactory<String, BaseMessage> retryConsumerFactory() {
         Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getRetryGroupId());
         config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, BaseMessage.class.getName());
         config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
 
         return getDefaultKafkaConsumerFactory(config, BaseMessage.class);
+    }
+
+    @Bean
+    public ConsumerFactory<String, OrderUpdateCardDto> cardActionRetryConsumerFactory() {
+        Map<String, Object> config = getBaseConsumerConfig(kafkaProperties.getRetryGroupId());
+        config.put(JsonDeserializer.VALUE_DEFAULT_TYPE, OrderUpdateCardDto.class.getName());
+        config.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
+
+        return getDefaultKafkaConsumerFactory(config, OrderUpdateCardDto.class);
     }
 
     @Bean
@@ -201,6 +238,56 @@ public class KafkaConfig {
         );
         errorHandler.setRetryListeners();
 
+        factory.setCommonErrorHandler(errorHandler);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, OrderUpdateCardDto> cardActionKafkaListenerContainerFactory(
+            @Qualifier("cardActionConsumerFactory") ConsumerFactory<String, OrderUpdateCardDto> consumerFactory,
+            @Qualifier("cardActionKafkaTemplate") KafkaTemplate<String, OrderUpdateCardDto> cardActionKafkaTemplate
+    ) {
+        ConcurrentKafkaListenerContainerFactory<String, OrderUpdateCardDto> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory);
+
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+                cardActionKafkaTemplate,
+                (record, exception) -> new TopicPartition(
+                        kafkaProperties.getRetryActionResultsTopic(),
+                        record.partition()
+                )
+        );
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
+                recoverer, new FixedBackOff(retryProperties.getMaxInterval(), retryProperties.getMaxAttempts())
+        );
+
+        errorHandler.setRetryListeners();
+        factory.setCommonErrorHandler(errorHandler);
+        return factory;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, OrderUpdateCardDto> cardRetryActionKafkaListenerContainerFactory(
+            @Qualifier("cardActionRetryConsumerFactory") ConsumerFactory<String, OrderUpdateCardDto> consumerFactory,
+            @Qualifier("cardActionKafkaTemplate") KafkaTemplate<String, OrderUpdateCardDto> cardActionKafkaTemplate
+    ) {
+        ConcurrentKafkaListenerContainerFactory<String, OrderUpdateCardDto> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory);
+
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+                cardActionKafkaTemplate,
+                (record, exception) -> new TopicPartition(
+                        kafkaProperties.getDltTopic(),
+                        record.partition()
+                )
+        );
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
+                recoverer, new FixedBackOff(retryProperties.getMaxInterval(), retryProperties.getMaxAttempts())
+        );
+
+        errorHandler.setRetryListeners();
         factory.setCommonErrorHandler(errorHandler);
         return factory;
     }
@@ -242,7 +329,6 @@ public class KafkaConfig {
 
         return factory;
     }
-
 
     private Map<String, Object> getBaseProducerConfig() {
         Map<String, Object> config = new HashMap<>();

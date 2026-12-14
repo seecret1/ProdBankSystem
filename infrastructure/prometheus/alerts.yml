@@ -1,0 +1,47 @@
+groups:
+  - name: bank-platform
+    rules:
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus target is unavailable"
+          description: "{{ $labels.job }} target {{ $labels.instance }} has been down for more than two minutes."
+
+      - alert: ServiceHighErrorRate
+        expr: |
+          (
+            sum by (application) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            /
+            clamp_min(sum by (application) (rate(http_server_requests_seconds_count[5m])), 1)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High HTTP error rate"
+          description: "{{ $labels.application }} has returned more than 5% HTTP 5xx responses for five minutes."
+
+      - alert: ServiceHighLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le, application) (rate(http_server_requests_seconds_bucket[5m]))
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP latency"
+          description: "{{ $labels.application }} p95 HTTP latency is above one second."
+
+      - alert: PostgresExporterDown
+        expr: pg_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL exporter cannot reach its database"
+          description: "Exporter {{ $labels.instance }} cannot connect to PostgreSQL."

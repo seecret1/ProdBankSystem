@@ -3,6 +3,7 @@ package com.github.seecret1.payment_service.service.processing;
 import com.github.seecret1.payment_service.dto.message.TransactionMessage;
 import com.github.seecret1.payment_service.entity.enums.PaymentStatus;
 import com.github.seecret1.payment_service.entity.enums.PaymentType;
+import com.github.seecret1.payment_service.service.PaymentNotificationService;
 import com.github.seecret1.payment_service.service.PaymentService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,9 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("PaymentProcessingServiceImpl Unit Tests")
@@ -23,6 +26,9 @@ class PaymentProcessingServiceImplTest {
 
     @Mock
     private PaymentService paymentService;
+
+    @Mock
+    private PaymentNotificationService paymentNotificationService;
 
     @InjectMocks
     private PaymentProcessingServiceImpl processingService;
@@ -43,7 +49,9 @@ class PaymentProcessingServiceImplTest {
 
         processingService.processMessages(List.of(message));
 
-        verify(paymentService).updateBatch(List.of(message));
+        var ordered = inOrder(paymentService, paymentNotificationService);
+        ordered.verify(paymentService).updateBatch(List.of(message));
+        ordered.verify(paymentNotificationService).sendStatusNotification(message);
     }
 
     @Test
@@ -52,5 +60,6 @@ class PaymentProcessingServiceImplTest {
         processingService.processMessages(List.of());
 
         verify(paymentService).updateBatch(List.of());
+        verifyNoInteractions(paymentNotificationService);
     }
 }

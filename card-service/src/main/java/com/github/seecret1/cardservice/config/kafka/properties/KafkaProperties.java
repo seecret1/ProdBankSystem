@@ -26,6 +26,9 @@ public class KafkaProperties {
     private String retryTopic;
 
     @NotBlank
+    private String retryActionResultsTopic;
+
+    @NotBlank
     private String orderRequestsTopic;
 
     @NotBlank

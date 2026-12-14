@@ -15,6 +15,8 @@ import com.github.seecret1.delivery_service.service.CourierService;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +36,8 @@ public class CourierServiceImpl implements CourierService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"courierAll", "courierById", "deliveryAdminList", "deliveryById", "deliveryByUser"},
+            allEntries = true)
     public CourierDto create(CourierDto dto) {
         existsByUserId(dto.userId());
         verifyCourierCandidate(dto.userId());
@@ -45,6 +49,7 @@ public class CourierServiceImpl implements CourierService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "courierAll", key = "'all'")
     public List<CourierDto> findAll() {
         return courierRepository.findAllByDeletedFalseOrderByCreatedAtAsc().stream()
                 .map(courierMapper::toDto)
@@ -53,12 +58,15 @@ public class CourierServiceImpl implements CourierService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "courierById", key = "#courierId")
     public CourierDto findById(String courierId) {
         return courierMapper.toDto(findActive(courierId));
     }
 
     @Override
     @Transactional
+    @CacheEvict(value = {"courierAll", "courierById", "deliveryAdminList", "deliveryById", "deliveryByUser"},
+            allEntries = true)
     public CourierDto update(String courierId, CourierDto dto) {
         Courier courier = findActive(courierId);
         if (!courier.getUserId().equals(dto.userId())) {
@@ -90,6 +98,7 @@ public class CourierServiceImpl implements CourierService {
 
     @Override
     @Transactional(noRollbackFor = NotActiveCouriers.class)
+    @CacheEvict(value = {"courierAll", "courierById"}, allEntries = true)
     public Courier assignFirstAvailable() {
         var courier = courierRepository.findFirstByBusyFalseAndDeletedFalseOrderByLastAssignedAtAsc()
                 .orElseThrow(NotActiveCouriers::new);
@@ -101,6 +110,7 @@ public class CourierServiceImpl implements CourierService {
 
     @Override
     @Transactional //TODO: написать реализацию принятия заказа
+    @CacheEvict(value = {"courierAll", "courierById"}, allEntries = true)
     public CourierDto setBusy(String courierId, boolean busy) {
         Courier courier = findActive(courierId);
         courier.setBusy(busy);
@@ -112,6 +122,7 @@ public class CourierServiceImpl implements CourierService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"courierAll", "courierById"}, allEntries = true)
     public void setBusy(Courier courier) {
         courier.setBusy(false);
         courier.setLastAssignedAt(Instant.now());
@@ -121,6 +132,7 @@ public class CourierServiceImpl implements CourierService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"courierAll", "courierById"}, allEntries = true)
     public void release(Courier courier) {
         courier.setBusy(false);
         log.info("Courier {} released", courier.getId());
@@ -129,6 +141,8 @@ public class CourierServiceImpl implements CourierService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"courierAll", "courierById", "deliveryAdminList", "deliveryById", "deliveryByUser"},
+            allEntries = true)
     public void delete(String courierId, String username) {
         Courier courier = findActive(courierId);
         courier.softDelete(username);

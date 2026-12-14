@@ -56,7 +56,6 @@ otelcol.receiver.otlp "default" {
   }
   output {
     traces = [otelcol.exporter.otlp.tempo.input]
-    metrics = [otelcol.exporter.prometheus.default.input]
   }
 }
 
@@ -67,8 +66,4 @@ otelcol.exporter.otlp "tempo" {
       insecure = true
     }
   }
-}
-
-otelcol.exporter.prometheus "default" {
-  forward_to = []
 }

@@ -7,6 +7,7 @@ import com.github.seecret1.credit_service.kafka.producer.CreditMessageKafkaProdu
 import com.github.seecret1.credit_service.mapper.CreditMapper;
 import com.github.seecret1.credit_service.repository.CreditRepository;
 import com.github.seecret1.credit_service.service.CreditService;
+import com.github.seecret1.credit_service.service.CreditNotificationService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +29,8 @@ public class CreditServiceImpl implements CreditService {
     private final CreditRepository creditRepository;
 
     private final CreditMapper mapper;
+
+    private final CreditNotificationService creditNotificationService;
 
     @Override
     public CreditResponse create(CreditCreateRequest request, String userId) {
@@ -77,6 +80,7 @@ public class CreditServiceImpl implements CreditService {
             credit.setInvoiceId(invoiceId);
         }
         creditRepository.save(credit);
+        creditNotificationService.sendStatusNotification(credit);
         return mapper.toResponse(credit);
     }
 }

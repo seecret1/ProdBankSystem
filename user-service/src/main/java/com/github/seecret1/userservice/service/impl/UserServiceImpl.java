@@ -16,6 +16,7 @@ import com.github.seecret1.userservice.repository.specification.UserSpecificatio
 import com.github.seecret1.userservice.service.InternalUserService;
 import com.github.seecret1.userservice.service.UserService;
 import com.github.seecret1.userservice.service.RecipientUserEventService;
+import com.github.seecret1.userservice.service.UserNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.MessageFormat;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -45,8 +47,10 @@ public class UserServiceImpl implements UserService, InternalUserService {
 
     private final RecipientUserEventService recipientUserEventService;
 
+    private final UserNotificationService userNotificationService;
+
     @Override
-    @Cacheable(value = "${app.cache.cache-names.userAll}", key = "#pageModel.toString()")
+    @Cacheable(value = "userAll", key = "#pageModel.toString()")
     @Transactional(readOnly = true)
     public PageResponse<UserResponse> findAllUsers(PageModel pageModel) {
         log.info("Find all users");
@@ -64,7 +68,7 @@ public class UserServiceImpl implements UserService, InternalUserService {
     }
 
     @Override
-    @Cacheable(value = "${app.cache.cache-names.userActiveAll}", key = "#pageModel.toString()")
+    @Cacheable(value = "userActiveAll", key = "#pageModel.toString()")
     @Transactional(readOnly = true)
     public PageResponse<UserResponse> findAllActiveUsers(PageModel pageModel) {
         log.info("Find all active users");
@@ -82,7 +86,7 @@ public class UserServiceImpl implements UserService, InternalUserService {
     }
 
     @Override
-    @Cacheable(value = "${app.cache.cache-names.userFilter}", key = "#filter.toString()")
+    @Cacheable(value = "userFilter", key = "#filter.toString()")
     @Transactional(readOnly = true)
     public PageResponse<UserResponse> findByFilter(UserFilterModel filter) {
         log.info("Find users by filter: {}", filter);
@@ -100,7 +104,7 @@ public class UserServiceImpl implements UserService, InternalUserService {
     }
 
     @Override
-    @Cacheable(value = "${app.cache.cache-names.userById}", key = "#id")
+    @Cacheable(value = "userById", key = "#id")
     @Transactional(readOnly = true)
     public UserResponse findById(String id) {
         log.info("Find user by id: {}", id);
@@ -109,7 +113,7 @@ public class UserServiceImpl implements UserService, InternalUserService {
     }
 
     @Override
-    @Cacheable(value = "${app.cache.cache-names.userByEmail}", key = "#email")
+    @Cacheable(value = "userByEmail", key = "#email")
     @Transactional(readOnly = true)
     public UserResponse findByEmail(String email) {
         log.info("Find user by email: {}", email);
@@ -118,7 +122,7 @@ public class UserServiceImpl implements UserService, InternalUserService {
     }
 
     @Override
-    @Cacheable(value = "${app.cache.cache-names.userByUsername}", key = "#username")
+    @Cacheable(value = "userByUsername", key = "#username")
     @Transactional(readOnly = true)
     public UserResponse findByUsername(String username) {
         log.info("Find user by username: {}", username);
@@ -128,6 +132,7 @@ public class UserServiceImpl implements UserService, InternalUserService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "userActiveById", key = "#id")
     public UserResponse findActiveById(String id) {
         var response = findById(id);
         if (response.status() != UserStatus.ACTIVE) {
@@ -142,12 +147,16 @@ public class UserServiceImpl implements UserService, InternalUserService {
     @Override
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.userAll}",
-                    "${app.cache.cache-names.userActiveAll}",
-                    "${app.cache.cache-names.userFilter}",
-                    "${app.cache.cache-names.userById}",
-                    "${app.cache.cache-names.userByEmail}",
-                    "${app.cache.cache-names.userByUsername}"
+                    "userAll",
+                    "userActiveAll",
+                    "userFilter",
+                    "userById",
+                    "userByEmail",
+                    "userByUsername",
+                    "userActiveById",
+                    "individualProfileByUser",
+                    "individualProfileUnmaskedByUser",
+                    "personInfoByUser"
             },
             allEntries = true
     )
@@ -177,20 +186,26 @@ public class UserServiceImpl implements UserService, InternalUserService {
     @Override
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.userAll}",
-                    "${app.cache.cache-names.userActiveAll}",
-                    "${app.cache.cache-names.userFilter}",
-                    "${app.cache.cache-names.userByEmail}",
-                    "${app.cache.cache-names.userByUsername}"
+                    "userAll",
+                    "userActiveAll",
+                    "userFilter",
+                    "userByEmail",
+                    "userByUsername",
+                    "userActiveById",
+                    "individualProfileByUser",
+                    "individualProfileUnmaskedByUser",
+                    "personInfoByUser"
             },
             allEntries = true
     )
-    @CachePut(value = "${app.cache.cache-names.userById}", key = "#id")
+    @CachePut(value = "userById", key = "#id")
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public UserResponse updateFull(String id, CreateUserRequest request) {
         log.info("Full update user by id: {}", id);
 
         User existingUser = findUserEntityById(id);
+        String previousEmail = existingUser.getEmail();
+        UserStatus previousStatus = existingUser.getStatus();
 
         existingUser.setUsername(request.username());
         existingUser.setStatus(request.status());
@@ -205,6 +220,12 @@ public class UserServiceImpl implements UserService, InternalUserService {
         User savedUser = userRepository.save(existingUser);
         individualRepository.findByUserIdAndDeletedFalse(id)
                 .ifPresent(individual -> recipientUserEventService.enqueue(savedUser, individual.getPhoneNumber()));
+        if (!Objects.equals(previousEmail, savedUser.getEmail())) {
+            userNotificationService.sendEmailChanged(savedUser);
+        }
+        if (previousStatus != UserStatus.BLOCKED && savedUser.getStatus() == UserStatus.BLOCKED) {
+            userNotificationService.sendAccountBlocked(savedUser);
+        }
 
         log.debug("Success full update user: {}", savedUser);
         return userMapper.toResponse(savedUser);
@@ -213,20 +234,25 @@ public class UserServiceImpl implements UserService, InternalUserService {
     @Override
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.userAll}",
-                    "${app.cache.cache-names.userActiveAll}",
-                    "${app.cache.cache-names.userFilter}",
-                    "${app.cache.cache-names.userByEmail}",
-                    "${app.cache.cache-names.userByUsername}"
+                    "userAll",
+                    "userActiveAll",
+                    "userFilter",
+                    "userByEmail",
+                    "userByUsername",
+                    "userActiveById",
+                    "individualProfileByUser",
+                    "individualProfileUnmaskedByUser",
+                    "personInfoByUser"
             },
             allEntries = true
     )
-    @CachePut(value = "${app.cache.cache-names.userById}", key = "#userId")
+    @CachePut(value = "userById", key = "#userId")
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public UserResponse updateYour(String userId, UpdateUserRequest request) {
         log.info("Update user by id: {}", userId);
 
         var userUpdate = findUserEntityById(userId);
+        String previousEmail = userUpdate.getEmail();
         try {
             if (request.username() != null) {
                 userUpdate.setUsername(request.username());
@@ -236,6 +262,9 @@ public class UserServiceImpl implements UserService, InternalUserService {
             }
 
             userRepository.save(userUpdate);
+            if (!Objects.equals(previousEmail, userUpdate.getEmail())) {
+                userNotificationService.sendEmailChanged(userUpdate);
+            }
             log.debug("Success update user: {}", userUpdate);
             return userMapper.toResponse(userUpdate);
 
@@ -247,12 +276,16 @@ public class UserServiceImpl implements UserService, InternalUserService {
     @Override
     @CacheEvict(
             value = {
-                    "${app.cache.cache-names.userAll}",
-                    "${app.cache.cache-names.userActiveAll}",
-                    "${app.cache.cache-names.userFilter}",
-                    "${app.cache.cache-names.userById}",
-                    "${app.cache.cache-names.userByEmail}",
-                    "${app.cache.cache-names.userByUsername}"
+                    "userAll",
+                    "userActiveAll",
+                    "userFilter",
+                    "userById",
+                    "userByEmail",
+                    "userByUsername",
+                    "userActiveById",
+                    "individualProfileByUser",
+                    "individualProfileUnmaskedByUser",
+                    "personInfoByUser"
             },
             allEntries = true
     )

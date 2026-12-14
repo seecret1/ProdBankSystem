@@ -17,6 +17,7 @@ import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
@@ -73,9 +74,9 @@ public class KafkaConfig {
 
     @Bean
     public org.springframework.kafka.core.KafkaAdmin.NewTopics invoiceActionTopics(
-            @org.springframework.beans.factory.annotation.Value("${app.kafka.invoice-actions-topic:invoice-actions}") String requests,
-            @org.springframework.beans.factory.annotation.Value("${app.kafka.invoice-action-results:invoice-action-results}") String results,
-            @org.springframework.beans.factory.annotation.Value("${app.kafka.card-action-check-results:card-action-check-results}") String checks) {
+            @Value("${app.kafka.invoice-actions-topic:invoice-actions}") String requests,
+            @Value("${app.kafka.invoice-action-results:invoice-action-results}") String results,
+            @Value("${app.kafka.card-action-check-results:card-action-check-results}") String checks) {
         return new org.springframework.kafka.core.KafkaAdmin.NewTopics(
                 kafkaTopicFactory.regular(requests, kafkaProperties.getPartitions(), kafkaProperties.getReplicas()),
                 kafkaTopicFactory.regular(results, kafkaProperties.getPartitions(), kafkaProperties.getReplicas()),

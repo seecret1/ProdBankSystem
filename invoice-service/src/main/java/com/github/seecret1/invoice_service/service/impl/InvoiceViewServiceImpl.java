@@ -15,6 +15,7 @@ import com.github.seecret1.invoice_service.repository.OperationRepository;
 import com.github.seecret1.invoice_service.service.InvoiceViewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -38,6 +39,7 @@ public class InvoiceViewServiceImpl implements InvoiceViewService {
     private final OperationRepository operationRepository;
 
     @Override
+    @Cacheable(value = "invoiceView", key = "{#id, #type}")
     public InvoiceResponse get(String id, InvoiceType type) {
         var invoice = findInvoice(id, type);
         return invoice instanceof CardInvoice card
@@ -46,6 +48,7 @@ public class InvoiceViewServiceImpl implements InvoiceViewService {
     }
 
     @Override
+    @Cacheable(value = "invoiceHistory", key = "{#id, #type, #page}")
     public History history(String id, InvoiceType type, int page) {
         var invoice = findInvoice(id, type);
         String ownerId = invoice.getUserId();

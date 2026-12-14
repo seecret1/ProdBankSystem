@@ -8,6 +8,7 @@ import com.github.seecret1.order_service.service.OrderService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -20,6 +21,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderCreditRepository orderCreditRepository;
 
     @Override
+    @Cacheable(value = "orderCardById", key = "#id")
     public OrderCard findCardById(String id) {
         return orderCardRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -28,6 +30,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Cacheable(value = "orderCreditById", key = "#id")
     public OrderCredit findCreditById(String id) {
         return orderCreditRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(

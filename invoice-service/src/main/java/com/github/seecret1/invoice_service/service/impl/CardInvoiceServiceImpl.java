@@ -18,6 +18,8 @@ import com.github.seecret1.invoice_service.service.RecipientInvoiceEventService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -47,6 +49,7 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "cardInvoiceById", key = "#id")
     public CardInvoiceResponse findById(String id) {
         log.info("Get invoice by id: {}", id);
         CardInvoice invoice = findNotDeletedById(id);
@@ -77,6 +80,7 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "cardInvoiceAll", key = "#pageModel.toString()")
     public PageResponse<CardInvoiceResponse> findAll(PageModel pageModel) {
         log.info("Get all invoices page: {}, size: {}", pageModel.getNumber(), pageModel.getSize());
         Pageable pageable = pageModel.toPageRequest();
@@ -104,6 +108,9 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
+    @CacheEvict(value = {
+            "invoiceView", "invoiceHistory", "cardInvoiceById", "cardInvoiceAll"
+    }, allEntries = true)
     public CardInvoiceResponse create(CardInvoiceCreateRequest request) {
         log.info("Create invoice: cardId={}, invoiceNumber={}", request.cardId(), request.invoiceNumber());
 
@@ -113,6 +120,9 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {
+            "invoiceView", "invoiceHistory", "cardInvoiceById", "cardInvoiceAll"
+    }, allEntries = true)
     public void softDelete(String id, String deletedBy) {
         log.info("Soft delete invoice by id: {}", id);
         CardInvoice invoice = invoiceEntityService.findNotDeletedByIdForUpdate(id);
@@ -127,6 +137,9 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
+    @CacheEvict(value = {
+            "invoiceView", "invoiceHistory", "cardInvoiceById", "cardInvoiceAll"
+    }, allEntries = true)
     public CardInvoiceResponse createForOrder(CardInvoiceCreateRequest request) {
         var existing = cardInvoiceRepository.findByCardId(request.cardId());
         if (existing.isPresent()) {
@@ -146,6 +159,9 @@ public class CardInvoiceServiceImpl implements CardInvoiceService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {
+            "invoiceView", "invoiceHistory", "cardInvoiceById", "cardInvoiceAll"
+    }, allEntries = true)
     public void hardDelete(String id) {
         log.info("Hard delete invoice by id: {}", id);
         CardInvoice invoice = cardInvoiceRepository.findByIdIncludingDeleted(id)

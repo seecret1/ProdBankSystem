@@ -1,0 +1,283 @@
+name: CI/CD
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_images:
+        description: Publish container images to GHCR
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: "21"
+  NODE_VERSION: "24"
+
+jobs:
+  backend:
+    name: Backend tests and packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NEXUS_URL: ${{ secrets.NEXUS_URL }}
+      NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+      NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+          cache-dependency-path: |
+            **/*.gradle.kts
+            **/gradle-wrapper.properties
+
+      - name: Validate Nexus secrets
+        shell: bash
+        run: |
+          if [[ -z "$NEXUS_URL" || -z "$NEXUS_USERNAME" || -z "$NEXUS_PASSWORD" ]]; then
+            echo "::error::Configure NEXUS_URL, NEXUS_USERNAME and NEXUS_PASSWORD repository secrets"
+            exit 1
+          fi
+
+      - name: Make Gradle wrappers executable
+        shell: bash
+        run: find . -name gradlew -type f -exec chmod +x {} +
+
+      - name: Build shared libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          for library in common jwt-common kafka-common; do
+            echo "::group::Build $library"
+            (cd "$library" && ./gradlew clean test publishToMavenLocal --no-daemon)
+            echo "::endgroup::"
+          done
+
+      - name: Test and package services
+        shell: bash
+        run: |
+          set -euo pipefail
+          services=(
+            api-gateway
+            config-server
+            discovery-service
+            user-service
+            card-service
+            credit-service
+            order-service
+            payment-service
+            transaction-service
+            invoice-service
+            office-service
+            delivery-service
+            outbox-service
+          )
+
+          mkdir -p ci-artifacts
+          for service in "${services[@]}"; do
+            echo "::group::Test $service"
+            (cd "$service" && ./gradlew clean test bootJar --no-daemon)
+            echo "::endgroup::"
+
+            jar_file=$(find "$service/build/libs" -maxdepth 1 -type f \
+              -name '*.jar' ! -name '*-plain.jar' | head -n 1)
+            if [[ -z "$jar_file" ]]; then
+              echo "::error::Executable JAR was not created for $service"
+              exit 1
+            fi
+            mkdir -p "ci-artifacts/$service"
+            cp "$jar_file" "ci-artifacts/$service/app.jar"
+          done
+
+      - name: Upload backend packages
+        uses: actions/upload-artifact@v6
+        with:
+          name: backend-jars
+          path: ci-artifacts
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload backend test reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: backend-test-reports
+          path: "**/build/reports/tests/test"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  frontend:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: bank-frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: bank-frontend
+        run: npm ci
+
+      - name: Lint
+        working-directory: bank-frontend
+        run: npm run lint
+
+      - name: Build
+        working-directory: bank-frontend
+        run: npm run build
+
+      - name: Prepare frontend package
+        shell: bash
+        run: cp .github/docker/nginx.conf bank-frontend/dist/nginx.conf
+
+      - name: Upload frontend package
+        uses: actions/upload-artifact@v6
+        with:
+          name: frontend-dist
+          path: bank-frontend/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-backend-images:
+    name: Publish ${{ matrix.service }} image
+    needs: [backend, frontend]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish_images)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        service:
+          - api-gateway
+          - config-server
+          - discovery-service
+          - user-service
+          - card-service
+          - credit-service
+          - order-service
+          - payment-service
+          - transaction-service
+          - invoice-service
+          - office-service
+          - delivery-service
+          - outbox-service
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download backend packages
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-jars
+          path: backend-jars
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.service }}
+          tags: |
+            type=sha,format=long
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: backend-jars/${{ matrix.service }}
+          file: .github/docker/backend.Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  publish-frontend-image:
+    name: Publish frontend image
+    needs: [backend, frontend]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish_images)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download frontend package
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-dist
+          path: frontend-dist
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/bank-frontend
+          tags: |
+            type=sha,format=long
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: frontend-dist
+          file: .github/docker/frontend.Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
