@@ -35,6 +35,8 @@ configurations.all { resolutionStrategy.cacheChangingModulesFor(0, "seconds") }
 
 dependencies {
 	api("org.springframework.kafka:spring-kafka")
+	implementation("io.micrometer:micrometer-core")
+	implementation("org.slf4j:slf4j-api")
 	implementation("org.springframework.boot:spring-boot-autoconfigure")
 	annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 
