@@ -1,6 +1,7 @@
 package com.github.seecret1.cardservice.kafka.consumer;
 
 import com.github.seecret1.cardservice.dto.order.message.BaseMessage;
+import com.github.seecret1.cardservice.metric.CustomMetric;
 import com.github.seecret1.cardservice.service.processing.OrderProcessingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,6 +13,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class RetryConsumer {
+
+    private final CustomMetric customMetric;
 
     private final OrderProcessingService orderProcessingServiceImpl;
 
@@ -32,6 +35,7 @@ public class RetryConsumer {
         try {
             orderProcessingServiceImpl.orderProcessing(message);
             log.debug("Received retry response order body: {}", message);
+            customMetric.incrementRetryProcessingMessageCounter();
         } catch (Exception e) {
             log.error("Error retry processing order: traceId={}, orderId={}, error={}",
                     message.getTraceId(), message.getOrderId(), e.getMessage(), e);

@@ -2,6 +2,7 @@ package com.github.seecret1.cardservice.kafka.producer;
 
 import com.github.seecret1.cardservice.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.cardservice.dto.order.message.OrderCardDto;
+import com.github.seecret1.cardservice.metric.kafka.KafkaProducerDecorator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -24,11 +25,14 @@ public class OrderKafkaProducerServiceImpl implements OrderKafkaProducerService 
 
     private final KafkaTemplate<String, OrderCardDto> kafkaTemplate;
 
+    private final KafkaProducerDecorator kafkaProducerDecorator;
+
     @Override
     public void sendNoWait(OrderCardDto request) {
         request.validate();
+        ProducerRecord<String, OrderCardDto> record = getRecord(kafkaProperties.getOrderRequestsTopic(), request);
         loggingMessage(request);
-        kafkaTemplate.send(kafkaProperties.getOrderRequestsTopic(), request.getTraceId(), request);
+        kafkaProducerDecorator.send(kafkaTemplate, record);
     }
 
     @Override
@@ -40,7 +44,8 @@ public class OrderKafkaProducerServiceImpl implements OrderKafkaProducerService 
                         getRecord(kafkaProperties.getOrderRequestsTopic(), request);
 
                 loggingMessage(request);
-                kafkaTemplate.send(record).get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
+                kafkaProducerDecorator.send(kafkaTemplate, record)
+                        .get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
 
                 return null;
 

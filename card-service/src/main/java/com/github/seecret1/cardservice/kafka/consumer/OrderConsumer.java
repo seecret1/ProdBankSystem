@@ -1,6 +1,7 @@
 package com.github.seecret1.cardservice.kafka.consumer;
 
 import com.github.seecret1.cardservice.dto.order.message.BaseMessage;
+import com.github.seecret1.cardservice.metric.kafka.KafkaConsumerDecorator;
 import com.github.seecret1.cardservice.service.processing.OrderProcessingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,7 +16,9 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class OrderConsumer {
 
-    private final OrderProcessingService orderProcessingServiceImpl;
+    private final OrderProcessingService orderProcessingService;
+
+    private final KafkaConsumerDecorator kafkaConsumerDecorator;
 
     @KafkaListener(
             topics = "${app.kafka.order-responses-topic}",
@@ -33,7 +36,7 @@ public class OrderConsumer {
                 order.key(), order.partition(), order.topic(), Instant.ofEpochMilli(order.timestamp()));
 
         try {
-            orderProcessingServiceImpl.orderProcessing(message);
+            kafkaConsumerDecorator.process(order, orderProcessingService::orderProcessing);
             log.debug("Received response order body: {}", message);
         } catch (Exception e) {
             log.error("Error processing order: traceId={}, orderId={}, error={}",

@@ -1,6 +1,7 @@
 package com.github.seecret1.cardservice.kafka.consumer;
 
 import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
+import com.github.seecret1.cardservice.metric.kafka.KafkaConsumerDecorator;
 import com.github.seecret1.cardservice.service.processing.CardActionProcessing;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +18,8 @@ public class ActionConsumer {
 
     private final CardActionProcessing cardActionProcessing;
 
+    private final KafkaConsumerDecorator kafkaConsumerDecorator;
+
     @KafkaListener(
             topics = "${app.kafka.card-action-results:card-action-results}",
             groupId = "${app.kafka.group-id}",
@@ -32,7 +35,7 @@ public class ActionConsumer {
                 order.key(), order.partition(), order.topic(), Instant.ofEpochMilli(order.timestamp()));
 
         try {
-            cardActionProcessing.complete(message);
+            kafkaConsumerDecorator.process(order, cardActionProcessing::complete);
             log.debug("Received response order body: {}", message);
         } catch (Exception e) {
             log.error("Error processing order: traceId={}, cardId={}, error={}",
