@@ -15,10 +15,6 @@ import java.util.concurrent.TimeUnit;
 @Component
 public final class FeignOperationMetrics implements Client {
 
-    private final String sourceService;
-
-    private final String destinationService;
-
     private final Client client;
 
     private final MeterRegistry registry;
@@ -31,14 +27,10 @@ public final class FeignOperationMetrics implements Client {
 
     public FeignOperationMetrics(
             Client client,
-            MeterRegistry registry,
-            String sourceService,
-            String destinationService
+            MeterRegistry registry
     ) {
         this.client = client;
         this.registry = registry;
-        this.sourceService = sourceService;
-        this.destinationService = destinationService;
         this.summaryCounter = Counter.builder("bank.feign.http.summary")
                 .description("Number of all Feign HTTP requests")
                 .register(registry);
@@ -74,18 +66,17 @@ public final class FeignOperationMetrics implements Client {
             if ("success".equals(outcome)) {
                 successCounter.increment();
             }
-            record(request, outcome, System.nanoTime() - startedAt);
+            record(request, outcome, request.url(),System.nanoTime() - startedAt);
         }
     }
 
-    private void record(Request request, String outcome, long durationNanos) {
+    private void record(Request request, String outcome, String endpoint, long durationNanos) {
         try {
             registry.timer(
-                    "bank.feign.http.duration.sourceService." + sourceService + ".destinationService." + destinationService,
+                    "bank.feign.http.duration",
                     "method", request.httpMethod().name(),
                     "outcome", outcome,
-                    "sourceService", sourceService,
-                    "destinationService", destinationService
+                    "endpoint", endpoint
             ).record(durationNanos, TimeUnit.NANOSECONDS);
         } catch (RuntimeException exception) {
             log.debug("Could not record Feign HTTP metrics", exception);
