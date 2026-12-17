@@ -1,5 +1,6 @@
 package com.github.seecret1.order_service.kafka.consumer;
 
+import com.github.seecret1.kafka_common.metrics.KafkaConsumerDecorator;
 import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.service.processed.OrderMessageProcessing;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,8 @@ public class OrderTranslateConsumer {
 
     private final OrderMessageProcessing orderMessageProcessing;
 
+    private final KafkaConsumerDecorator kafkaConsumerDecorator;
+
     @KafkaListener(
             topics = "${app.kafka.translate-topic}",
             groupId = "${app.kafka.group-id}",
@@ -33,7 +36,7 @@ public class OrderTranslateConsumer {
                 record.key(), record.partition(), record.topic(), Instant.ofEpochMilli(record.timestamp()));
 
         try {
-            orderMessageProcessing.processMessageOnInvoiceService(message);
+            kafkaConsumerDecorator.process(record, orderMessageProcessing::processMessageOnInvoiceService);
             log.debug("[topic: {}][traceId: {}]Send response", record.topic(), message.getTraceId());
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);

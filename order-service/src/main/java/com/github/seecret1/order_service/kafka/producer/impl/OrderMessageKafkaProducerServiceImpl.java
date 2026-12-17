@@ -1,5 +1,6 @@
 package com.github.seecret1.order_service.kafka.producer.impl;
 
+import com.github.seecret1.kafka_common.metrics.KafkaProducerDecorator;
 import com.github.seecret1.order_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.kafka.producer.OrderMessageKafkaProducerService;
@@ -25,11 +26,13 @@ public class OrderMessageKafkaProducerServiceImpl implements OrderMessageKafkaPr
 
     private final KafkaTemplate<String, BaseMessage> kafkaTemplate;
 
+    private final KafkaProducerDecorator kafkaProducerDecorator;
+
     @Override
     public void sendNoWait(String topic, BaseMessage message) {
         logging(message);
         ProducerRecord<String, BaseMessage> record = getRecord(topic, message);
-        kafkaTemplate.send(record);
+        kafkaProducerDecorator.send(kafkaTemplate, record);
     }
 
     @Override
@@ -40,7 +43,8 @@ public class OrderMessageKafkaProducerServiceImpl implements OrderMessageKafkaPr
 
                 ProducerRecord<String, BaseMessage> record =
                         getRecord(topic, message);
-                kafkaTemplate.send(record).get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
+                kafkaProducerDecorator.send(kafkaTemplate, record)
+                        .get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
                 return null;
 
             } catch (InterruptedException e) {

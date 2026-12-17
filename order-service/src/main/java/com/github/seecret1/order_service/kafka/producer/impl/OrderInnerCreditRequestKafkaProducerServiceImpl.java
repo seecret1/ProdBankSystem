@@ -1,5 +1,6 @@
 package com.github.seecret1.order_service.kafka.producer.impl;
 
+import com.github.seecret1.kafka_common.metrics.KafkaProducerDecorator;
 import com.github.seecret1.order_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.order_service.dto.credit.OrderCreditDto;
 import com.github.seecret1.order_service.kafka.producer.OrderInnerRequestKafkaProducerService;
@@ -25,11 +26,13 @@ public class OrderInnerCreditRequestKafkaProducerServiceImpl implements OrderInn
 
     private final KafkaTemplate<String, OrderCreditDto> kafkaTemplate;
 
+    private final KafkaProducerDecorator kafkaProducerDecorator;
+
     @Override
     public void sendNoWait(OrderCreditDto dto) {
         logging(dto);
         ProducerRecord<String, OrderCreditDto> record = getRecord(kafkaProperties.getInnerCreditTopic(), dto);
-        kafkaTemplate.send(record);
+        kafkaProducerDecorator.send(kafkaTemplate, record);
     }
 
     @Override
@@ -40,7 +43,8 @@ public class OrderInnerCreditRequestKafkaProducerServiceImpl implements OrderInn
 
                 ProducerRecord<String, OrderCreditDto> record =
                         getRecord(kafkaProperties.getInnerCreditTopic(), dto);
-                kafkaTemplate.send(record).get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
+                kafkaProducerDecorator.send(kafkaTemplate, record)
+                        .get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
                 return null;
 
             } catch (InterruptedException e) {

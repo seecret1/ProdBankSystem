@@ -1,5 +1,6 @@
 package com.github.seecret1.order_service.kafka.consumer;
 
+import com.github.seecret1.kafka_common.metrics.KafkaConsumerDecorator;
 import com.github.seecret1.order_service.dto.credit.OrderCreditDto;
 import com.github.seecret1.order_service.service.OrderCardProcessingService;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,8 @@ public class OrderCreditInnerConsumer {
 
     private final OrderCardProcessingService<OrderCreditDto> creditService;
 
+    private final KafkaConsumerDecorator kafkaConsumerDecorator;
+
     @KafkaListener(
             topics = "${app.kafka.inner-credit-topic}",
             groupId = "${app.kafka.group-id}",
@@ -30,7 +33,7 @@ public class OrderCreditInnerConsumer {
                 record.key(), record.partition(), record.topic(), Instant.ofEpochMilli(record.timestamp()));
 
         try {
-            creditService.createOrder(message);
+            kafkaConsumerDecorator.process(record, creditService::createOrder);
             log.debug("[topic: {}][traceId: {}]Processing card order successfully", record.topic(), message.getTraceId());
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);

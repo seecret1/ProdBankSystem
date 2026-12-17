@@ -1,5 +1,6 @@
 package com.github.seecret1.order_service.kafka.consumer;
 
+import com.github.seecret1.kafka_common.metrics.KafkaConsumerDecorator;
 import com.github.seecret1.order_service.dto.BaseMessage;
 import com.github.seecret1.order_service.service.processed.OrderMessageProcessing;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,8 @@ public class OrderResponseMessageConsumer {
 
     private final OrderMessageProcessing orderMessageProcessing;
 
+    private final KafkaConsumerDecorator kafkaConsumerDecorator;
+
     @KafkaListener(
             topics = "${app.kafka.response-topic}",
             groupId = "${app.kafka.group-id}",
@@ -32,7 +35,7 @@ public class OrderResponseMessageConsumer {
                 record.key(), record.partition(), record.topic(), Instant.ofEpochMilli(record.timestamp()));
 
         try {
-            orderMessageProcessing.processMessage(message);
+            kafkaConsumerDecorator.process(record, orderMessageProcessing::processMessage);
             log.debug("[topic: {}][traceId: {}]Processing response invoice order successfully, status: {}",
                     record.topic(), message.getTraceId(), message.getStatus());
         } catch (Exception ex) {

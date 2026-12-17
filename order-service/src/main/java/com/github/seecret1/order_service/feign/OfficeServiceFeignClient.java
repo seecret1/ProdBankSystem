@@ -11,7 +11,9 @@ import java.util.List;
 
 @FeignClient(
         name = "office-service",
-        configuration = OfficeServiceFeignConfig.class
+        configuration = OfficeServiceFeignConfig.class,
+        qualifiers = "rawOfficeServiceFeignClient",
+        primary = false
 )
 public interface OfficeServiceFeignClient {
 

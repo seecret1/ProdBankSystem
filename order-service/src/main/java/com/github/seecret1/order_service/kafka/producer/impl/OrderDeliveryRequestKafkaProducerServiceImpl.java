@@ -1,5 +1,6 @@
 package com.github.seecret1.order_service.kafka.producer.impl;
 
+import com.github.seecret1.kafka_common.metrics.KafkaProducerDecorator;
 import com.github.seecret1.order_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.order_service.dto.delivery.OrderCardDeliveryDto;
 import com.github.seecret1.order_service.kafka.producer.OrderDeliveryRequestKafkaProducerService;
@@ -19,6 +20,8 @@ import java.util.concurrent.TimeoutException;
 @RequiredArgsConstructor
 public class OrderDeliveryRequestKafkaProducerServiceImpl implements OrderDeliveryRequestKafkaProducerService {
 
+    private final KafkaProducerDecorator kafkaProducerDecorator;
+
     private final KafkaTemplate<String, OrderCardDeliveryDto> orderKafkaTemplate;
 
     private final RetryTemplate kafkaRetryTemplate;
@@ -29,7 +32,7 @@ public class OrderDeliveryRequestKafkaProducerServiceImpl implements OrderDelive
     public void sendRequestNoWait(OrderCardDeliveryDto deliveryDto) {
         ProducerRecord<String, OrderCardDeliveryDto> record = getRecord(kafkaProperties.getCardsTopic(), deliveryDto);
         logging(record.topic(), deliveryDto);
-        orderKafkaTemplate.send(record);
+        kafkaProducerDecorator.send(orderKafkaTemplate, record);
     }
 
     @Override
@@ -40,7 +43,8 @@ public class OrderDeliveryRequestKafkaProducerServiceImpl implements OrderDelive
                         getRecord(kafkaProperties.getDeliveryTopic(), deliveryDto);
 
                 logging(record.topic(), deliveryDto);
-                orderKafkaTemplate.send(record).get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
+                kafkaProducerDecorator.send(orderKafkaTemplate, record)
+                        .get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
                 return null;
 
             } catch (InterruptedException e) {
