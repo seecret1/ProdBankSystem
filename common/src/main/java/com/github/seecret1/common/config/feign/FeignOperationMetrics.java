@@ -23,6 +23,8 @@ public final class FeignOperationMetrics implements Client {
 
     private final MeterRegistry registry;
 
+    private final Counter summaryCounter;
+
     private final Counter successCounter;
 
     private final Counter errorCounter;
@@ -37,6 +39,9 @@ public final class FeignOperationMetrics implements Client {
         this.registry = registry;
         this.sourceService = sourceService;
         this.destinationService = destinationService;
+        this.summaryCounter = Counter.builder("bank.feign.http.summary")
+                .description("Number of all Feign HTTP requests")
+                .register(registry);
         this.successCounter = Counter.builder("bank.feign.http.success")
                 .description("Number of successful Feign HTTP requests")
                 .register(registry);
@@ -59,6 +64,7 @@ public final class FeignOperationMetrics implements Client {
             if (response.status() >= 400) {
                 errorCounter.increment();
             }
+            summaryCounter.increment();
             return response;
         } catch (Exception e) {
             log.error("Error occurred while executing Feign request", e);
