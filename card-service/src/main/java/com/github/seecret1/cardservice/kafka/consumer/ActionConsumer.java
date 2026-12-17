@@ -1,8 +1,8 @@
 package com.github.seecret1.cardservice.kafka.consumer;
 
 import com.github.seecret1.cardservice.dto.order.message.OrderUpdateCardDto;
-import com.github.seecret1.cardservice.metric.kafka.KafkaConsumerDecorator;
 import com.github.seecret1.cardservice.service.processing.CardActionProcessing;
+import com.github.seecret1.kafka_common.metrics.KafkaConsumerDecorator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;

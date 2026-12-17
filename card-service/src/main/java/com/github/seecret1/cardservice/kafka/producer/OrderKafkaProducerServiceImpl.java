@@ -2,7 +2,7 @@ package com.github.seecret1.cardservice.kafka.producer;
 
 import com.github.seecret1.cardservice.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.cardservice.dto.order.message.OrderCardDto;
-import com.github.seecret1.cardservice.metric.kafka.KafkaProducerDecorator;
+import com.github.seecret1.kafka_common.metrics.KafkaProducerDecorator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.ProducerRecord;

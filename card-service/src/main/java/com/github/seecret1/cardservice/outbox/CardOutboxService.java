@@ -2,11 +2,10 @@ package com.github.seecret1.cardservice.outbox;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.seecret1.cardservice.dto.recipient.RecipientCardEvent;
+import com.github.seecret1.cardservice.kafka.producer.RecipientKafkaProducerService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -23,7 +22,7 @@ public class CardOutboxService {
 
     private final CardJdbcOutboxRepository repository;
 
-    private final KafkaTemplate<String, RecipientCardEvent> kafkaTemplate;
+    private final RecipientKafkaProducerService recipientKafkaProducerService;
 
     @Value("${app.outbox.batch-size:100}")
     private int batchSize;
@@ -69,8 +68,7 @@ public class CardOutboxService {
     private CompletableFuture<DeliveryResult> send(CardOutboxEvent event) {
         try {
             RecipientCardEvent payload = objectMapper.readValue(event.payload(), RecipientCardEvent.class);
-            var record = new ProducerRecord<>(event.topic(), event.aggregateKey(), payload);
-            return kafkaTemplate.send(record)
+            return recipientKafkaProducerService.send(event.topic(), event.aggregateKey(), payload)
                     .handle((result, exception) -> new DeliveryResult(event.id(), exception));
         } catch (Exception exception) {
             return CompletableFuture.completedFuture(new DeliveryResult(event.id(), exception));
