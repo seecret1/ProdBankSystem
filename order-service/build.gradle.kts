@@ -41,14 +41,13 @@ dependencies {
 	implementation("com.github.seecret1:common:${versions["commonVersion"]}@jar")
 	implementation("com.github.seecret1:jwt-common:${versions["commonVersion"]}")
 	implementation("com.github.seecret1:kafka-common:${versions["commonVersion"]}")
+	implementation("com.github.seecret1:cache-fallback-starter:${versions["commonVersion"]}")
 
 	implementation("io.micrometer:micrometer-registry-prometheus")
 
 	implementation("org.springframework.boot:spring-boot-starter")
 	implementation("org.springframework.boot:spring-boot-starter-web")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-
-	implementation("com.github.seecret1:cache-fallback-starter:1.0.0-SNAPSHOT")
 
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("com.axelixlabs:axelix-spring-boot-3-starter:1.3.1")
