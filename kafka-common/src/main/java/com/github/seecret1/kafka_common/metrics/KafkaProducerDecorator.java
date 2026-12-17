@@ -5,6 +5,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
@@ -29,7 +30,7 @@ public class KafkaProducerDecorator {
 
     public KafkaProducerDecorator(
             MeterRegistry registry,
-            String serviceName
+            @Value("${spring.application.name}") String serviceName
     ) {
         this.registry = registry;
         this.serviceName = serviceName;

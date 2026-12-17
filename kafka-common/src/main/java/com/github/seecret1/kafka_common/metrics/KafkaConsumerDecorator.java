@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.function.Consumer;
@@ -19,7 +20,10 @@ public class KafkaConsumerDecorator {
 
     private final Counter errorProcessingCounter;
 
-    public KafkaConsumerDecorator(MeterRegistry registry, String serviceName) {
+    public KafkaConsumerDecorator(
+            MeterRegistry registry,
+            @Value("${spring.application.name}") String serviceName
+    ) {
         this.registry = registry;
         this.serviceName = serviceName;
         this.successProcessingCounter = Counter.builder("bank." + serviceName + ".kafka.consumer.processing.success.count-message")
