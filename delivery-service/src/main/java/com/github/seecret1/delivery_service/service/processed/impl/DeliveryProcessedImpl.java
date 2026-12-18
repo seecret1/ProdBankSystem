@@ -7,6 +7,7 @@ import com.github.seecret1.delivery_service.entity.enums.OrderStatus;
 import com.github.seecret1.delivery_service.exception.ActiveDeliveryExistsException;
 import com.github.seecret1.delivery_service.exception.DeliveryException;
 import com.github.seecret1.delivery_service.exception.NotActiveCouriers;
+import com.github.seecret1.delivery_service.kafka.producer.DeliveryKafkaProducerService;
 import com.github.seecret1.delivery_service.service.DeliveryService;
 import com.github.seecret1.delivery_service.service.processed.DeliveryProcessed;
 import com.github.seecret1.delivery_service.utils.PhoneUtils;
@@ -24,8 +25,10 @@ public class DeliveryProcessedImpl implements DeliveryProcessed {
 
     private final DeliveryService deliveryService;
 
+    private final DeliveryKafkaProducerService producer;
+
     @Override
-    public BaseMessage process(OrderCardDeliveryDto event) {
+    public void process(OrderCardDeliveryDto event) {
 
         BaseMessage message = BaseMessage.builder()
                 .traceId(event.getTraceId())
@@ -38,14 +41,14 @@ public class DeliveryProcessedImpl implements DeliveryProcessed {
             checkPhone(event.getContactPhone());
             var deliveryResponse = deliveryService.create(event);
 
-            return result(message, deliveryResponse);
+            producer.sendWithWait(result(message, deliveryResponse));
 
         } catch (ActiveDeliveryExistsException e) {
             log.warn("Delivery request rejected: {}", e.getMessage());
-            return rejection(message, e.getMessage());
+            producer.sendWithWait(rejection(message, e.getMessage()));
         } catch (ValidationException | DeliveryException e) {
             log.warn("Invalid delivery request: {}", e.getMessage());
-            return rejection(message, e.getMessage());
+            producer.sendWithWait(rejection(message, e.getMessage()));
         } catch (Exception e) {
             log.error("Error create delivery: {}", e.getMessage());
             throw e;

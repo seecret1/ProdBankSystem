@@ -1,5 +1,7 @@
 package com.github.seecret1.delivery_service.kafka.consumer;
 
+import com.github.seecret1.delivery_service.metric.CustomMetric;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -9,7 +11,10 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class DltConsumer {
+
+    private final CustomMetric customMetric;
 
     @KafkaListener(
             topics = "${app.kafka.dlt-topic}",
@@ -29,5 +34,6 @@ public class DltConsumer {
                 message.topic(), message.partition(), message.offset(), message.timestamp());
         log.error("Original Message Info: topic={}, timestamp={}", originalTopic, originalTimestamp);
         log.error("Exception that caused DLT: {}", exception);
+        customMetric.incrementDltProcessingMessageCounter();
     }
 }

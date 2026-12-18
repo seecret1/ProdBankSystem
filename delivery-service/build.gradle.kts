@@ -26,7 +26,6 @@ java {
 }
 
 repositories {
-	mavenLocal()
 	mavenCentral()
 }
 
