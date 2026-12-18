@@ -14,14 +14,14 @@ public class CustomMetric {
     private final Counter dltProcessingMessageCounter;
 
     public CustomMetric(MeterRegistry meterRegistry) {
-        this.saveCardCounter = Counter.builder("save.card.counter")
+        this.saveCardCounter = Counter.builder("bank.card-service.save.card.counter")
                 .description("Counter for save card operations")
                 .tags("save", "card")
                 .register(meterRegistry);
-        this.retryProcessingMessageCounter = Counter.builder("retry.processing.message.counter")
+        this.retryProcessingMessageCounter = Counter.builder("bank.card-service.kafka.retry.processing.message.counter")
                 .description("Counter for retry processing messages")
                 .register(meterRegistry);
-        this.dltProcessingMessageCounter = Counter.builder("dlt.processing.message.counter")
+        this.dltProcessingMessageCounter = Counter.builder("bank.card-service.kafka.dlt.processing.message.counter")
                 .description("Counter for DLT processing messages")
                 .register(meterRegistry);
     }
