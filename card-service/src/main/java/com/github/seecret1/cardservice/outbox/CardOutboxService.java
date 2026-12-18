@@ -68,7 +68,7 @@ public class CardOutboxService {
     private CompletableFuture<DeliveryResult> send(CardOutboxEvent event) {
         try {
             RecipientCardEvent payload = objectMapper.readValue(event.payload(), RecipientCardEvent.class);
-            return recipientKafkaProducerService.send(event.topic(), event.aggregateKey(), payload)
+            return recipientKafkaProducerService.send(payload)
                     .handle((result, exception) -> new DeliveryResult(event.id(), exception));
         } catch (Exception exception) {
             return CompletableFuture.completedFuture(new DeliveryResult(event.id(), exception));

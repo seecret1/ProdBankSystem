@@ -7,5 +7,5 @@ import java.util.concurrent.CompletableFuture;
 
 public interface RecipientKafkaProducerService {
 
-    CompletableFuture<SendResult<String, RecipientCardEvent>> send(String topic, String key, RecipientCardEvent event);
+    CompletableFuture<SendResult<String, RecipientCardEvent>> send(RecipientCardEvent event);
 }
