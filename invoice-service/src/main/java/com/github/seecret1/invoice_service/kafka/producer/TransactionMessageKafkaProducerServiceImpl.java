@@ -2,6 +2,7 @@ package com.github.seecret1.invoice_service.kafka.producer;
 
 import com.github.seecret1.invoice_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
+import com.github.seecret1.kafka_common.metrics.KafkaProducerDecorator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -24,11 +25,13 @@ public class TransactionMessageKafkaProducerServiceImpl implements TransactionMe
 
     private final KafkaTemplate<String, TransactionMessage> kafkaTemplate;
 
+    private final KafkaProducerDecorator kafkaProducerDecorator;
+
     @Override
     public void sendNoWait(TransactionMessage message) {
         logging(message);
         ProducerRecord<String, TransactionMessage> record = getRecord(message);
-        kafkaTemplate.send(record);
+        kafkaProducerDecorator.send(kafkaTemplate, record);
     }
 
     @Override
@@ -36,9 +39,9 @@ public class TransactionMessageKafkaProducerServiceImpl implements TransactionMe
         kafkaRetryTemplate.execute(context -> {
             try {
                 logging(message);
-
                 ProducerRecord<String, TransactionMessage> record = getRecord(message);
-                kafkaTemplate.send(record).get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
+                kafkaProducerDecorator.send(kafkaTemplate, record)
+                        .get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
                 return null;
 
             } catch (InterruptedException e) {

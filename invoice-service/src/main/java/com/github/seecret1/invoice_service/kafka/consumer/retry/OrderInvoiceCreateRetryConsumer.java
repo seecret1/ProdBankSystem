@@ -1,6 +1,7 @@
 package com.github.seecret1.invoice_service.kafka.consumer.retry;
 
 import com.github.seecret1.invoice_service.dto.order.OrderInvoiceDto;
+import com.github.seecret1.invoice_service.metric.CustomMetric;
 import com.github.seecret1.invoice_service.service.process.InvoiceProcessing;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,7 +16,9 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class OrderInvoiceCreateRetryConsumer {
 
-    private final InvoiceProcessing invoiceProcessingImpl;
+    private final CustomMetric customMetric;
+
+    private final InvoiceProcessing invoiceProcessing;
 
     @KafkaListener(
             topics = "${app.kafka.retry-topic}",
@@ -31,8 +34,9 @@ public class OrderInvoiceCreateRetryConsumer {
                 record.key(), record.partition(), record.topic(), Instant.ofEpochMilli(record.timestamp()));
 
         try {
-            invoiceProcessingImpl.createInvoice(dto);
+            invoiceProcessing.createInvoice(dto);
             log.debug("[topic: {}][traceId: {}]Processing card order successfully", record.topic(), dto.getTraceId());
+            customMetric.incrementRetryProcessingMessageCounter();
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);
             throw ex;

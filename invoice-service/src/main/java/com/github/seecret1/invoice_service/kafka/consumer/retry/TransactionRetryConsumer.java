@@ -1,6 +1,7 @@
 package com.github.seecret1.invoice_service.kafka.consumer.retry;
 
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
+import com.github.seecret1.invoice_service.metric.CustomMetric;
 import com.github.seecret1.invoice_service.service.process.TransactionProcessing;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,8 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class TransactionRetryConsumer {
+
+    private final CustomMetric customMetric;
 
     private final TransactionProcessing transactionProcessing;
 
@@ -31,6 +34,7 @@ public class TransactionRetryConsumer {
         try {
             transactionProcessing.transactionProcessing(messages);
             log.debug("Invoice transaction batch processed: size={}", messages.size());
+            customMetric.incrementRetryProcessingMessageCounter();
         } catch (Exception ex) {
             log.error("Error processing transaction. Send to retry topic", ex);
             throw ex;

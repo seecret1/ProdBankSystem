@@ -2,6 +2,7 @@ package com.github.seecret1.invoice_service.kafka.producer;
 
 import com.github.seecret1.invoice_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.invoice_service.dto.message.BaseMessage;
+import com.github.seecret1.kafka_common.metrics.KafkaProducerDecorator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -26,11 +27,13 @@ public class OrderMessageOrderResponseKafkaProducerServiceImpl implements OrderM
 
     private final KafkaTemplate<String, BaseMessage> kafkaTemplate;
 
+    private final KafkaProducerDecorator kafkaProducerDecorator;
+
     @Override
     public void sendNoWait(String topic, BaseMessage message) {
         logging(message);
         ProducerRecord<String, BaseMessage> record = getRecord(topic, message);
-        kafkaTemplate.send(record);
+        kafkaProducerDecorator.send(kafkaTemplate, record);
     }
 
     @Override
@@ -38,10 +41,9 @@ public class OrderMessageOrderResponseKafkaProducerServiceImpl implements OrderM
         kafkaRetryTemplate.execute(context -> {
             try {
                 logging(message);
-
-                ProducerRecord<String, BaseMessage> record =
-                        getRecord(topic, message);
-                kafkaTemplate.send(record).get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
+                ProducerRecord<String, BaseMessage> record = getRecord(topic, message);
+                kafkaProducerDecorator.send(kafkaTemplate, record)
+                        .get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
                 return null;
 
             } catch (InterruptedException e) {

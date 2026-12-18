@@ -1,6 +1,7 @@
 package com.github.seecret1.invoice_service.kafka.consumer.error;
 
 import com.github.seecret1.invoice_service.dto.message.TransactionMessage;
+import com.github.seecret1.invoice_service.metric.CustomMetric;
 import com.github.seecret1.invoice_service.service.process.impl.error.TransactionErrorProcessing;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class TransactionProcessingErrorConsumer {
+
+    private final CustomMetric customMetric;
 
     private final TransactionErrorProcessing errorProcessing;
 
@@ -29,5 +32,6 @@ public class TransactionProcessingErrorConsumer {
         log.error("Transaction message reached error topic: traceId={}, offset={}",
                 record.value().getTraceId(), record.offset());
         errorProcessing.process(record.value());
+        customMetric.incrementDltProcessingMessageCounter();
     }
 }
