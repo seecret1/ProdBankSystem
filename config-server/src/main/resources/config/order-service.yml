@@ -112,7 +112,6 @@ app:
     translate-topic: translate-orders
     response-topic: response-orders
     # Keep the singular key for compatibility with already deployed order-service versions.
-    credit-topic: credits
     credits-topic: credits
     request-invoice-topic: request-invoices
     invoice-topic: invoices
@@ -121,6 +120,7 @@ app:
     group-id: order-group-id
     retry-group-id: order-retry-group-id
     delivery-topic: delivery
+    delivery-result-topic: delivery-results
     dlt-topic: orders.DLT
     dlt-group-id: order-group-id.dlt
     max-pull-records: 10

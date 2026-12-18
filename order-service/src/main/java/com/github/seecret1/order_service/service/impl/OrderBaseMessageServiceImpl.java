@@ -184,7 +184,6 @@ public class OrderBaseMessageServiceImpl implements OrderBaseMessageService {
     }
 
     private boolean isCreditOrder(BaseMessage message) {
-        // Older invoice-service messages only identify the invoice type.
         return message.getOrderType() != null
                 ? message.getOrderType() == OrderType.CREDIT
                 : message.getAuthor() == MessageAuthor.CREDIT;
