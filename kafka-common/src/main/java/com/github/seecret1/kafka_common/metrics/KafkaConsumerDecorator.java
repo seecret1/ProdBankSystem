@@ -7,6 +7,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 @Component
@@ -51,6 +52,30 @@ public class KafkaConsumerDecorator {
             sample.stop(registry.timer(
                     "bank." + serviceName + ".kafka.consumer.processing.latency",
                     "topic", record.topic(),
+                    "outcome", outcome,
+                    "service", serviceName
+            ));
+        }
+        successProcessingCounter.increment();
+    }
+
+    public <K, V> void processBatch(
+            List<ConsumerRecord<K, V>> records,
+            Consumer<List<ConsumerRecord<K, V>>> handler
+    ) {
+        Timer.Sample sample = Timer.start(registry);
+        String outcome = "error";
+
+        try {
+            handler.accept(records);
+            outcome = "success";
+        } catch (Exception e) {
+            errorProcessingCounter.increment();
+            throw e;
+        } finally {
+            sample.stop(registry.timer(
+                    "bank." + serviceName + ".kafka.consumer.processing.latency",
+                    "topic", records.get(0).topic(),
                     "outcome", outcome,
                     "service", serviceName
             ));
