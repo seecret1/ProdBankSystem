@@ -28,7 +28,6 @@ java {
 
 repositories {
 	mavenCentral()
-	mavenLocal()
 }
 
 dependencyManagement {
