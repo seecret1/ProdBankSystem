@@ -1,5 +1,6 @@
 package com.github.seecret1.payment_service.kafka.consumer;
 
+import com.github.seecret1.kafka_common.metrics.KafkaConsumerDecorator;
 import com.github.seecret1.payment_service.dto.message.TransactionMessage;
 import com.github.seecret1.payment_service.service.processing.PaymentProcessingService;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,8 @@ public class ResponsePaymentConsumer {
 
     private final PaymentProcessingService paymentProcessingService;
 
+    private final KafkaConsumerDecorator kafkaConsumerDecorator;
+
     @KafkaListener(
             topics = "${app.kafka.topic}",
             groupId = "${app.kafka.group-id}",
@@ -31,6 +34,10 @@ public class ResponsePaymentConsumer {
         log.info("Payment response batch received: size={}", messages.size());
 
         try {
+            kafkaConsumerDecorator.processBatch(
+                    records,
+                    batch -> paymentProcessingService.processMessages(messages)
+            );
             paymentProcessingService.processMessages(messages);
             log.debug("Payment response batch processed successfully: size={}", messages.size());
         } catch (Exception ex) {

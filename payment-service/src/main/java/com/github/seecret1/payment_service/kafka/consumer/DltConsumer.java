@@ -1,6 +1,7 @@
 package com.github.seecret1.payment_service.kafka.consumer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.seecret1.payment_service.metric.CustomMetric;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -16,6 +17,8 @@ public class DltConsumer {
 
     private final ObjectMapper objectMapper;
 
+    private final CustomMetric customMetric;
+
     @KafkaListener(
             topics = "${app.kafka.dlt-topic}",
             groupId = "${app.kafka.dlt-group-id}",
@@ -28,5 +31,6 @@ public class DltConsumer {
         Object message = objectMapper.convertValue(record.value(), Object.class);
         log.error("Message in DLT - Message: {}; Original Topic: {}; Offset: {}", message, record.topic(), record.offset());
         log.error("Original exception: {}", exception);
+        customMetric.incrementDltProcessingMessageCounter();
     }
 }
