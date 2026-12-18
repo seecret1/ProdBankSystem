@@ -2,6 +2,7 @@ package com.github.seecret1.credit_service.kafka.producer;
 
 import com.github.seecret1.credit_service.config.kafka.properties.KafkaProperties;
 import com.github.seecret1.credit_service.dto.order.OrderCreditDto;
+import com.github.seecret1.kafka_common.metrics.KafkaProducerDecorator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -24,11 +25,13 @@ public class CreditMessageKafkaProducerServiceImpl implements CreditMessageKafka
 
     private final KafkaTemplate<String, OrderCreditDto> kafkaTemplate;
 
+    private final KafkaProducerDecorator kafkaProducerDecorator;
+
     @Override
     public void sendNoWait(OrderCreditDto message) {
         logging(message);
         ProducerRecord<String, OrderCreditDto> record = getRecord(message);
-        kafkaTemplate.send(record);
+        kafkaProducerDecorator.send(kafkaTemplate, record);
     }
 
     @Override
@@ -38,7 +41,8 @@ public class CreditMessageKafkaProducerServiceImpl implements CreditMessageKafka
                 logging(message);
 
                 ProducerRecord<String, OrderCreditDto> record = getRecord(message);
-                kafkaTemplate.send(record).get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
+                kafkaProducerDecorator.send(kafkaTemplate, record)
+                        .get(kafkaProperties.getTimeoutSeconds(), TimeUnit.SECONDS);
                 return null;
 
             } catch (InterruptedException e) {

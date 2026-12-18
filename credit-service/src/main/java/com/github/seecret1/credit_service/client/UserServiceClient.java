@@ -8,7 +8,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 @FeignClient(
         name = "user-service",
-        configuration = UserServiceFeignConfig.class
+        configuration = UserServiceFeignConfig.class,
+        qualifiers = "rawUserServiceClient",
+        primary = false
 )
 public interface UserServiceClient {
 
