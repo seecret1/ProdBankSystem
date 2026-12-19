@@ -38,7 +38,6 @@ public class ResponsePaymentConsumer {
                     records,
                     batch -> paymentProcessingService.processMessages(messages)
             );
-            paymentProcessingService.processMessages(messages);
             log.debug("Payment response batch processed successfully: size={}", messages.size());
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);
