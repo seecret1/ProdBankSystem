@@ -34,7 +34,6 @@ public class ResponseConsumer {
                         .map(ConsumerRecord::value)
                         .toList();
             });
-            transactionMessageProcessing.processingResponse(records);
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);
             throw ex;
