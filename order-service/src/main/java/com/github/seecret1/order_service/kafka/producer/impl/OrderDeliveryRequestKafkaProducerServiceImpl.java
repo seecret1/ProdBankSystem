@@ -30,7 +30,7 @@ public class OrderDeliveryRequestKafkaProducerServiceImpl implements OrderDelive
 
     @Override
     public void sendRequestNoWait(OrderCardDeliveryDto deliveryDto) {
-        ProducerRecord<String, OrderCardDeliveryDto> record = getRecord(kafkaProperties.getCardsTopic(), deliveryDto);
+        ProducerRecord<String, OrderCardDeliveryDto> record = getRecord(kafkaProperties.getDeliveryTopic(), deliveryDto);
         logging(record.topic(), deliveryDto);
         kafkaProducerDecorator.send(orderKafkaTemplate, record);
     }
