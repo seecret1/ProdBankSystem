@@ -29,11 +29,7 @@ public class RequestsConsumer {
         log.info("Payment received batch size: {}", records.size());
 
         try {
-            kafkaConsumerDecorator.processBatch(records, batch -> {
-                records.stream()
-                        .map(ConsumerRecord::value)
-                        .toList();
-            });
+            kafkaConsumerDecorator.processBatch(records, transactionMessageProcessing::processingRequest);
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);
             throw ex;
