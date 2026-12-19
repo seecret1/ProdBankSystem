@@ -7,6 +7,7 @@ import com.github.seecet1.outbox_service.entity.TransactionOutbox;
 import com.github.seecet1.outbox_service.entity.enums.OutboxMessageType;
 import com.github.seecet1.outbox_service.mapper.ManualMapper;
 import com.github.seecet1.outbox_service.producer.TransactionOutboxKafkaProducerService;
+import com.github.seecret1.kafka_common.metrics.KafkaProducerDecorator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -28,6 +29,8 @@ public class TransactionOutboxKafkaProducerServiceImpl implements TransactionOut
 
     private final KafkaTemplate<String, TransactionMessage> kafkaTemplate;
 
+    private final KafkaProducerDecorator kafkaProducerDecorator;
+
     @Override
     public List<KafkaSendResult> sendBatch(List<TransactionOutbox> events) {
         log.debug("Sending transaction outbox batch: size={}", events.size());
@@ -40,7 +43,7 @@ public class TransactionOutboxKafkaProducerServiceImpl implements TransactionOut
                 TransactionMessage message = manualMapper.toTransactionMessage(event);
                 ProducerRecord<String, TransactionMessage> record = new ProducerRecord<>(topic, event.getTransactionId(), message);
                 futures.add(
-                        kafkaTemplate.send(record).handle((result, exception) -> {
+                        kafkaProducerDecorator.send(kafkaTemplate, record).handle((result, exception) -> {
                             if (exception != null) {
                                 log.warn("Failed to send transaction outbox event: outboxId={}, transactionId={}, topic={}",
                                         event.getId(), event.getTransactionId(), topic, exception);

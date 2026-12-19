@@ -22,7 +22,6 @@ java {
 
 repositories {
 	mavenCentral()
-	mavenLocal()
 	maven {
 		url = uri(System.getenv("NEXUS_URL") ?: "http://localhost:8081/repository/maven-snapshots")
 		isAllowInsecureProtocol = true

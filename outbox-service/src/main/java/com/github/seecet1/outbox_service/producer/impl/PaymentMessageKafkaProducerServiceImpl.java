@@ -6,6 +6,7 @@ import com.github.seecet1.outbox_service.dto.message.TransactionMessage;
 import com.github.seecet1.outbox_service.entity.PaymentOutbox;
 import com.github.seecet1.outbox_service.mapper.ManualMapper;
 import com.github.seecet1.outbox_service.producer.PaymentMessageKafkaProducerService;
+import com.github.seecret1.kafka_common.metrics.KafkaProducerDecorator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -27,6 +28,8 @@ public class PaymentMessageKafkaProducerServiceImpl implements PaymentMessageKaf
 
     private final KafkaTemplate<String, TransactionMessage> kafkaTemplate;
 
+    private final KafkaProducerDecorator kafkaProducerDecorator;
+
     @Override
     public List<KafkaSendResult> sendBatch(List<PaymentOutbox> events) {
         List<CompletableFuture<KafkaSendResult>> futures = new ArrayList<>(events.size());
@@ -36,7 +39,7 @@ public class PaymentMessageKafkaProducerServiceImpl implements PaymentMessageKaf
                 TransactionMessage message = manualMapper.toTransactionMessage(event);
 
                 ProducerRecord<String, TransactionMessage> record = createRecord(kafkaProperties.getTransactionTopic(), message);
-                futures.add(kafkaTemplate.send(record)
+                futures.add(kafkaProducerDecorator.send(kafkaTemplate, record)
                         .handle((result, exception) -> new KafkaSendResult(
                                 event.getId(), exception == null, exception
                         )));
