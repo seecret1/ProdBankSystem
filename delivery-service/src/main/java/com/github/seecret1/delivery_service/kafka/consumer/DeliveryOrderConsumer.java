@@ -35,7 +35,6 @@ public class DeliveryOrderConsumer {
                 event.partition(), event.offset(), event.timestamp());
         try {
             kafkaConsumerDecorator.process(event, deliveryProcessed::process);
-            deliveryProcessed.process(dto);
             log.info("Order delivery processed successfully: traceId={}", dto.getTraceId());
         } catch (Exception ex) {
             log.error("Order delivery processing failed: traceId={}, sending to retry topic", dto.getTraceId(), ex);
