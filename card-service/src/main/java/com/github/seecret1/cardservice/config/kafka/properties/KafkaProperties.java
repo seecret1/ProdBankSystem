@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
@@ -21,6 +22,12 @@ public class KafkaProperties {
 
     @NotBlank
     private String orderResponsesTopic;
+
+    @NotBlank
+    private String ordersUpdateCard;
+
+    @NotBlank
+    private String cardActionCompleted;
 
     @NotBlank
     private String retryTopic;
