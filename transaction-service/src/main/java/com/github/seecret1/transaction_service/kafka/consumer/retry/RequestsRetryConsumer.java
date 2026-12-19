@@ -1,6 +1,7 @@
 package com.github.seecret1.transaction_service.kafka.consumer.retry;
 
 import com.github.seecret1.transaction_service.dto.message.TransactionMessage;
+import com.github.seecret1.transaction_service.metric.CustomMetric;
 import com.github.seecret1.transaction_service.service.process.TransactionMessageProcessing;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +16,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RequestsRetryConsumer {
 
+    private final CustomMetric customMetric;
+
     private final TransactionMessageProcessing transactionMessageProcessing;
 
     @KafkaListener(
@@ -25,5 +28,6 @@ public class RequestsRetryConsumer {
     public void listen(List<ConsumerRecord<String, TransactionMessage>> records) {
         log.info("Retrying transaction request batch: size={}", records.size());
         transactionMessageProcessing.processingRequest(records);
+        customMetric.incrementRetryProcessingMessageCounter();
     }
 }

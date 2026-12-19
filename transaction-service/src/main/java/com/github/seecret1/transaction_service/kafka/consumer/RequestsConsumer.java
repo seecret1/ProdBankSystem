@@ -1,5 +1,6 @@
 package com.github.seecret1.transaction_service.kafka.consumer;
 
+import com.github.seecret1.kafka_common.metrics.KafkaConsumerDecorator;
 import com.github.seecret1.transaction_service.dto.message.TransactionMessage;
 import com.github.seecret1.transaction_service.service.process.TransactionMessageProcessing;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RequestsConsumer {
 
+    private final KafkaConsumerDecorator kafkaConsumerDecorator;
+
     private final TransactionMessageProcessing transactionMessageProcessing;
 
     @KafkaListener(
@@ -26,6 +29,11 @@ public class RequestsConsumer {
         log.info("Payment received batch size: {}", records.size());
 
         try {
+            kafkaConsumerDecorator.processBatch(records, batch -> {
+                records.stream()
+                        .map(ConsumerRecord::value)
+                        .toList();
+            });
             transactionMessageProcessing.processingRequest(records);
         } catch (Exception ex) {
             log.error("Error while creating order. Send to retry topic", ex);

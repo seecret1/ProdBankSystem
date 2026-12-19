@@ -1,6 +1,7 @@
 package com.github.seecret1.transaction_service.kafka.consumer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.seecret1.transaction_service.metric.CustomMetric;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class TransactionDltConsumer {
+
+    private final CustomMetric customMetric;
 
     private final ObjectMapper objectMapper;
 
@@ -28,5 +31,6 @@ public class TransactionDltConsumer {
         Object message = objectMapper.convertValue(record.value(), Object.class);
         log.error("Message in DLT - Message: {}; Original Topic: {}; Offset: {}", message, record.topic(), record.offset());
         log.error("Original exception: {}", exception);
+        customMetric.incrementDltProcessingMessageCounter();
     }
 }
